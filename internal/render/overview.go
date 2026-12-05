@@ -53,7 +53,7 @@ func Overview(w io.Writer, e *estate.Estate, env estate.Environment) error {
 func newOverview(e *estate.Estate, env estate.Environment) *overview {
 	o := &overview{e: e, env: env, res: sortedResources(env), mods: sortedModules(env)}
 	if e != nil {
-		o.cloud = e.Cloud
+		o.cloud = envCloud(e.Cloud, env)
 	}
 	o.byArea, o.areas = groupByArea(o.res)
 	var roots, accounts, regions []string

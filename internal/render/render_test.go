@@ -212,3 +212,18 @@ func TestHostileValuesStayInsideTheirCodeSpans(t *testing.T) {
 		}
 	}
 }
+
+func TestOverviewNamesTheCloudOfItsOwnResources(t *testing.T) {
+	e := &estate.Estate{Cloud: "azure", Repo: ".", Environments: []estate.Environment{
+		{Name: "gcp", Roots: []string{"envs/gcp"}, Resources: []estate.Resource{
+			{Address: "google_storage_bucket.a", Type: "google_storage_bucket", Provider: "google", File: "envs/gcp/main.tf", Root: "envs/gcp"},
+		}},
+	}}
+	var b bytes.Buffer
+	if err := Overview(&b, e, e.Environments[0]); err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(b.String(), "is a Google Cloud environment") {
+		t.Errorf("the repository's cloud was used for a Google Cloud environment:\n%s", b.String())
+	}
+}
