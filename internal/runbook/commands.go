@@ -132,12 +132,14 @@ const (
 	gcSSLCertDescribe = `gcloud compute ssl-certificates describe <CERTIFICATE_NAME> --global --project {account} --format="yaml(managed,expireTime)"`
 
 	// Scaling.
-	awsASGDescribe = `aws autoscaling describe-auto-scaling-groups --region {region} --auto-scaling-group-names <ASG_NAME> --query "AutoScalingGroups[0].[MinSize,DesiredCapacity,MaxSize]" --output text`
-	awsASGBounds   = `aws autoscaling update-auto-scaling-group --region {region} --auto-scaling-group-name <ASG_NAME> --min-size <MIN_SIZE> --max-size <MAX_SIZE>`
-	awsASGDesired  = `aws autoscaling set-desired-capacity --region {region} --auto-scaling-group-name <ASG_NAME> --desired-capacity <DESIRED_CAPACITY>`
-	awsECSDescribe = `aws ecs describe-services --region {region} --cluster <ECS_CLUSTER_NAME> --services <ECS_SERVICE_NAME> --query "services[0].[desiredCount,runningCount,pendingCount]" --output text`
-	awsECSUpdate   = `aws ecs update-service --region {region} --cluster <ECS_CLUSTER_NAME> --service <ECS_SERVICE_NAME> --desired-count <DESIRED_COUNT>`
-	awsECSWait     = `aws ecs wait services-stable --region {region} --cluster <ECS_CLUSTER_NAME> --services <ECS_SERVICE_NAME>`
+	awsASGDescribe   = `aws autoscaling describe-auto-scaling-groups --region {region} --auto-scaling-group-names <ASG_NAME> --query "AutoScalingGroups[0].[MinSize,DesiredCapacity,MaxSize]" --output text`
+	awsASGBounds     = `aws autoscaling update-auto-scaling-group --region {region} --auto-scaling-group-name <ASG_NAME> --min-size <MIN_SIZE> --max-size <MAX_SIZE>`
+	awsASGDesired    = `aws autoscaling set-desired-capacity --region {region} --auto-scaling-group-name <ASG_NAME> --desired-capacity <DESIRED_CAPACITY>`
+	awsECSDescribe   = `aws ecs describe-services --region {region} --cluster <ECS_CLUSTER_NAME> --services <ECS_SERVICE_NAME> --query "services[0].[desiredCount,runningCount,pendingCount]" --output text`
+	awsECSUpdate     = `aws ecs update-service --region {region} --cluster <ECS_CLUSTER_NAME> --service <ECS_SERVICE_NAME> --desired-count <DESIRED_COUNT>`
+	awsECSWait       = `aws ecs wait services-stable --region {region} --cluster <ECS_CLUSTER_NAME> --services <ECS_SERVICE_NAME>`
+	awsAppASDescribe = `aws application-autoscaling describe-scalable-targets --region {region} --service-namespace ecs --resource-ids service/<ECS_CLUSTER_NAME>/<ECS_SERVICE_NAME> --query "ScalableTargets[0].[MinCapacity,MaxCapacity]" --output text`
+	awsAppASRegister = `aws application-autoscaling register-scalable-target --region {region} --service-namespace ecs --scalable-dimension ecs:service:DesiredCount --resource-id service/<ECS_CLUSTER_NAME>/<ECS_SERVICE_NAME> --min-capacity <MIN_CAPACITY> --max-capacity <MAX_CAPACITY>`
 
 	azAKSShow   = `az aks nodepool show --subscription {account} --resource-group <RESOURCE_GROUP> --cluster-name <AKS_CLUSTER_NAME> --name <NODEPOOL_NAME> --query "{count:count,min:minCount,max:maxCount,autoscaler:enableAutoScaling}"`
 	azAKSScale  = `az aks nodepool scale --subscription {account} --resource-group <RESOURCE_GROUP> --cluster-name <AKS_CLUSTER_NAME> --name <NODEPOOL_NAME> --node-count <NODE_COUNT>`
@@ -146,7 +148,7 @@ const (
 	azPlanScale = `az appservice plan update --subscription {account} --resource-group <RESOURCE_GROUP> --name <APP_SERVICE_PLAN_NAME> --number-of-workers <WORKER_COUNT>`
 
 	gcGKEDescribe = `gcloud container node-pools describe <NODE_POOL_NAME> --cluster <CLUSTER_NAME> --location {region} --project {account} --format="yaml(initialNodeCount,autoscaling)"`
-	gcGKEResize   = `gcloud container clusters resize <CLUSTER_NAME> --node-pool <NODE_POOL_NAME> --num-nodes <NODE_COUNT> --location {region} --project {account}`
+	gcGKEResize   = `gcloud container clusters resize <CLUSTER_NAME> --node-pool <NODE_POOL_NAME> --num-nodes <NUM_NODES> --location {region} --project {account}`
 	gcGKEBounds   = `gcloud container clusters update <CLUSTER_NAME> --node-pool <NODE_POOL_NAME> --enable-autoscaling --min-nodes <MIN_NODES> --max-nodes <MAX_NODES> --location {region} --project {account}`
 	gcRunDescribe = `gcloud run services describe <SERVICE_NAME> --region {region} --project {account} --format=export`
 	gcRunUpdate   = `gcloud run services update <SERVICE_NAME> --region {region} --project {account} --min-instances <MIN_INSTANCES> --max-instances <MAX_INSTANCES>`
@@ -194,7 +196,7 @@ var CommandTemplates = []string{
 	azCertList, azCertImport, azCertBind,
 	gcCertDescribe, gcCertAuthz, gcSSLCertDescribe,
 
-	awsASGDescribe, awsASGBounds, awsASGDesired, awsECSDescribe, awsECSUpdate, awsECSWait,
+	awsASGDescribe, awsASGBounds, awsASGDesired, awsECSDescribe, awsECSUpdate, awsECSWait, awsAppASDescribe, awsAppASRegister,
 	azAKSShow, azAKSScale, azAKSBounds, azPlanShow, azPlanScale,
 	gcGKEDescribe, gcGKEResize, gcGKEBounds, gcRunDescribe, gcRunUpdate,
 
@@ -241,7 +243,7 @@ var Placeholders = map[string]string{ //nolint:gosec // G101: CLI placeholder de
 	"<BLOB_NAME>":                  "Name of the blob to restore.",
 	"<BLOB_VERSION_URI>":           "URI of the blob version to bring back, with its versionid query, from the version list.",
 	"<GENERATION>":                 "Generation number of the object version, shown after # in the listing.",
-	"<SECRET_ID>":                  "Name or ARN of the secret.",
+	"<SECRET_ID>":                  "Name of the secret; on AWS its ARN works too.",
 	"<NEW_SECRET_FILE>":            "Path of a file, readable only by you, that holds the new secret value. Delete it afterwards.",
 	"<PREVIOUS_SECRET_FILE>":       "Path of a file, readable only by you, for the previous secret value. Delete it afterwards.",
 	"<PREVIOUS_VERSION_ID>":        "The version that was current before the change, noted from the version list.",
@@ -265,9 +267,12 @@ var Placeholders = map[string]string{ //nolint:gosec // G101: CLI placeholder de
 	"<ECS_CLUSTER_NAME>":           "Name of the ECS cluster.",
 	"<ECS_SERVICE_NAME>":           "Name of the ECS service.",
 	"<DESIRED_COUNT>":              "Number of tasks to run.",
+	"<MIN_CAPACITY>":               "Minimum number of tasks autoscaling keeps. Keep it at or below the maximum.",
+	"<MAX_CAPACITY>":               "Maximum number of tasks autoscaling starts. Keep it at or above the minimum.",
 	"<AKS_CLUSTER_NAME>":           "Name of the AKS cluster.",
 	"<NODEPOOL_NAME>":              "Name of the node pool.",
-	"<NODE_COUNT>":                 "Number of nodes to run. On a regional GKE cluster it is per zone.",
+	"<NODE_COUNT>":                 "Number of nodes to run.",
+	"<NUM_NODES>":                  "Number of nodes to run in the pool. On a regional cluster it is per zone.",
 	"<MIN_COUNT>":                  "Minimum node count for the autoscaler.",
 	"<MAX_COUNT>":                  "Maximum node count for the autoscaler.",
 	"<APP_SERVICE_PLAN_NAME>":      "Name of the App Service plan.",
@@ -280,7 +285,7 @@ var Placeholders = map[string]string{ //nolint:gosec // G101: CLI placeholder de
 	"<MIN_INSTANCES>":              "Minimum instances to keep warm.",
 	"<MAX_INSTANCES>":              "Maximum instances.",
 	"<HOSTED_ZONE_ID>":             "ID of the Route 53 hosted zone that holds the record.",
-	"<RECORD_FQDN>":                "Record name that clients use; in Route 53 with the trailing dot, such as api.example.com.",
+	"<RECORD_FQDN>":                "Record name that clients use, with the trailing dot, such as api.example.com.",
 	"<CHANGE_BATCH_FILE>":          "JSON change batch that UPSERTs the record to the surviving region.",
 	"<CHANGE_ID>":                  "Change ID that change-resource-record-sets returned.",
 	"<RECORD_TYPE>":                "DNS record type, such as A, AAAA or CNAME.",

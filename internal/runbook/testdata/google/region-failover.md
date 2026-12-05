@@ -14,7 +14,7 @@ Run the commands from the repository root. They use `terraform`; use `tofu` if y
 | Placeholder | Meaning |
 | --- | --- |
 | `<MANAGED_ZONE>` | Name of the Cloud DNS managed zone. |
-| `<RECORD_FQDN>` | Record name that clients use; in Route 53 with the trailing dot, such as api.example.com. |
+| `<RECORD_FQDN>` | Record name that clients use, with the trailing dot, such as api.example.com. |
 | `<RECORD_TYPE>` | DNS record type, such as A, AAAA or CNAME. |
 | `<STANDBY_ADDRESS>` | Address of the surviving region's endpoint. |
 | `<TTL_SECONDS>` | TTL in seconds, the same as the current record or lower. |

@@ -19,7 +19,7 @@ Run the commands from the repository root. They use `terraform`; use `tofu` if y
 | `<MAX_COUNT>` | Maximum node count for the autoscaler. |
 | `<MIN_COUNT>` | Minimum node count for the autoscaler. |
 | `<NODEPOOL_NAME>` | Name of the node pool. |
-| `<NODE_COUNT>` | Number of nodes to run. On a regional GKE cluster it is per zone. |
+| `<NODE_COUNT>` | Number of nodes to run. |
 | `<RESOURCE_GROUP>` | Azure resource group that holds the resource. |
 | `<WORKER_COUNT>` | Number of workers (instances) for the plan. |
 

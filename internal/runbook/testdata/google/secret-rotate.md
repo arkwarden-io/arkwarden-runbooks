@@ -16,7 +16,7 @@ Run the commands from the repository root. They use `terraform`; use `tofu` if y
 | `<NEW_SECRET_FILE>` | Path of a file, readable only by you, that holds the new secret value. Delete it afterwards. |
 | `<PREVIOUS_SECRET_FILE>` | Path of a file, readable only by you, for the previous secret value. Delete it afterwards. |
 | `<PREVIOUS_VERSION_ID>` | The version that was current before the change, noted from the version list. |
-| `<SECRET_ID>` | Name or ARN of the secret. |
+| `<SECRET_ID>` | Name of the secret; on AWS its ARN works too. |
 
 ## Steps
 

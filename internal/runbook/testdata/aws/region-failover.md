@@ -20,7 +20,7 @@ Run the commands from the repository root. They use `terraform`; use `tofu` if y
 | `<DB_CLUSTER_ID>` | Identifier of the Aurora or RDS cluster. |
 | `<DB_INSTANCE_ID>` | Identifier of the RDS instance, from the console or `aws rds describe-db-instances`. |
 | `<HOSTED_ZONE_ID>` | ID of the Route 53 hosted zone that holds the record. |
-| `<RECORD_FQDN>` | Record name that clients use; in Route 53 with the trailing dot, such as api.example.com. |
+| `<RECORD_FQDN>` | Record name that clients use, with the trailing dot, such as api.example.com. |
 | `<RECORD_TYPE>` | DNS record type, such as A, AAAA or CNAME. |
 
 ## Steps
