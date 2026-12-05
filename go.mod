@@ -2,6 +2,8 @@ module github.com/arkwarden-io/arkwarden-runbooks
 
 go 1.27.0
 
+toolchain go1.27.4
+
 require (
 	github.com/hashicorp/hcl/v2 v2.25.0
 	github.com/santhosh-tekuri/jsonschema/v6 v6.0.3
