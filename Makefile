@@ -30,6 +30,8 @@ fast: ## gofmt and vet
 	@test -z "$$(gofmt -s -l .)" || { echo "gofmt: run make fmt"; gofmt -s -l .; exit 1; }
 	go vet ./...
 
-golden: ## Rewrite the golden files (go test -update), then review the diff
-	go test -count=1 ./... -update
+GOLDEN_PKGS = $(shell grep -rl --include='*_test.go' '"update", false' . | xargs -r -n1 dirname | sort -u)
+
+golden: ## Rewrite the golden files (go test -update, only where a package defines it), then review the diff
+	go test -count=1 $(GOLDEN_PKGS) -update
 	@git status --short -- '*/testdata/*'
