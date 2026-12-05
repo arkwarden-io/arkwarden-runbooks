@@ -48,7 +48,7 @@
     },
     {
       "path": "gcp-prod/runbooks/db-restore.md",
-      "sha256": "86906a027730aa4e2ccacd790373d2a60174cdc0c786dc2caede923dbd654ca3"
+      "sha256": "d24d5d32837de39468afd6ad44732640696ef9d9c7d393fffc0ac764c67b8064"
     },
     {
       "path": "gcp-prod/runbooks/key-rotate.md",
