@@ -6,8 +6,10 @@ package render
 import (
 	"bytes"
 	"flag"
+	"fmt"
 	"os"
 	"path/filepath"
+	"sort"
 	"strings"
 	"testing"
 
@@ -152,5 +154,38 @@ func TestWideFoldsAndSaysSo(t *testing.T) {
 	}
 	if !strings.Contains(out, "11 groups (") || !strings.Contains(out, "folded into one box") {
 		t.Errorf("the fold is not explained:\n%s", out)
+	}
+}
+
+func TestAreaSentence(t *testing.T) {
+	types := map[string]string{"db": "aws_db_instance", "s3": "aws_s3_bucket", "vpc": "aws_vpc", "kms": "aws_kms_key"}
+	for name, tc := range map[string]struct {
+		counts map[string]int
+		want   string
+	}{
+		"even pair":    {map[string]int{"db": 2, "s3": 2}, "split evenly between Databases and Storage (2 each)."},
+		"one area":     {map[string]int{"db": 3}, "All of it is Databases."},
+		"dominant":     {map[string]int{"db": 6, "s3": 1}, "mostly Databases (6) and Storage (1)."},
+		"tied leaders": {map[string]int{"vpc": 4, "db": 2, "s3": 2}, "mostly Networking (4), then Databases and Storage (2 each)."},
+		"even trio":    {map[string]int{"vpc": 2, "db": 2, "s3": 2}, "split evenly across Databases, Storage and Networking (2 each)."},
+		"scattered":    {map[string]int{"vpc": 3, "db": 2, "s3": 2, "kms": 2}, "spread over 4 areas, led by Networking (3)."},
+	} {
+		t.Run(name, func(t *testing.T) {
+			var rs []estate.Resource
+			for k, n := range tc.counts {
+				for i := range n {
+					rs = append(rs, estate.Resource{Address: fmt.Sprintf("%s.r%d", types[k], i), Type: types[k], Provider: "aws", File: "main.tf", Line: 1, Root: "."})
+				}
+			}
+			sort.Slice(rs, func(i, j int) bool { return rs[i].Address < rs[j].Address })
+			env := estate.Environment{Name: "prod", Roots: []string{"."}, Resources: rs}
+			var buf bytes.Buffer
+			if err := Overview(&buf, &estate.Estate{Cloud: "aws", Repo: ".", Environments: []estate.Environment{env}}, env); err != nil {
+				t.Fatal(err)
+			}
+			if !strings.Contains(buf.String(), tc.want) {
+				t.Errorf("want %q in:\n%s", tc.want, buf.String())
+			}
+		})
 	}
 }

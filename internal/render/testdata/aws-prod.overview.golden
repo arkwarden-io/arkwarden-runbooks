@@ -1,6 +1,6 @@
 # Architecture overview: `prod`
 
-`prod` is an AWS environment: 15 resources and 3 module calls, declared in 1 root module (`envs/prod`). It spans account `111122223333`. Resources are placed in region `eu-west-1`, and 2 have no region. By service area it is mostly Networking (4), Containers (2) and Databases (2).
+`prod` is an AWS environment: 15 resources and 3 module calls, declared in 1 root module (`envs/prod`). It spans account `111122223333`. Resources are placed in region `eu-west-1`, and 2 have no region. By service area it is spread over 8 areas, led by Networking (4).
 
 ## What it contains
 

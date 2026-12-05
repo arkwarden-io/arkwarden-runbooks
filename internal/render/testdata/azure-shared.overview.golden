@@ -1,6 +1,6 @@
 # Architecture overview: `shared`
 
-`shared` is an Azure environment: 9 resources and 0 module calls, declared in 1 root module (`terraform`). It spans subscription `00000000-1111-2222-3333-444444444444`. Resources are placed in regions `uksouth` and `ukwest`. By service area it is mostly Compute (2), Databases (2) and Networking (2).
+`shared` is an Azure environment: 9 resources and 0 module calls, declared in 1 root module (`terraform`). It spans subscription `00000000-1111-2222-3333-444444444444`. Resources are placed in regions `uksouth` and `ukwest`. By service area it is mostly Compute, Databases and Networking (2 each).
 
 ## What it contains
 

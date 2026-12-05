@@ -139,31 +139,71 @@ func plurSuffix(n int) string {
 	return "s"
 }
 
-// areaSentence says what the environment mostly is, from the biggest areas.
+// areaSentence says how the environment divides between service areas. It
+// says "mostly" only when the areas it names hold most of the resources, and
+// names areas that tie as one group, so that it never ranks one above another
+// by chance.
 func (o *overview) areaSentence() string {
 	if len(o.res) == 0 {
 		return "It has module calls but no resources declared directly."
 	}
-	type ac struct {
-		area string
-		n    int
+	type group struct {
+		areas []string
+		n     int // resources in each area of the group
 	}
-	var acs []ac
+	var groups []group
+	counts := map[string]int{}
 	for _, a := range o.areas {
-		acs = append(acs, ac{a, len(o.byArea[a])})
+		counts[a] = len(o.byArea[a])
 	}
-	sort.SliceStable(acs, func(i, j int) bool { return acs[i].n > acs[j].n })
-	if len(acs) == 1 {
-		return fmt.Sprintf("All of it is %s.", acs[0].area)
+	sorted := append([]string(nil), o.areas...)
+	sort.SliceStable(sorted, func(i, j int) bool { return counts[sorted[i]] > counts[sorted[j]] })
+	for _, a := range sorted {
+		if last := len(groups) - 1; last >= 0 && groups[last].n == counts[a] {
+			groups[last].areas = append(groups[last].areas, a)
+			continue
+		}
+		groups = append(groups, group{areas: []string{a}, n: counts[a]})
 	}
-	var parts []string
-	for i, a := range acs {
-		if i == 3 {
+	if len(sorted) == 1 {
+		return fmt.Sprintf("All of it is %s.", sorted[0])
+	}
+	if len(groups) == 1 {
+		switch {
+		case len(sorted) == 2:
+			return fmt.Sprintf("By service area it is split evenly between %s (%d each).", joinList(sorted), groups[0].n)
+		case len(sorted) == 3:
+			return fmt.Sprintf("By service area it is split evenly across %s (%d each).", joinList(sorted), groups[0].n)
+		}
+		return fmt.Sprintf("By service area it is spread evenly across %d areas (%d each).", len(sorted), groups[0].n)
+	}
+	// Name whole groups of tied areas, up to three areas, and at least one group.
+	var named []group
+	shown, held := 0, 0
+	for _, g := range groups {
+		if len(named) > 0 && shown+len(g.areas) > 3 {
 			break
 		}
-		parts = append(parts, fmt.Sprintf("%s (%d)", a.area, a.n))
+		named = append(named, g)
+		shown += len(g.areas)
+		held += len(g.areas) * g.n
 	}
-	return fmt.Sprintf("By service area it is mostly %s.", joinList(parts))
+	parts := make([]string, len(named))
+	for i, g := range named {
+		if len(g.areas) == 1 {
+			parts[i] = fmt.Sprintf("%s (%d)", g.areas[0], g.n)
+		} else {
+			parts[i] = fmt.Sprintf("%s (%d each)", joinList(g.areas), g.n)
+		}
+	}
+	list := joinList(parts)
+	if len(named) > 1 && len(named[0].areas)+len(named[len(named)-1].areas) > 2 {
+		list = parts[0] + ", then " + joinList(parts[1:])
+	}
+	if held*10 >= len(o.res)*6 {
+		return fmt.Sprintf("By service area it is mostly %s.", list)
+	}
+	return fmt.Sprintf("By service area it is spread over %d areas, led by %s.", len(sorted), list)
 }
 
 func (o *overview) writeAreas() {
