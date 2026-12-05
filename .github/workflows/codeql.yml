@@ -23,6 +23,8 @@ concurrency:
 
 jobs:
   analyze:
+    # Code scanning needs Advanced Security, which a private repository on the free plan lacks.
+    if: ${{ !github.event.repository.private }}
     name: Analyze (${{ matrix.language }})
     runs-on: ubuntu-latest
     timeout-minutes: 45
