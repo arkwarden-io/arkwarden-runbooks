@@ -53,6 +53,7 @@ func Load(o Options) (*estate.Estate, error) {
 	}
 	roots := findRoots(cfgs)
 	gi := newGraphIndex(&g)
+	gi.roots = roots
 	tags := map[[2]string]map[string]string{}
 	for _, r := range inv.Resources {
 		if len(r.Tags) > 0 {
@@ -410,6 +411,7 @@ type graphIndex struct {
 	byAddr   map[string][]graphNode
 	nodes    []graphNode
 	imported map[[2]string]bool // (type, id) of the resource nodes
+	roots    []string           // the repository's root modules, once known
 }
 
 func newGraphIndex(g *graphDoc) *graphIndex {
@@ -465,10 +467,23 @@ func (gi *graphIndex) lookup(addr, root string, single bool) (graphNode, bool) {
 			return n, true
 		}
 	}
-	if len(c) == 1 {
+	// A lone node whose root names none of the repository's roots (the graph
+	// was made in another layout) is still taken; one that belongs to another
+	// root is not: the same module called from two roots must not be placed in
+	// the environment of the root Import read it from.
+	if len(c) == 1 && !gi.namesRoot(c[0].Root, single) {
 		return c[0], true
 	}
 	return graphNode{}, false
+}
+
+func (gi *graphIndex) namesRoot(graphRoot string, single bool) bool {
+	for _, r := range gi.roots {
+		if matchRoot(graphRoot, r, single) {
+			return true
+		}
+	}
+	return false
 }
 
 func (gi *graphIndex) rootEnv(root string, single bool) string {

@@ -115,6 +115,11 @@ func TestLoadWithGraphAndInventory(t *testing.T) {
 	if r := dev.Resources[1]; r.Account != "" || r.Tags != nil {
 		t.Errorf("unlisted resource got graph data: %+v", r)
 	}
+	// The graph read module.db only from envs/dev, so envs/prod's copy of the
+	// same module stays in production instead of joining development.
+	if got, want := addrs(dev), []string{"aws_s3_bucket.logs", "aws_s3_bucket_versioning.logs", "module.db.aws_db_instance.main", "module.db.aws_db_subnet_group.main"}; !reflect.DeepEqual(got, want) {
+		t.Errorf("development resources = %v, want %v", got, want)
+	}
 	wantDev := []estate.Omission{{Type: "aws_sqs_queue", ID: "q-1", Reason: "managed by CloudFormation", Account: "111111111111"}}
 	if !reflect.DeepEqual(dev.Omitted, wantDev) {
 		t.Errorf("dev omitted = %+v", dev.Omitted)
