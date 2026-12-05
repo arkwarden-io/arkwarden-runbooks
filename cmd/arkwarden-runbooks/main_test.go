@@ -235,35 +235,37 @@ func TestOutDirectoryOfAnotherDepthStillLinksToTheCode(t *testing.T) {
 	}
 }
 
-func TestManifestRecordsTheGitCommit(t *testing.T) {
+func TestManifestDoesNotChangeWhenOnlyTheCommitDoes(t *testing.T) {
 	if _, err := exec.LookPath("git"); err != nil {
 		t.Skip("git is not installed")
 	}
 	dir := fixture(t)
 	repo := filepath.Join(dir, "repo")
-	for _, args := range [][]string{
-		{"init", "-q"}, {"add", "."},
-		{"-c", "user.name=t", "-c", "user.email=t@example.com", "commit", "-q", "-m", "x"},
-	} {
-		cmd := exec.CommandContext(t.Context(), "git", append([]string{"-C", repo}, args...)...) //nolint:gosec // fixed test arguments
+	git := func(args ...string) {
+		t.Helper()
+		cmd := exec.CommandContext(t.Context(), "git", append([]string{"-C", repo, "-c", "user.name=t", "-c", "user.email=t@example.com"}, args...)...) //nolint:gosec // fixed test arguments
 		if out, err := cmd.CombinedOutput(); err != nil {
 			t.Fatalf("git %v: %v\n%s", args, err, out)
 		}
 	}
-	want, err := exec.CommandContext(t.Context(), "git", "-C", repo, "rev-parse", "HEAD").Output() //nolint:gosec // fixed arguments
-	if err != nil {
-		t.Fatal(err)
-	}
+	git("init", "-q")
+	git("add", ".")
+	git("commit", "-q", "-m", "one")
+	manifestPath := filepath.Join(repo, "docs", "arkwarden", manifestName)
 	if r := runCLI(t, generateArgs(dir)...); r.code != 0 {
 		t.Fatalf("exit %d: %s", r.code, r.stderr)
 	}
-	var m manifest
-	b, _ := os.ReadFile(filepath.Join(repo, "docs", "arkwarden", manifestName)) //nolint:gosec // a temporary file
-	if err := json.Unmarshal(b, &m); err != nil {
-		t.Fatal(err)
+	before, _ := os.ReadFile(manifestPath) //nolint:gosec // a temporary file
+	git("commit", "-q", "--allow-empty", "-m", "two")
+	if r := runCLI(t, generateArgs(dir)...); r.code != 0 {
+		t.Fatalf("exit %d: %s", r.code, r.stderr)
 	}
-	if m.Commit != strings.TrimSpace(string(want)) {
-		t.Errorf("commit = %q, want %q", m.Commit, strings.TrimSpace(string(want)))
+	after, _ := os.ReadFile(manifestPath) //nolint:gosec // a temporary file
+	if string(before) != string(after) {
+		t.Errorf("manifest.json changed with the commit alone:\n%s\n---\n%s", before, after)
+	}
+	if strings.Contains(string(after), "commit") {
+		t.Errorf("manifest.json names a commit:\n%s", after)
 	}
 }
 

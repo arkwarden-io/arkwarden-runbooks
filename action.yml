@@ -181,7 +181,10 @@ runs:
       env:
         OUT: ${{ inputs.out }}
       run: |
-        files=$(git -c core.quotepath=off ls-files --modified --deleted --others --exclude-standard -- "$OUT" | LC_ALL=C sort -u)
+        # manifest.json alone does not count: it changes only when a document
+        # does, or when the tool is upgraded, and an upgrade alone is no reason
+        # to report a change or open a pull request.
+        files=$(git -c core.quotepath=off ls-files --modified --deleted --others --exclude-standard -- "$OUT" ":(exclude)$OUT/manifest.json" | LC_ALL=C sort -u)
         if [[ -n "$files" ]]; then changed=true; else changed=false; fi
         delimiter="EOF_$(od -An -N8 -tx1 /dev/urandom | tr -d ' \n')"
         {

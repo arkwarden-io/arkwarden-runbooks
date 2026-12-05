@@ -10,7 +10,7 @@ Terraform in its repository and, when present, the `inventory/v1` and
 | Resource catalogue | `<out>/<env>/catalogue.md` | `internal/render` | no |
 | Runbooks | `<out>/<env>/runbooks/<id>.md` | `internal/runbook` | optional (prose) |
 | Control mapping | `<out>/<env>/controls.md` | `internal/controls` | no |
-| Manifest | `<out>/manifest.json` | `cmd/arkwarden-runbooks` | no |
+| Manifest | `<out>/manifest.json`: tool version and the SHA-256 of every file | `cmd/arkwarden-runbooks` | no |
 
 `<out>` is `docs/arkwarden` by default. The overview and catalogue are free; the
 runbooks, control mapping and regeneration on every change are paid Cloud
@@ -23,7 +23,9 @@ features, gated by the Cloud plan and the managed proxy, not by this code.
   addresses, types, files, lines, module calls and references, never for
   attribute values.
 - **Deterministic.** The same inputs give byte-identical output: sorted
-  everything, no timestamps in the documents (the manifest records the commit).
+  everything, no timestamps and no commit ids in the documents or the manifest.
+  `manifest.json` changes only when a document does (or when the tool is
+  upgraded), so a run on an unchanged estate leaves the repository untouched.
 - **Written for this estate.** No generic advice: a procedure appears only when a
   resource it applies to is present, and names that resource.
 - **Checked against the code.** `internal/verify` fails the run if a document

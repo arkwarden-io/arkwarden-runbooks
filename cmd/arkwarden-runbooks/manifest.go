@@ -19,12 +19,12 @@ import (
 
 const manifestName = "manifest.json"
 
-// manifest records what a run wrote: the tool version, the commit the
-// Terraform was read at and the SHA-256 of every file, sorted by path.
+// manifest records what a run wrote: the tool version and the SHA-256 of every
+// file, sorted by path. It holds nothing that differs from run to run, so it
+// changes only when a document or the tool release does.
 type manifest struct {
 	Tool    string         `json:"tool"`
 	Version string         `json:"version"`
-	Commit  string         `json:"commit"`
 	Files   []manifestFile `json:"files"`
 }
 
@@ -33,8 +33,8 @@ type manifestFile struct {
 	SHA256 string `json:"sha256"`
 }
 
-func newManifest(commit string, docs map[string][]byte) manifest {
-	m := manifest{Tool: "arkwarden-runbooks", Version: version, Commit: commit, Files: []manifestFile{}}
+func newManifest(docs map[string][]byte) manifest {
+	m := manifest{Tool: "arkwarden-runbooks", Version: version, Files: []manifestFile{}}
 	for p, body := range docs {
 		sum := sha256.Sum256(body)
 		m.Files = append(m.Files, manifestFile{Path: p, SHA256: hex.EncodeToString(sum[:])})

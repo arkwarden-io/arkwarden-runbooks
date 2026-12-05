@@ -8,7 +8,6 @@ import (
 	"context"
 	"flag"
 	"fmt"
-	"os/exec"
 	"path"
 	"path/filepath"
 	"regexp"
@@ -62,7 +61,6 @@ func (o *genOptions) load(ctx context.Context, wantRunbooks bool) (*plan, error)
 	if err != nil {
 		return nil, err
 	}
-	est.Commit = gitCommit(ctx, o.repo)
 	p := &plan{est: est, runbooks: map[string][]runbook.Runbook{}}
 	for _, env := range est.Environments {
 		if !validEnvName.MatchString(env.Name) {
@@ -76,21 +74,6 @@ func (o *genOptions) load(ctx context.Context, wantRunbooks bool) (*plan, error)
 }
 
 var validEnvName = regexp.MustCompile(`^[A-Za-z0-9][A-Za-z0-9._-]*$`)
-
-var commitRE = regexp.MustCompile(`^([0-9a-f]{40}|[0-9a-f]{64})$`)
-
-// gitCommit is HEAD of the git repository holding repo, or "" when repo is not
-// in one or git is not installed.
-func gitCommit(ctx context.Context, repo string) string {
-	out, err := exec.CommandContext(ctx, "git", "-C", repo, "rev-parse", "HEAD").Output() //nolint:gosec // repo is the user's own flag
-	if err != nil {
-		return ""
-	}
-	if s := strings.TrimSpace(string(out)); commitRE.MatchString(s) {
-		return s
-	}
-	return ""
-}
 
 // llmRunbooks are all the plan's runbooks, in the order the documents are
 // written, for the cost estimate.
@@ -166,7 +149,7 @@ func (c *cli) generate(ctx context.Context, args []string) error {
 	if err != nil {
 		return err
 	}
-	if err := writeOutput(o.out, docs, newManifest(p.est.Commit, docs), prev); err != nil {
+	if err := writeOutput(o.out, docs, newManifest(docs), prev); err != nil {
 		return err
 	}
 	fmt.Fprintf(c.stdout, "wrote %d documents and %s to %s\n", len(docs), manifestName, o.out)
