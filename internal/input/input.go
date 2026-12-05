@@ -14,7 +14,7 @@ import (
 )
 
 // Options say where to read from. Repo is the repository root; Inventory and
-// Graph are optional paths to Arkwarden Import's inventory/v1 and graph/v1
+// Graph are optional paths to ArkWarden Import's inventory/v1 and graph/v1
 // files.
 type Options struct {
 	Repo, Inventory, Graph string

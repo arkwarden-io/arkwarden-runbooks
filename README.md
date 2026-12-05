@@ -1,6 +1,6 @@
-# Arkwarden Runbooks
+# ArkWarden Runbooks
 
-Arkwarden Runbooks reads a Terraform or OpenTofu repository and writes the documents an on-call engineer needs into that repository, as Markdown:
+ArkWarden Runbooks reads a Terraform or OpenTofu repository and writes the documents an on-call engineer needs into that repository, as Markdown:
 
 - an **architecture overview** per environment, with a Mermaid diagram;
 - a **resource catalogue** of every resource and module, with the file and line it is declared on;
@@ -27,7 +27,7 @@ See [examples/](examples/) for sample repositories and the documents generated f
 
 ## Use it on its own
 
-Arkwarden Runbooks needs no account and no other Arkwarden product. Point it at any Terraform repository:
+ArkWarden Runbooks needs no account and no other ArkWarden product. Point it at any Terraform repository:
 
 ```sh
 arkwarden-runbooks generate --repo . --runbooks --controls
@@ -36,14 +36,14 @@ arkwarden-runbooks verify   --repo .
 
 Terraform is read for addresses, types, files, lines, module calls and references, never for attribute values, and no secret ends up in the output. Nothing calls a cloud. By default the runbooks are written from templates with no model call (`--prose none`); `--prose key` adds model-written text to the steps using your own `ANTHROPIC_API_KEY`, after showing the estimated cost.
 
-## Use it with Arkwarden
+## Use it with ArkWarden
 
-Arkwarden Runbooks also works with the other Arkwarden products. Using it through Arkwarden needs the **Team plan or above**:
+ArkWarden Runbooks also works with the other ArkWarden products. Using it through ArkWarden needs the **Team plan or above**:
 
-- `--inventory` and `--graph` read the `inventory/v1` and `graph/v1` files that [Arkwarden Import](https://github.com/arkwarden-io/arkwarden-import) exports, so the documents show the regions, accounts and dependencies that the Terraform alone does not;
-- `--prose managed` writes the step text through Arkwarden's managed model and bills it to your plan, so you need no model key of your own.
+- `--inventory` and `--graph` read the `inventory/v1` and `graph/v1` files that [ArkWarden Import](https://github.com/arkwarden-io/arkwarden-import) exports, so the documents show the regions, accounts and dependencies that the Terraform alone does not;
+- `--prose managed` writes the step text through ArkWarden's managed model and bills it to your plan, so you need no model key of your own.
 
-Arkwarden Cloud and the managed proxy check the plan; this code does not. On a lower plan the managed calls are refused with a message that says so, and every other part of the tool keeps working.
+ArkWarden Cloud and the managed proxy check the plan; this code does not. On a lower plan the managed calls are refused with a message that says so, and every other part of the tool keeps working.
 
 ## GitHub Action
 

@@ -1,6 +1,6 @@
 # azure-gcp-standalone
 
-One repository, two clouds, no Arkwarden Import files.
+One repository, two clouds, no ArkWarden Import files.
 
 - `envs/azure-prod` (azurerm): resource group, network, Key Vault with a secret
   and a key, and local modules for a PostgreSQL flexible server, a storage

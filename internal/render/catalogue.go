@@ -89,7 +89,7 @@ func writeOmittedTable(b *strings.Builder, om []estate.Omission) {
 		}
 		return a.Account < c.Account
 	})
-	fmt.Fprintf(b, "%s found by Arkwarden Import and left out of code:\n\n", plural(len(om), "resource"))
+	fmt.Fprintf(b, "%s found by ArkWarden Import and left out of code:\n\n", plural(len(om), "resource"))
 	b.WriteString("| Type | ID | Account | Reason |\n| --- | --- | --- | --- |\n")
 	for _, x := range om {
 		fmt.Fprintf(b, "| %s | %s | %s | %s |\n", md.CellCode(x.Type), md.CellCode(dash(x.ID)), md.Text(dash(x.Account)), md.Text(dash(x.Reason)))

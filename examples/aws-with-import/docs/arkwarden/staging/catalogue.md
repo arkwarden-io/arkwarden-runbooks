@@ -67,7 +67,7 @@
 
 ## Not brought into code
 
-2 resources found by Arkwarden Import and left out of code:
+2 resources found by ArkWarden Import and left out of code:
 
 | Type | ID | Account | Reason |
 | --- | --- | --- | --- |

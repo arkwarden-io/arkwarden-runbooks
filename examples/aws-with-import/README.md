@@ -1,6 +1,6 @@
 # aws-with-import
 
-The same kind of AWS estate, with the two files Arkwarden Import exports next to
+The same kind of AWS estate, with the two files ArkWarden Import exports next to
 the Terraform: `inventory.json` (`arkwarden-import/inventory/v1`) and
 `graph.json` (`arkwarden-import/graph/v1`). The graph gives each resource its
 account, region and environment, so the commands name them and no `<REGION>`

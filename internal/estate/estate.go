@@ -3,7 +3,7 @@
 
 // Package estate is the model every generator reads: one environment's
 // resources, module calls and the references between them, built by package
-// input from the Terraform in the repository and Arkwarden Import's
+// input from the Terraform in the repository and ArkWarden Import's
 // inventory/v1 and graph/v1 files.
 //
 // It carries no attribute values: only what graph/v1 and inventory/v1 already

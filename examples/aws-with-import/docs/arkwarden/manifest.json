@@ -4,11 +4,11 @@
   "files": [
     {
       "path": "production/architecture.md",
-      "sha256": "853c16868b5379ef9f0246fd55bd4f575fba2b708b3589d97c8bff0673b3cf3c"
+      "sha256": "24d1397b1bed29004cf5821aaab4f8b98110dfcf85383d40f025a9136f056e5c"
     },
     {
       "path": "production/catalogue.md",
-      "sha256": "c1ad9c137c31df87c617a62d40688f5cecaeb78142884681a42f29b7c28097e9"
+      "sha256": "63b6bbb4318a7be8ce3b00637b2782857583f432a0e6deb579abceb6a32b9cc9"
     },
     {
       "path": "production/controls.md",
@@ -44,11 +44,11 @@
     },
     {
       "path": "staging/architecture.md",
-      "sha256": "a5ba04d90eb28f7ee74d3ae9af1f8fda055249acb1cba6625845e1a464be9c87"
+      "sha256": "f2d3193b030ccee8d65a6dd2557f178d8f8511439056cabe722e69e36c188607"
     },
     {
       "path": "staging/catalogue.md",
-      "sha256": "fc79d66f64780b621e8255f4a0ca3166e1618df9c360164500d37fd24b11acff"
+      "sha256": "25e04d79ebf84e3e14ca2c9f3082287804890ee3e00f093a433e261be13334b3"
     },
     {
       "path": "staging/controls.md",
