@@ -1,0 +1,156 @@
+// Copyright 2026 Gabriel Ignat
+// SPDX-License-Identifier: AGPL-3.0-only
+
+package render
+
+import (
+	"bytes"
+	"flag"
+	"os"
+	"path/filepath"
+	"strings"
+	"testing"
+
+	"github.com/arkwarden-io/arkwarden-runbooks/internal/estate"
+)
+
+var update = flag.Bool("update", false, "rewrite the golden files")
+
+func golden(t *testing.T, name string, got []byte) {
+	t.Helper()
+	p := filepath.Join("testdata", name)
+	if *update {
+		if err := os.MkdirAll("testdata", 0o755); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile(p, got, 0o644); err != nil {
+			t.Fatal(err)
+		}
+		return
+	}
+	want, err := os.ReadFile(p)
+	if err != nil {
+		t.Fatalf("%v (run go test -update)", err)
+	}
+	if !bytes.Equal(got, want) {
+		t.Errorf("%s differs from the golden file; run go test -update and review the diff\n--- got ---\n%s", name, got)
+	}
+}
+
+func render(t *testing.T, fn func(w *bytes.Buffer) error) []byte {
+	t.Helper()
+	var buf bytes.Buffer
+	if err := fn(&buf); err != nil {
+		t.Fatal(err)
+	}
+	return buf.Bytes()
+}
+
+func TestGolden(t *testing.T) {
+	cases := []struct {
+		name string
+		e    *estate.Estate
+	}{
+		{"aws-prod", awsEstate()},
+		{"azure-shared", azureEstate()},
+		{"empty-staging", emptyEstate()},
+		{"wide", manyGroupsEstate(30)},
+	}
+	for _, c := range cases {
+		env := c.e.Environments[0]
+		t.Run(c.name, func(t *testing.T) {
+			golden(t, c.name+".overview.golden", render(t, func(w *bytes.Buffer) error { return Overview(w, c.e, env) }))
+			golden(t, c.name+".catalogue.golden", render(t, func(w *bytes.Buffer) error { return Catalogue(w, c.e, env) }))
+		})
+	}
+}
+
+// Input order must not change the output.
+func TestDeterministic(t *testing.T) {
+	e := awsEstate()
+	env := e.Environments[0]
+	rev := env
+	rev.Resources = reversed(env.Resources)
+	rev.Modules = reversed(env.Modules)
+	rev.Omitted = reversed(env.Omitted)
+	for name, fn := range map[string]func(*bytes.Buffer, estate.Environment) error{
+		"overview":  func(w *bytes.Buffer, en estate.Environment) error { return Overview(w, e, en) },
+		"catalogue": func(w *bytes.Buffer, en estate.Environment) error { return Catalogue(w, e, en) },
+	} {
+		var a, b bytes.Buffer
+		if err := fn(&a, env); err != nil {
+			t.Fatal(err)
+		}
+		if err := fn(&b, rev); err != nil {
+			t.Fatal(err)
+		}
+		if !bytes.Equal(a.Bytes(), b.Bytes()) {
+			t.Errorf("%s depends on input order", name)
+		}
+	}
+}
+
+func reversed[T any](in []T) []T {
+	out := make([]T, len(in))
+	for i, v := range in {
+		out[len(in)-1-i] = v
+	}
+	return out
+}
+
+func TestAreaOf(t *testing.T) {
+	for typ, want := range map[string]string{
+		"aws_db_instance":                    areaDatabases,
+		"aws_s3_bucket_versioning":           areaStorage,
+		"aws_cloudwatch_event_rule":          areaMessaging,
+		"aws_cloudwatch_log_group":           areaMonitoring,
+		"aws_iam_role_policy_attachment":     areaSecurity,
+		"azurerm_postgresql_flexible_server": areaDatabases,
+		"azurerm_key_vault_secret":           areaSecurity,
+		"google_sql_database_instance":       areaDatabases,
+		"google_project_iam_member":          areaSecurity,
+		"google_storage_bucket":              areaStorage,
+		"aws_something_new":                  areaOther,
+		"random_pet":                         areaOther,
+	} {
+		if got := areaOf(typ); got != want {
+			t.Errorf("areaOf(%q) = %q, want %q", typ, got, want)
+		}
+	}
+}
+
+func TestEscape(t *testing.T) {
+	if got := cellCode("a|b"); got != "`a\\|b`" {
+		t.Errorf("cellCode pipe: %s", got)
+	}
+	if got := inline("a`b"); got != "`` a`b ``" {
+		t.Errorf("inline backtick: %s", got)
+	}
+	if got := esc("x|y `z`\n*w*"); strings.ContainsAny(strings.ReplaceAll(got, `\|`, ""), "|\n") || strings.Contains(got, "`z`") {
+		t.Errorf("esc left raw characters: %q", got)
+	}
+}
+
+func TestFileHref(t *testing.T) {
+	if got, want := fileHref("modules/db/main.tf", 7), "../../../modules/db/main.tf#L7"; got != want {
+		t.Errorf("got %s, want %s", got, want)
+	}
+	if got, want := fileHref("a b/(x).tf", 0), "../../../a%20b/%28x%29.tf"; got != want {
+		t.Errorf("got %s, want %s", got, want)
+	}
+}
+
+func TestWideFoldsAndSaysSo(t *testing.T) {
+	e := manyGroupsEstate(30)
+	var buf bytes.Buffer
+	if err := Overview(&buf, e, e.Environments[0]); err != nil {
+		t.Fatal(err)
+	}
+	out := buf.String()
+	if got := strings.Count(out, "\n  n"); got > maxNodes*2+len(e.Environments[0].Edges) {
+		t.Errorf("diagram has too many lines: %d", got)
+	}
+	if !strings.Contains(out, "11 groups (") || !strings.Contains(out, "folded into one box") {
+		t.Errorf("the fold is not explained:\n%s", out)
+	}
+}

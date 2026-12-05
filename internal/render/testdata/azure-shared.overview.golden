@@ -1,0 +1,45 @@
+# Architecture overview: `shared`
+
+`shared` is an Azure environment: 9 resources and 0 module calls, declared in 1 root module (`terraform`). It spans subscription `00000000-1111-2222-3333-444444444444`. Resources are placed in regions `uksouth` and `ukwest`. By service area it is mostly Compute (2), Databases (2) and Networking (2).
+
+## What it contains
+
+- **Compute** (2): `azurerm_linux_web_app` (1) and `azurerm_service_plan` (1)
+- **Databases** (2): `azurerm_mssql_database` (1) and `azurerm_mssql_server` (1)
+- **Storage** (1): `azurerm_storage_account` (1)
+- **Networking** (2): `azurerm_subnet` (1) and `azurerm_virtual_network` (1)
+- **Security and identity** (1): `azurerm_key_vault` (1)
+- **Management and governance** (1): `azurerm_resource_group` (1)
+
+## Roots
+
+- `terraform`: 9 resources, 0 module calls
+
+## Accounts and regions
+
+- Subscriptions: `00000000-1111-2222-3333-444444444444` (9)
+- Regions: `uksouth` (8), `ukwest` (1)
+
+## Module calls
+
+There are no module calls: every resource is declared directly in a root module.
+
+## How the pieces connect
+
+Square boxes are module calls. Rounded boxes are the resources a root declares directly, grouped by service area. An arrow means the first references the second.
+
+```mermaid
+flowchart LR
+  n1(["Compute<br/>2 resources"])
+  n2(["Databases<br/>2 resources"])
+  n3(["Management and governance<br/>1 resource"])
+  n4(["Networking<br/>2 resources"])
+  n5(["Security and identity<br/>1 resource"])
+  n6(["Storage<br/>1 resource"])
+  n1 --> n5
+```
+
+## Main dependencies
+
+- The Security and identity resources are referenced by the Compute resources.
+
