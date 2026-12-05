@@ -115,10 +115,12 @@ func googleSQL(r estate.Resource) []Step {
 		cmd(r, "Confirm Terraform tracks the instance you are about to restore.", tfStateShow),
 		cmd(r, "Check that backups and point-in-time recovery are on.", gcSQLDescribe),
 		cmd(r, "Clone the instance as it was just before the damage. The clone is a new instance; the live one is untouched. Needs point-in-time recovery.", gcSQLClone),
-		cmd(r, "Without point-in-time recovery, list the backups.", gcSQLBackups),
-		cmd(r, "Restore the chosen backup into a scratch instance. This overwrites the target: never name the live instance.", gcSQLRestore),
 		cmd(r, "Check the clone is RUNNABLE and note its connection name. Compare its users and flags with the source, and check the data.", gcSQLStatus),
-		note(r, "Cut over: point the application at the clone's connection name, then watch error rates."),
+		cmd(r, "Without point-in-time recovery, list the backups.", gcSQLBackups),
+		note(r, "A backup restores into an instance that already exists, so create a scratch instance first: a new one with the same database version and at least as much storage as the source."),
+		cmd(r, "Restore the chosen backup into the scratch instance. This overwrites the target: never name the live instance.", gcSQLRestore),
+		cmd(r, "Check the scratch instance is RUNNABLE and note its connection name. Compare its users and flags with the source, and check the data.", gcSQLScratch),
+		note(r, "Cut over: point the application at the connection name of the clone, or of the scratch instance after a backup restore, then watch error rates."),
 	}
 	s = append(s, swapAddress(r, "instance")...)
 	return append(s, rollbackSwap(r, "instance")...)

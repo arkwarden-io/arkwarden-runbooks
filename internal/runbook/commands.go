@@ -64,6 +64,7 @@ const (
 	gcSQLClone    = `gcloud sql instances clone <INSTANCE_NAME> <CLONE_INSTANCE_NAME> --point-in-time <RESTORE_TIME_UTC> --project {account}`
 	gcSQLRestore  = `gcloud sql backups restore <BACKUP_ID> --restore-instance <SCRATCH_INSTANCE_NAME> --backup-instance <INSTANCE_NAME> --project {account}`
 	gcSQLStatus   = `gcloud sql instances describe <CLONE_INSTANCE_NAME> --project {account} --format="value(state,connectionName)"`
+	gcSQLScratch  = `gcloud sql instances describe <SCRATCH_INSTANCE_NAME> --project {account} --format="value(state,connectionName)"`
 
 	// Object storage.
 	awsS3Versioning = `aws s3api get-bucket-versioning --region {region} --bucket <BUCKET_NAME>`
@@ -178,7 +179,7 @@ var CommandTemplates = []string{
 	awsAuroraDescribe, awsAuroraSnapshot, awsAuroraListSnapshots, awsAuroraRestorePITR, awsAuroraRestoreSnapshot,
 	awsAuroraWaitCluster, awsAuroraCreateInstance, awsAuroraEndpoint,
 	azSQLEarliest, azSQLRestore, azSQLStatus, azPGBackup, azPGRestore, azPGStatus, azMySQLBackup, azMySQLRestore, azMySQLStatus,
-	gcSQLDescribe, gcSQLBackups, gcSQLClone, gcSQLRestore, gcSQLStatus,
+	gcSQLDescribe, gcSQLBackups, gcSQLClone, gcSQLRestore, gcSQLStatus, gcSQLScratch,
 
 	awsS3Versioning, awsS3Versions, awsS3Undelete, awsS3CopyBack, awsS3Head,
 	azBlobProps, azBlobList, azBlobUndelete, azBlobCopyBack, azBlobShow,
@@ -229,7 +230,7 @@ var Placeholders = map[string]string{ //nolint:gosec // G101: CLI placeholder de
 	"<RESTORED_SERVER_NAME>":       "Name for the restored flexible server. It must not exist yet.",
 	"<INSTANCE_NAME>":              "Cloud SQL instance ID of the live instance.",
 	"<CLONE_INSTANCE_NAME>":        "Cloud SQL instance ID for the clone. It must not exist yet.",
-	"<SCRATCH_INSTANCE_NAME>":      "Cloud SQL instance that is allowed to be overwritten by the backup. Never the live instance.",
+	"<SCRATCH_INSTANCE_NAME>":      "Cloud SQL instance you create for the restore, with the same database version and at least as much storage as the live one. The backup overwrites it. Never the live instance.",
 	"<BACKUP_ID>":                  "Backup run ID from `gcloud sql backups list`.",
 	"<BUCKET_NAME>":                "Name of the bucket.",
 	"<OBJECT_KEY_PREFIX>":          "Key prefix of the objects to look for.",

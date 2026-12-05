@@ -20,7 +20,7 @@ Run the commands from the repository root. They use `terraform`; use `tofu` if y
 
 ## Steps
 
-1. `azurerm_key_vault_secret.payment_api_key`: Record the current version ID.
+1. `azurerm_key_vault_secret.payment_api_key`: Record the current version. It is the last part of the id.
 
    ```sh
    az keyvault secret list-versions --vault-name <KEY_VAULT_NAME> --name <SECRET_NAME> --query "[].{id:id,enabled:attributes.enabled,created:attributes.created}" --output table

@@ -34,7 +34,7 @@ func awsASG(r estate.Resource) []Step {
 		cmd(r, "Set the desired capacity.", awsASGDesired),
 		cmd(r, "Check the group has the new capacity and the instances are InService.", awsASGDescribe),
 		codeCatchUp(r, "capacity or size"),
-		note(r, "Rollback: run the two commands above again with the recorded values, bounds first when shrinking below them."),
+		note(r, "Rollback: set the desired capacity back first, then the bounds. If the recorded desired capacity is below the current minimum, lower the minimum first; the maximum cannot go below the desired capacity."),
 	}
 }
 

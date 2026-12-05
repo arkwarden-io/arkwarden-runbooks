@@ -45,7 +45,7 @@ managed proxy check it, not this code.
 ```
 arkwarden-runbooks generate [--repo .] [--inventory FILE] [--graph FILE] [--out docs/arkwarden]
                             [--runbooks] [--controls] [--prose managed|key|none] [--yes]
-arkwarden-runbooks estimate [same flags]   # tokens and cost of the prose, no calls
+arkwarden-runbooks estimate [same flags, no --yes]   # tokens and cost of the prose, no calls
 arkwarden-runbooks verify   [--repo .] [--out docs/arkwarden] [--inventory FILE] [--graph FILE]
 arkwarden-runbooks version
 ```
@@ -67,7 +67,7 @@ default) writes runbooks from their templates alone, with no model call.
 - `internal/render`: `Overview(w io.Writer, e *estate.Estate, env estate.Environment) error`
   and `Catalogue(...)` with the same signature. Golden tests under `testdata/`.
 - `internal/runbook`: `Plan(env estate.Environment) []Runbook` and
-  `Render(w io.Writer, rb Runbook, prose Prose) error`, where
+  `Render(w io.Writer, rb Runbook, prose Prose) error` (and `RenderContext`, which takes the context the model calls use), where
   `type Prose interface { Expand(ctx context.Context, rb Runbook) (map[int]string, error) }`
   returns extra text per step index; a nil `Prose` means templates only.
   `Runbook{ID, Title string; Resources []string; Steps []Step}`,
@@ -78,7 +78,7 @@ default) writes runbooks from their templates alone, with no model call.
   `Control{Framework, ID, Title string}`; frameworks `NIS2`, `DORA`, `CRA`,
   `ISO27001`. Control ids are the article or annex reference, never invented.
 - `internal/llm`: implements `runbook.Prose` for the managed proxy and for a
-  customer key, plus `Estimate(runbooks) Cost` with no network call. Both
+  customer key, plus `Estimate(runbooks, model) Cost` with no network call. Both
   backends send the same Anthropic Messages request (`POST /v1/messages`) and
   differ only in the credential header and the model: `key` sends its model
   and `x-api-key`; `managed` sends `Authorization: Bearer` with the Cloud's
@@ -98,5 +98,5 @@ Stable ids, shared by `runbook` and `controls`:
 | `key-rotate` | KMS keys (KMS, Key Vault keys, Cloud KMS) |
 | `cert-renew` | managed certificates (ACM, App Service certs, Certificate Manager) |
 | `service-scale` | compute that scales (ASG, ECS, AKS, App Service, GKE, Cloud Run) |
-| `region-failover` | resources in two or more regions of the same type |
+| `region-failover` | a resource type that another runbook covers and that has resources in two or more regions |
 | `finding-respond` | always, when Refactor findings are given (later) |

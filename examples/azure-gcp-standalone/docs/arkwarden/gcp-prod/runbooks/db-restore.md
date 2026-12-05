@@ -18,7 +18,7 @@ Run the commands from the repository root. They use `terraform`; use `tofu` if y
 | `<INSTANCE_NAME>` | Cloud SQL instance ID of the live instance. |
 | `<PROJECT_ID>` | Google Cloud project ID; the model does not carry one for this resource. |
 | `<RESTORE_TIME_UTC>` | UTC time to restore to, ISO 8601 such as 2026-12-05T09:30:00Z, inside the retention window. |
-| `<SCRATCH_INSTANCE_NAME>` | Cloud SQL instance that is allowed to be overwritten by the backup. Never the live instance. |
+| `<SCRATCH_INSTANCE_NAME>` | Cloud SQL instance you create for the restore, with the same database version and at least as much storage as the live one. The backup overwrites it. Never the live instance. |
 
 ## Steps
 
@@ -40,55 +40,63 @@ Run the commands from the repository root. They use `terraform`; use `tofu` if y
    gcloud sql instances clone <INSTANCE_NAME> <CLONE_INSTANCE_NAME> --point-in-time <RESTORE_TIME_UTC> --project <PROJECT_ID>
    ```
 
-4. `module.sql.google_sql_database_instance.this`: Without point-in-time recovery, list the backups.
-
-   ```sh
-   gcloud sql backups list --instance <INSTANCE_NAME> --project <PROJECT_ID>
-   ```
-
-5. `module.sql.google_sql_database_instance.this`: Restore the chosen backup into a scratch instance. This overwrites the target: never name the live instance.
-
-   ```sh
-   gcloud sql backups restore <BACKUP_ID> --restore-instance <SCRATCH_INSTANCE_NAME> --backup-instance <INSTANCE_NAME> --project <PROJECT_ID>
-   ```
-
-6. `module.sql.google_sql_database_instance.this`: Check the clone is RUNNABLE and note its connection name. Compare its users and flags with the source, and check the data.
+4. `module.sql.google_sql_database_instance.this`: Check the clone is RUNNABLE and note its connection name. Compare its users and flags with the source, and check the data.
 
    ```sh
    gcloud sql instances describe <CLONE_INSTANCE_NAME> --project <PROJECT_ID> --format="value(state,connectionName)"
    ```
 
-7. `module.sql.google_sql_database_instance.this`: Cut over: point the application at the clone's connection name, then watch error rates.
-
-8. `module.sql.google_sql_database_instance.this`: Terraform: release the address from the old instance. It keeps running; delete it by hand once the new one has carried traffic.
+5. `module.sql.google_sql_database_instance.this`: Without point-in-time recovery, list the backups.
 
    ```sh
-   terraform -chdir=envs/gcp-prod state rm module.sql.google_sql_database_instance.this
+   gcloud sql backups list --instance <INSTANCE_NAME> --project <PROJECT_ID>
    ```
 
-9. `module.sql.google_sql_database_instance.this`: Import the restored instance under the same address. `<IMPORT_ID>` is its identifier.
+6. `module.sql.google_sql_database_instance.this`: A backup restores into an instance that already exists, so create a scratch instance first: a new one with the same database version and at least as much storage as the source.
+
+7. `module.sql.google_sql_database_instance.this`: Restore the chosen backup into the scratch instance. This overwrites the target: never name the live instance.
 
    ```sh
-   terraform -chdir=envs/gcp-prod import module.sql.google_sql_database_instance.this <IMPORT_ID>
+   gcloud sql backups restore <BACKUP_ID> --restore-instance <SCRATCH_INSTANCE_NAME> --backup-instance <INSTANCE_NAME> --project <PROJECT_ID>
    ```
 
-10. `module.sql.google_sql_database_instance.this`: Change the name in the code to the restored one, and any setting the restore changed.
+8. `module.sql.google_sql_database_instance.this`: Check the scratch instance is RUNNABLE and note its connection name. Compare its users and flags with the source, and check the data.
 
-11. `module.sql.google_sql_database_instance.this`: Plan: expect no changes. A diff means the code and the restored instance disagree: fix the code, not the instance.
+   ```sh
+   gcloud sql instances describe <SCRATCH_INSTANCE_NAME> --project <PROJECT_ID> --format="value(state,connectionName)"
+   ```
 
-    ```sh
-    terraform -chdir=envs/gcp-prod plan -target=module.sql.google_sql_database_instance.this
-    ```
+9. `module.sql.google_sql_database_instance.this`: Cut over: point the application at the connection name of the clone, or of the scratch instance after a backup restore, then watch error rates.
 
-12. `module.sql.google_sql_database_instance.this`: Rollback: point the application back at the old instance's endpoint. Do this first; it is the only step that restores service.
-
-13. `module.sql.google_sql_database_instance.this`: Rollback: release the address from the restored instance.
+10. `module.sql.google_sql_database_instance.this`: Terraform: release the address from the old instance. It keeps running; delete it by hand once the new one has carried traffic.
 
     ```sh
     terraform -chdir=envs/gcp-prod state rm module.sql.google_sql_database_instance.this
     ```
 
-14. `module.sql.google_sql_database_instance.this`: Rollback: import the old instance back under the address, and revert the code change. `<IMPORT_ID>` is its identifier.
+11. `module.sql.google_sql_database_instance.this`: Import the restored instance under the same address. `<IMPORT_ID>` is its identifier.
+
+    ```sh
+    terraform -chdir=envs/gcp-prod import module.sql.google_sql_database_instance.this <IMPORT_ID>
+    ```
+
+12. `module.sql.google_sql_database_instance.this`: Change the name in the code to the restored one, and any setting the restore changed.
+
+13. `module.sql.google_sql_database_instance.this`: Plan: expect no changes. A diff means the code and the restored instance disagree: fix the code, not the instance.
+
+    ```sh
+    terraform -chdir=envs/gcp-prod plan -target=module.sql.google_sql_database_instance.this
+    ```
+
+14. `module.sql.google_sql_database_instance.this`: Rollback: point the application back at the old instance's endpoint. Do this first; it is the only step that restores service.
+
+15. `module.sql.google_sql_database_instance.this`: Rollback: release the address from the restored instance.
+
+    ```sh
+    terraform -chdir=envs/gcp-prod state rm module.sql.google_sql_database_instance.this
+    ```
+
+16. `module.sql.google_sql_database_instance.this`: Rollback: import the old instance back under the address, and revert the code change. `<IMPORT_ID>` is its identifier.
 
     ```sh
     terraform -chdir=envs/gcp-prod import module.sql.google_sql_database_instance.this <IMPORT_ID>

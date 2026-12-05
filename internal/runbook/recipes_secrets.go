@@ -25,7 +25,7 @@ func awsSecret(r estate.Resource) []Step {
 
 func azureSecret(r estate.Resource) []Step {
 	return []Step{
-		cmd(r, "Record the current version ID.", azKVVersions),
+		cmd(r, "Record the current version. It is the last part of the id.", azKVVersions),
 		cmd(r, "Write the new value from a file as a new version. Only its ID is printed, never the value.", azKVSet),
 		cmd(r, "Check the new version is enabled and newest.", azKVVersions),
 		note(r, "Consumers that read the secret without a version get the new one on their next read. Restart those that cache it, then check they authenticate."),
@@ -69,7 +69,7 @@ func awsKey(r estate.Resource) []Step {
 func azureKey(r estate.Resource) []Step {
 	return []Step{
 		cmd(r, "Read the rotation policy. On-demand rotation follows it.", azKeyPolicy),
-		cmd(r, "Record the current versions.", azKeyVersions),
+		cmd(r, "Record the current versions. The version is the last part of each kid.", azKeyVersions),
 		cmd(r, "Rotate now. This creates a new version and makes it the latest.", azKeyRotate),
 		cmd(r, "Check the new version exists and is enabled.", azKeyVersions),
 		note(r, "Services that use the key by its versionless ID, such as storage and disk encryption with customer-managed keys, pick up the new version themselves; others need the new version ID."),
@@ -80,9 +80,9 @@ func azureKey(r estate.Resource) []Step {
 
 func googleKey(r estate.Resource) []Step {
 	return []Step{
-		cmd(r, "Read the primary version and the rotation schedule.", gcKeyDescribe),
+		cmd(r, "Read the primary version and the rotation schedule. <REGION> is the location of the key ring, such as europe-west2 or global.", gcKeyDescribe),
 		cmd(r, "Record the current versions.", gcKeyVersions),
-		cmd(r, "Create a new version and make it primary. --primary only works for encryption keys; for signing keys create the version, then promote it with the rollback command.", gcKeyRotate),
+		cmd(r, "Create a new version and make it primary. --primary works for symmetric encryption keys only. An asymmetric key has no primary version: run the command without --primary, then give consumers the new version number.", gcKeyRotate),
 		cmd(r, "Check the new version is enabled and primary.", gcKeyVersions),
 		cmd(r, "Terraform: expect no changes. A diff on the rotation period means the code disagrees with the key: set it in the code.", tfPlanTarget),
 		cmd(r, "Rollback: make the previous version primary again. Old versions keep decrypting; do not destroy any.", gcKeyRevert),

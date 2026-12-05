@@ -151,7 +151,7 @@ func fill(tpl string, r estate.Resource) string {
 		account = "<SUBSCRIPTION_ID>"
 	case "google":
 		region, account = "global", "<PROJECT_ID>"
-		if regionalOnly(r.Type) {
+		if needsLocation(r.Type) {
 			region = "<REGION>"
 		}
 	}
@@ -184,8 +184,13 @@ func note(r estate.Resource, text string) Step {
 
 func sortStrings(s []string) { sort.Strings(s) }
 
-// regionalOnly reports whether a Google Cloud resource type always lives in a
-// region or zone, so "global" is never a value its commands can take.
-func regionalOnly(typ string) bool {
-	return strings.HasPrefix(typ, "google_cloud_run_") || strings.HasPrefix(typ, "google_container_")
+// needsLocation reports whether the location of a Google Cloud resource type
+// is not something to guess when the model has none. Cloud Run and GKE always
+// live in a region or zone, so "global" is never a value their commands can
+// take. A Cloud KMS key ring is in a region, a multi-region or global, and the
+// key carries no location of its own, so a guess of "global" would send the
+// command to a key ring that does not exist.
+func needsLocation(typ string) bool {
+	return strings.HasPrefix(typ, "google_cloud_run_") || strings.HasPrefix(typ, "google_container_") ||
+		strings.HasPrefix(typ, "google_kms_")
 }

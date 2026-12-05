@@ -20,11 +20,11 @@
     },
     {
       "path": "azure-prod/runbooks/key-rotate.md",
-      "sha256": "c4a745f37534700fadff35ee4672947f4a9ce18a435f95a98aeab757012f1f88"
+      "sha256": "3d1a597d68b02d9f367f750c88e605dc0f9d407b94dbb3c5b7c77ce3ac2c08a9"
     },
     {
       "path": "azure-prod/runbooks/secret-rotate.md",
-      "sha256": "b849036664ea7c921c3a62d8dbb470ac8bef87e7423922cf5446afcc0c9df093"
+      "sha256": "b3a1d9463993e1f66e22b4958d4afde2f2eb8e3a8196991cd7f4c603b1de6903"
     },
     {
       "path": "azure-prod/runbooks/service-scale.md",
@@ -48,11 +48,11 @@
     },
     {
       "path": "gcp-prod/runbooks/db-restore.md",
-      "sha256": "86906a027730aa4e2ccacd790373d2a60174cdc0c786dc2caede923dbd654ca3"
+      "sha256": "d24d5d32837de39468afd6ad44732640696ef9d9c7d393fffc0ac764c67b8064"
     },
     {
       "path": "gcp-prod/runbooks/key-rotate.md",
-      "sha256": "40c1a2d2ec01e252daa6e617d659d0a046f1afe518ac8531f5485f8b75559ec3"
+      "sha256": "a1cf1c1be5be43d7e8a4e3e2510364b3e9c72bdfaa50a50db8d23d03adeede24"
     },
     {
       "path": "gcp-prod/runbooks/secret-rotate.md",
