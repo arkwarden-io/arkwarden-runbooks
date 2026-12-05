@@ -125,7 +125,11 @@ func (c checker) command(line int, text string) {
 		c.address(line, a)
 	}
 	for _, r := range m.Roots {
-		c.value(line, "root module directory", normRoot(r), c.vals.roots)
+		if !canonicalRoot(r) {
+			c.problem(line, "root module directory %q is not a clean relative path inside the repository", r)
+			continue
+		}
+		c.value(line, "root module directory", r, c.vals.roots)
 	}
 	for _, r := range m.Regions {
 		if r != "global" { // what a command uses for a resource that has no region
@@ -144,11 +148,14 @@ func (c checker) value(line int, what, v string, known map[string]bool) {
 	}
 }
 
-func normRoot(r string) string {
-	if r == "" {
-		return "."
+// canonicalRoot reports whether r is a clean relative path inside the
+// repository: no absolute path, backslash, "." or ".." segment (but "." itself
+// for the repository root).
+func canonicalRoot(r string) bool {
+	if r == "." {
+		return true
 	}
-	return path.Clean(r)
+	return r != "" && !path.IsAbs(r) && !strings.Contains(r, `\`) && path.Clean(r) == r && r != ".." && !strings.HasPrefix(r, "../")
 }
 
 // values are the roots, regions and accounts of an environment's resources,
@@ -157,16 +164,29 @@ type values struct{ roots, regions, accounts map[string]bool }
 
 func knownValues(env estate.Environment) values {
 	v := values{map[string]bool{}, map[string]bool{}, map[string]bool{}}
+	// A resource with no root is declared at the repository root, which a
+	// command writes as ".". An empty value is never a known one.
+	root := func(r string) {
+		if r == "" {
+			r = "."
+		}
+		v.roots[r] = true
+	}
+	add := func(set map[string]bool, s string) {
+		if s != "" {
+			set[s] = true
+		}
+	}
 	for _, r := range env.Roots {
-		v.roots[normRoot(r)] = true
+		root(r)
 	}
 	for _, r := range env.Resources {
-		v.roots[normRoot(r.Root)] = true
-		v.regions[r.Region] = true
-		v.accounts[r.Account] = true
+		root(r.Root)
+		add(v.regions, r.Region)
+		add(v.accounts, r.Account)
 	}
 	for _, m := range env.Modules {
-		v.roots[normRoot(m.Root)] = true
+		root(m.Root)
 	}
 	return v
 }

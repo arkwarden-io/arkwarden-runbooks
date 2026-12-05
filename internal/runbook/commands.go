@@ -326,7 +326,7 @@ func shellWord(v string) string {
 // model does not carry.
 const (
 	bareRE       = `[A-Za-z0-9_@%+=:,./][A-Za-z0-9_@%+=:,./-]*`
-	quotedRE     = `'(?:[^'\r\n]|'\\'')*'`
+	quotedRE     = `'(?:[^'\r\n]|'\\'')+'`
 	valueRE      = `(?:` + quotedRE + `|` + bareRE + `)`
 	fallbackRE   = `<(?:REGION|ACCOUNT|SUBSCRIPTION_ID|PROJECT_ID)>`
 	placeValueRE = `(?:` + quotedRE + `|` + bareRE + `|` + fallbackRE + `)`
@@ -390,6 +390,9 @@ func MatchCommand(line string) (Match, bool) {
 		var out Match
 		for i, kind := range c.holes {
 			v := unquote(m[i+1])
+			if v == "" {
+				return Match{}, false
+			}
 			switch kind {
 			case "address":
 				out.Addresses = append(out.Addresses, v)

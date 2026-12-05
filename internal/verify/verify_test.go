@@ -140,6 +140,13 @@ func TestCommands(t *testing.T) {
 		{"root of the environment", "```sh\nterraform -chdir=envs/prod plan -detailed-exitcode\n```", nil},
 		{"root that is not the environment's", "```sh\nterraform -chdir=envs/dev plan -detailed-exitcode\n```", []string{`root module directory "envs/dev" is not one of environment "prod"`}},
 		{"root outside the repository", "```sh\nterraform -chdir=../../etc plan -detailed-exitcode\n```", []string{"root module directory"}},
+		{"root not written canonically", "```sh\nterraform -chdir=envs/./prod plan -detailed-exitcode\n```", []string{"is not a clean relative path"}},
+		{"root with a parent segment", "```sh\nterraform -chdir=envs/dev/../prod plan -detailed-exitcode\n```", []string{"is not a clean relative path"}},
+		{"absolute root", "```sh\nterraform -chdir=/envs/prod plan -detailed-exitcode\n```", []string{"is not a clean relative path"}},
+		{"root with a backslash", "```sh\nterraform -chdir='envs\\prod' plan -detailed-exitcode\n```", []string{"is not a clean relative path"}},
+		{"root with a trailing slash", "```sh\nterraform -chdir=envs/prod/ plan -detailed-exitcode\n```", []string{"is not a clean relative path"}},
+		{"empty quoted root", "```sh\nterraform -chdir='' plan -detailed-exitcode\n```", []string{"not one the runbook package emits"}},
+		{"empty quoted region", "```sh\naws s3api get-bucket-versioning --region '' --bucket <BUCKET_NAME>\n```", []string{"not one the runbook package emits"}},
 		{"region of the environment", "```sh\naws s3api get-bucket-versioning --region eu-west-1 --bucket <BUCKET_NAME>\n```", nil},
 		{"region that is not the environment's", "```sh\naws s3api get-bucket-versioning --region us-east-1 --bucket <BUCKET_NAME>\n```", []string{`region "us-east-1" is not one of environment "prod"`}},
 		{"region left to fill in", "```sh\naws s3api get-bucket-versioning --region <REGION> --bucket <BUCKET_NAME>\n```", nil},
@@ -302,5 +309,24 @@ func TestGolden(t *testing.T) {
 	}
 	if b.String() != string(want) {
 		t.Errorf("got:\n%s\nwant:\n%s", b.String(), want)
+	}
+}
+
+func TestEmptyValuesAreNeverKnown(t *testing.T) {
+	v := knownValues(estate.Environment{
+		Roots:     []string{""},
+		Resources: []estate.Resource{{Address: "aws_vpc.a", Type: "aws_vpc"}},
+		Modules:   []estate.Module{{Address: "module.m"}},
+	})
+	for name, set := range map[string]map[string]bool{"roots": v.roots, "regions": v.regions, "accounts": v.accounts} {
+		if set[""] {
+			t.Errorf("%s hold the empty string", name)
+		}
+	}
+	if !v.roots["."] {
+		t.Error("a resource with no root is declared at the repository root, written .")
+	}
+	if len(v.regions) != 0 || len(v.accounts) != 0 {
+		t.Errorf("regions %v, accounts %v", v.regions, v.accounts)
 	}
 }

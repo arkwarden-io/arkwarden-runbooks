@@ -11,6 +11,7 @@ import (
 	"os"
 	"path/filepath"
 	"reflect"
+	"regexp"
 	"sort"
 	"strings"
 	"testing"
@@ -296,6 +297,9 @@ func TestMatchCommandRejects(t *testing.T) {
 		"terraform -chdir=envs/prod plan -target='a.b' -target='c.d'",
 		"terraform -chdir=envs/prod plan -target=<ADDRESS>",
 		"terraform -chdir=<ROOT> plan -detailed-exitcode",
+		"terraform -chdir='' plan -detailed-exitcode",
+		"aws s3api get-bucket-versioning --region '' --bucket <BUCKET_NAME>",
+		"gcloud secrets versions list <SECRET_ID> --project ''",
 		"terraform -chdir='a\nb' plan -detailed-exitcode",
 		"terraform -chdir=envs/prod|tee plan -detailed-exitcode",
 		"aws s3api get-bucket-versioning --region <BUCKET_NAME> --bucket <BUCKET_NAME>",
@@ -411,5 +415,19 @@ func TestFillNeverLeavesAValueThatReadsAsAFlag(t *testing.T) {
 	}
 	if _, ok := MatchCommand(fill(tfPlanExitcode, r)); !ok {
 		t.Error("the command fill wrote does not match its template")
+	}
+}
+
+func TestQuotedHolesAreNeverEmpty(t *testing.T) {
+	if !regexp.MustCompile("^" + quotedRE + "$").MatchString(`'a'\''b'`) {
+		t.Error("a quoted value with an escaped quote is rejected")
+	}
+	for _, v := range []string{`''`, ``} {
+		if regexp.MustCompile("^" + quotedRE + "$").MatchString(v) {
+			t.Errorf("%q matches the quoted form", v)
+		}
+	}
+	if m, ok := MatchCommand(`terraform -chdir=''\'''  plan -detailed-exitcode`); ok {
+		t.Errorf("odd spacing matched: %+v", m)
 	}
 }
