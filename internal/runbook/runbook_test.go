@@ -1,0 +1,331 @@
+// Copyright 2026 Gabriel Ignat
+// SPDX-License-Identifier: AGPL-3.0-only
+
+package runbook
+
+import (
+	"bytes"
+	"context"
+	"errors"
+	"flag"
+	"os"
+	"path/filepath"
+	"reflect"
+	"sort"
+	"strings"
+	"testing"
+
+	"github.com/arkwarden-io/arkwarden-runbooks/internal/estate"
+)
+
+var update = flag.Bool("update", false, "rewrite the golden files")
+
+func TestGolden(t *testing.T) {
+	for cloudName, env := range fixtures() {
+		for _, rb := range Plan(env) {
+			t.Run(cloudName+"/"+rb.ID, func(t *testing.T) {
+				var buf bytes.Buffer
+				if err := Render(&buf, rb, nil); err != nil {
+					t.Fatal(err)
+				}
+				path := filepath.Join("testdata", cloudName, rb.ID+".md")
+				if *update {
+					if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
+						t.Fatal(err)
+					}
+					if err := os.WriteFile(path, buf.Bytes(), 0o644); err != nil {
+						t.Fatal(err)
+					}
+					return
+				}
+				want, err := os.ReadFile(path)
+				if err != nil {
+					t.Fatalf("%v (run go test -update)", err)
+				}
+				if !bytes.Equal(buf.Bytes(), want) {
+					t.Errorf("%s differs from the golden file; run go test -update and review the diff\n--- got ---\n%s", path, buf.String())
+				}
+			})
+		}
+	}
+}
+
+func ids(rbs []Runbook) []string {
+	var out []string
+	for _, rb := range rbs {
+		out = append(out, rb.ID)
+	}
+	return out
+}
+
+func TestPlanChoosesProcedures(t *testing.T) {
+	want := map[string][]string{
+		"aws":    {DBRestore, StorageRestore, SecretRotate, KeyRotate, CertRenew, ServiceScale, RegionFailover},
+		"azure":  {DBRestore, StorageRestore, SecretRotate, KeyRotate, CertRenew, ServiceScale, RegionFailover},
+		"google": {DBRestore, StorageRestore, SecretRotate, KeyRotate, CertRenew, ServiceScale, RegionFailover},
+	}
+	for name, env := range fixtures() {
+		if got := ids(Plan(env)); !reflect.DeepEqual(got, want[name]) {
+			t.Errorf("%s: got %v, want %v", name, got, want[name])
+		}
+	}
+}
+
+func TestPlanOnlyWhenResourcesExist(t *testing.T) {
+	if got := Plan(estate.Environment{}); len(got) != 0 {
+		t.Errorf("empty environment: got %v", ids(got))
+	}
+	env := estate.Environment{Resources: []estate.Resource{res("aws_vpc.main", "aws_vpc", "eu-west-1", "1")}}
+	if got := Plan(env); len(got) != 0 {
+		t.Errorf("vpc only: got %v", ids(got))
+	}
+	env = estate.Environment{Resources: []estate.Resource{res("aws_kms_key.a", "aws_kms_key", "eu-west-1", "1")}}
+	got := Plan(env)
+	if !reflect.DeepEqual(ids(got), []string{KeyRotate}) || !reflect.DeepEqual(got[0].Resources, []string{"aws_kms_key.a"}) {
+		t.Errorf("one key: got %+v", got)
+	}
+}
+
+func TestFailoverNeedsTwoRegions(t *testing.T) {
+	a := res("aws_db_instance.a", "aws_db_instance", "eu-west-1", "1")
+	b := res("aws_db_instance.b", "aws_db_instance", "eu-west-1", "1")
+	for _, rb := range Plan(estate.Environment{Resources: []estate.Resource{a, b}}) {
+		if rb.ID == RegionFailover {
+			t.Fatal("two instances in one region must not plan a failover")
+		}
+	}
+	b.Region = "eu-west-2"
+	var found bool
+	for _, rb := range Plan(estate.Environment{Resources: []estate.Resource{a, b}}) {
+		if rb.ID == RegionFailover {
+			found = true
+			if !reflect.DeepEqual(rb.Resources, []string{"aws_db_instance.a", "aws_db_instance.b"}) {
+				t.Errorf("resources %v", rb.Resources)
+			}
+		}
+	}
+	if !found {
+		t.Fatal("two regions must plan a failover")
+	}
+}
+
+func TestPlanNeverReturnsFindingRespond(t *testing.T) {
+	for name, env := range fixtures() {
+		for _, rb := range Plan(env) {
+			if rb.ID == FindingRespond {
+				t.Errorf("%s: finding-respond planned", name)
+			}
+		}
+	}
+}
+
+func TestDeterministic(t *testing.T) {
+	for name, env := range fixtures() {
+		first := Plan(env)
+		rev := env
+		rev.Resources = append([]estate.Resource(nil), env.Resources...)
+		for i, j := 0, len(rev.Resources)-1; i < j; i, j = i+1, j-1 {
+			rev.Resources[i], rev.Resources[j] = rev.Resources[j], rev.Resources[i]
+		}
+		if !reflect.DeepEqual(first, Plan(rev)) {
+			t.Errorf("%s: Plan depends on resource order", name)
+		}
+	}
+}
+
+// emitted returns every command the fixtures produce, with the step it is on.
+func emitted() []Step {
+	var out []Step
+	for _, env := range fixtures() {
+		for _, rb := range Plan(env) {
+			for _, s := range rb.Steps {
+				if s.Command != "" {
+					out = append(out, s)
+				}
+			}
+		}
+	}
+	return out
+}
+
+func TestEveryCommandMatchesATemplate(t *testing.T) {
+	for _, s := range emitted() {
+		addrs, ok := MatchCommand(s.Command)
+		if !ok {
+			t.Errorf("no template matches %q", s.Command)
+			continue
+		}
+		for _, a := range addrs {
+			if a != s.Address {
+				t.Errorf("command %q names %q, step says %q", s.Command, a, s.Address)
+			}
+		}
+	}
+}
+
+func TestEveryTemplateIsUsed(t *testing.T) {
+	MatchCommand("") // compile
+	cmds := emitted()
+	for i, c := range patterns {
+		var used bool
+		for _, s := range cmds {
+			if c.re.MatchString(s.Command) {
+				used = true
+				break
+			}
+		}
+		if !used {
+			t.Errorf("template is never emitted by the fixtures: %s", CommandTemplates[i])
+		}
+	}
+}
+
+func TestTemplatesAreDistinct(t *testing.T) {
+	seen := map[string]bool{}
+	for _, tpl := range CommandTemplates {
+		if seen[tpl] {
+			t.Errorf("duplicate template %s", tpl)
+		}
+		seen[tpl] = true
+		if strings.ContainsAny(tpl, "\n\t") || tpl != strings.TrimSpace(tpl) {
+			t.Errorf("template is not one clean line: %q", tpl)
+		}
+	}
+}
+
+func TestPlaceholdersAreDocumented(t *testing.T) {
+	used := map[string]bool{}
+	for _, tpl := range CommandTemplates {
+		for _, p := range PlaceholdersIn(tpl) {
+			used[p] = true
+			if _, ok := Placeholders[p]; !ok {
+				t.Errorf("%s in %q is not in Placeholders", p, tpl)
+			}
+		}
+	}
+	for _, rbs := range fixtures() {
+		for _, rb := range Plan(rbs) {
+			for _, s := range rb.Steps {
+				for _, p := range PlaceholdersIn(s.Text + " " + s.Command) {
+					used[p] = true
+					if _, ok := Placeholders[p]; !ok {
+						t.Errorf("%s in step %q is not in Placeholders", p, s.Text)
+					}
+				}
+			}
+		}
+	}
+	fallbacks := map[string]bool{"<REGION>": true, "<SUBSCRIPTION_ID>": true, "<PROJECT_ID>": true}
+	var orphans []string
+	for p := range Placeholders {
+		if !used[p] && !fallbacks[p] {
+			orphans = append(orphans, p)
+		}
+	}
+	sort.Strings(orphans)
+	if len(orphans) > 0 {
+		t.Errorf("placeholders no command uses: %v", orphans)
+	}
+}
+
+func TestStepsAreWellFormed(t *testing.T) {
+	for name, env := range fixtures() {
+		for _, rb := range Plan(env) {
+			if rb.Title == "" || len(rb.Steps) == 0 {
+				t.Errorf("%s/%s: empty", name, rb.ID)
+			}
+			hasRollback := false
+			for _, s := range rb.Steps {
+				if strings.TrimSpace(s.Text) == "" {
+					t.Errorf("%s/%s: step without text", name, rb.ID)
+				}
+				if strings.HasPrefix(s.Text, "Rollback") {
+					hasRollback = true
+				}
+				if tokenRE.MatchString(s.Command) {
+					t.Errorf("%s/%s: unfilled hole in %q", name, rb.ID, s.Command)
+				}
+			}
+			if !hasRollback && rb.ID != StorageRestore && rb.ID != DBRestore {
+				for _, s := range rb.Steps {
+					if strings.Contains(s.Text, "Rollback") {
+						hasRollback = true
+					}
+				}
+			}
+			if !hasRollback {
+				t.Errorf("%s/%s: no rollback step", name, rb.ID)
+			}
+		}
+	}
+}
+
+func TestFillQuotesAndFallbacks(t *testing.T) {
+	r := res(`aws_s3_bucket.logs["audit"]`, "aws_s3_bucket", "", "")
+	r.Root = ""
+	got := fill(tfPlanTarget, r)
+	want := `terraform -chdir=. plan -target='aws_s3_bucket.logs["audit"]'`
+	if got != want {
+		t.Errorf("got %s, want %s", got, want)
+	}
+	addrs, ok := MatchCommand(got)
+	if !ok || !reflect.DeepEqual(addrs, []string{`aws_s3_bucket.logs["audit"]`}) {
+		t.Errorf("MatchCommand(%s) = %v, %v", got, addrs, ok)
+	}
+	if got := fill(awsS3Versioning, r); !strings.Contains(got, "--region <REGION>") {
+		t.Errorf("aws fallback: %s", got)
+	}
+	g := res("google_kms_crypto_key.k", "google_kms_crypto_key", "", "")
+	if got := fill(gcKeyRotate, g); !strings.Contains(got, "--location global --project <PROJECT_ID>") {
+		t.Errorf("google fallback: %s", got)
+	}
+}
+
+func TestMatchCommandRejects(t *testing.T) {
+	for _, line := range []string{
+		"",
+		"rm -rf /",
+		"terraform apply -auto-approve",
+		"terraform -chdir=. plan -target=a.b; rm -rf /",
+		"aws rds delete-db-instance --db-instance-identifier <DB_INSTANCE_ID>",
+		"aws rds describe-db-instances --region eu-west-1 --db-instance-identifier prod-db",
+	} {
+		if _, ok := MatchCommand(line); ok {
+			t.Errorf("accepted %q", line)
+		}
+	}
+}
+
+type fakeProse struct {
+	text map[int]string
+	err  error
+	seen context.Context
+}
+
+func (f *fakeProse) Expand(ctx context.Context, _ Runbook) (map[int]string, error) {
+	f.seen = ctx
+	return f.text, f.err
+}
+
+func TestRenderProse(t *testing.T) {
+	rb := Plan(awsEnv())[2] // secret-rotate
+	var plain, withProse bytes.Buffer
+	if err := Render(&plain, rb, nil); err != nil {
+		t.Fatal(err)
+	}
+	p := &fakeProse{text: map[int]string{0: "The API reads this secret at start-up.\nRestart it after the change."}}
+	if err := RenderContext(context.Background(), &withProse, rb, p); err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(withProse.String(), "   The API reads this secret at start-up.\n   Restart it after the change.\n") {
+		t.Errorf("prose not indented under step 1:\n%s", withProse.String())
+	}
+	if plain.String() == withProse.String() {
+		t.Error("prose changed nothing")
+	}
+
+	boom := errors.New("boom")
+	if err := Render(&bytes.Buffer{}, rb, &fakeProse{err: boom}); !errors.Is(err, boom) {
+		t.Errorf("error not wrapped: %v", err)
+	}
+}

@@ -1,0 +1,159 @@
+// Copyright 2026 Gabriel Ignat
+// SPDX-License-Identifier: AGPL-3.0-only
+
+package runbook
+
+import "github.com/arkwarden-io/arkwarden-runbooks/internal/estate"
+
+var secretRecipes = map[string]recipe{
+	"aws_secretsmanager_secret":    awsSecret,
+	"azurerm_key_vault_secret":     azureSecret,
+	"google_secret_manager_secret": googleSecret,
+}
+
+func awsSecret(r estate.Resource) []Step {
+	return []Step{
+		cmd(r, "Record the current version and its stages. Note RotationEnabled.", awsSecretDescribe),
+		cmd(r, "If rotation is enabled, rotate now. The rotation function must be healthy: check its last run first.", awsSecretRotate),
+		cmd(r, "If rotation is not set up, write the new value from a file. The value stays out of the shell history.", awsSecretPut),
+		cmd(r, "Check the new version holds AWSCURRENT and the old one holds AWSPREVIOUS.", awsSecretVersions),
+		note(r, "Restart or refresh every consumer that caches the value, then check it authenticates with the new one."),
+		cmd(r, "Terraform: expect no changes on the secret. If the code also manages a version of it, it must ignore the secret string, or the next apply reverts the rotation.", tfPlanTarget),
+		cmd(r, "Rollback: move AWSCURRENT back to the previous version.", awsSecretRevert),
+	}
+}
+
+func azureSecret(r estate.Resource) []Step {
+	return []Step{
+		cmd(r, "Record the current version ID.", azSecretVersions),
+		cmd(r, "Write the new value from a file as a new version. Only its ID is printed, never the value.", azSecretSet),
+		cmd(r, "Check the new version is enabled and newest.", azSecretVersions),
+		note(r, "Consumers that read the secret without a version get the new one on their next read. Restart those that cache it, then check they authenticate."),
+		cmd(r, "Terraform: expect no changes. If the code sets the value, it will overwrite your rotation on the next apply: make the code ignore the value, or change it there instead.", tfPlanTarget),
+		cmd(r, "Rollback: fetch the previous version's value into a file.", azSecretDownload),
+		cmd(r, "Rollback: write it back as the newest version, then delete the file.", azSecretRevert),
+	}
+}
+
+func googleSecret(r estate.Resource) []Step {
+	return []Step{
+		cmd(r, "Record the current version number.", gcSecretVersions),
+		cmd(r, "Add the new value from a file as a new version.", gcSecretAdd),
+		cmd(r, "Check the new version is enabled.", gcSecretVersions),
+		note(r, "Consumers that read the latest alias get the new version on their next read. Those pinned to a version number need the new number. Restart those that cache it, then check they authenticate."),
+		cmd(r, "Terraform: expect no changes. If the code manages a version of this secret, it will conflict with yours: make it ignore the data.", tfPlanTarget),
+		cmd(r, "Rollback: read the previous version's value into a file.", gcSecretAccess),
+		cmd(r, "Rollback: add it back as the newest version, then delete the file.", gcSecretRevert),
+		cmd(r, "Rollback: once consumers are healthy, disable the bad version.", gcSecretDisable),
+	}
+}
+
+var keyRecipes = map[string]recipe{
+	"aws_kms_key":           awsKey,
+	"azurerm_key_vault_key": azureKey,
+	"google_kms_crypto_key": googleKey,
+}
+
+func awsKey(r estate.Resource) []Step {
+	return []Step{
+		cmd(r, "Check whether automatic rotation is on. It applies to symmetric encryption keys only.", awsKMSStatus),
+		cmd(r, "If it is off, turn it on, and set it in the code too.", awsKMSEnable),
+		cmd(r, "Rotate now.", awsKMSRotate),
+		cmd(r, "Check the new rotation is listed.", awsKMSRotations),
+		note(r, "The key ID and ARN do not change and old ciphertext still decrypts: no consumer needs a change."),
+		cmd(r, "Terraform: expect no changes. A diff on key rotation means the code disagrees with the key: set it in the code.", tfPlanTarget),
+		cmd(r, "Rollback: a rotation cannot be undone, and nothing breaks if it stays. To stop automatic rotation, turn it off and set it in the code.", awsKMSDisable),
+	}
+}
+
+func azureKey(r estate.Resource) []Step {
+	return []Step{
+		cmd(r, "Read the rotation policy. On-demand rotation follows it.", azKeyPolicy),
+		cmd(r, "Record the current versions.", azKeyVersions),
+		cmd(r, "Rotate now. This creates a new version and makes it the latest.", azKeyRotate),
+		cmd(r, "Check the new version exists and is enabled.", azKeyVersions),
+		note(r, "Services that use the key by its versionless ID, such as storage and disk encryption with customer-managed keys, pick up the new version themselves; others need the new version ID."),
+		cmd(r, "Terraform: expect no changes. A diff on the rotation policy means the code disagrees with the key: set it in the code.", tfPlanTarget),
+		note(r, "Rollback: old versions stay enabled and still decrypt. Point any consumer that broke at the previous version ID. Do not disable or delete versions that hold data."),
+	}
+}
+
+func googleKey(r estate.Resource) []Step {
+	return []Step{
+		cmd(r, "Read the primary version and the rotation schedule.", gcKeyDescribe),
+		cmd(r, "Record the current versions.", gcKeyVersions),
+		cmd(r, "Create a new version and make it primary. --primary only works for encryption keys; for signing keys create the version, then promote it with the rollback command.", gcKeyRotate),
+		cmd(r, "Check the new version is enabled and primary.", gcKeyVersions),
+		cmd(r, "Terraform: expect no changes. A diff on the rotation period means the code disagrees with the key: set it in the code.", tfPlanTarget),
+		cmd(r, "Rollback: make the previous version primary again. Old versions keep decrypting; do not destroy any.", gcKeyRevert),
+	}
+}
+
+var certRecipes = map[string]recipe{
+	"aws_acm_certificate":                     awsCert,
+	"azurerm_app_service_certificate":         azureCert,
+	"azurerm_app_service_managed_certificate": azureManagedCert,
+	"google_certificate_manager_certificate":  googleCert,
+	"google_compute_managed_ssl_certificate":  googleClassicCert,
+}
+
+func awsCert(r estate.Resource) []Step {
+	return []Step{
+		cmd(r, "Read status, renewal eligibility, expiry and each domain's validation status.", awsACMDescribe),
+		note(r, "A public certificate renews itself while its DNS validation record exists. A validation status other than SUCCESS means the record is missing: recreate it in Terraform before anything else."),
+		cmd(r, "Renew by hand only for an exported private certificate; the API renews nothing else.", awsACMRenew),
+		cmd(r, "Check the new expiry and renewal status.", awsACMDescribe),
+		cmd(r, "Terraform: expect no changes. A diff on validation records is the usual cause of a stuck renewal.", tfPlanTarget),
+		cmd(r, "If it cannot renew, plan a replacement. The new certificate has a new ARN; listeners and distributions must switch to it, so the code needs create_before_destroy.", tfPlanReplace),
+		cmd(r, "Apply the replacement and check the listeners serve the new certificate.", tfApplyReplace),
+		note(r, "Rollback: renewal keeps the ARN and cannot be undone. After a replacement, point listeners back at the previous ARN; the old certificate is kept until it is destroyed."),
+	}
+}
+
+func azureCert(r estate.Resource) []Step {
+	return []Step{
+		cmd(r, "List the certificates with thumbprint, expiry and host names.", azCertList),
+		note(r, "Renew the certificate at its source first: a new version in Key Vault, or a new PFX in the code. A Key Vault certificate syncs to App Service within about a day; import it to force the change now."),
+		cmd(r, "Import the new version from Key Vault.", azCertImport),
+		cmd(r, "Bind the new thumbprint to the host name.", azCertBind),
+		cmd(r, "Check the new certificate and its expiry.", azCertList),
+		cmd(r, "Terraform: the certificate and its binding change together. Expect a diff on the thumbprint until the code carries the new certificate.", tfPlanTarget),
+		note(r, "Rollback: bind the old thumbprint again. It stays in the list until you delete it."),
+	}
+}
+
+func azureManagedCert(r estate.Resource) []Step {
+	return []Step{
+		cmd(r, "List the certificates with thumbprint, expiry and host names.", azCertList),
+		note(r, "App Service renews managed certificates itself. Renewal fails when the custom domain no longer validates: the CNAME or TXT record is gone, or the app is not reachable from the internet. Fix that first."),
+		cmd(r, "Terraform: expect no changes. If the domain binding changed, this plan shows it.", tfPlanTarget),
+		cmd(r, "If it will not renew, plan a replacement once the domain validates.", tfPlanReplace),
+		cmd(r, "Apply the replacement.", tfApplyReplace),
+		cmd(r, "Check the new certificate and its expiry.", azCertList),
+		note(r, "Rollback: a managed certificate cannot be restored once replaced. Until the replacement is bound, the old one keeps serving."),
+	}
+}
+
+func googleCert(r estate.Resource) []Step {
+	return []Step{
+		cmd(r, "Read the certificate's state, expiry and provisioning issues.", gcCertDescribe),
+		cmd(r, "If it is not ACTIVE, check the DNS authorization it uses. The CNAME it needs must exist and resolve.", gcCertAuthz),
+		cmd(r, "Terraform: expect no changes. A diff on the DNS authorization record is the usual cause.", tfPlanTarget),
+		cmd(r, "If it will not renew, plan a replacement. The code needs create_before_destroy and the certificate map entry must reference the new certificate.", tfPlanReplace),
+		cmd(r, "Apply the replacement.", tfApplyReplace),
+		cmd(r, "Check the new certificate is ACTIVE.", gcCertDescribe),
+		note(r, "Rollback: the old certificate keeps serving until the map entry moves. Point the entry back at it if the new one misbehaves."),
+	}
+}
+
+func googleClassicCert(r estate.Resource) []Step {
+	return []Step{
+		cmd(r, "Read the certificate's status, domain status and expiry.", gcSSLCertDescribe),
+		note(r, "A Google-managed certificate renews while its domain points at the load balancer's IP address. PROVISIONING_FAILED_PERMANENTLY or FAILED_NOT_VISIBLE means the DNS record is wrong."),
+		cmd(r, "Terraform: expect no changes.", tfPlanTarget),
+		cmd(r, "If it will not renew, plan a replacement. The code needs create_before_destroy, and the target proxy must reference the new certificate.", tfPlanReplace),
+		cmd(r, "Apply the replacement.", tfApplyReplace),
+		cmd(r, "Check the new certificate reaches ACTIVE; this can take up to an hour.", gcSSLCertDescribe),
+		note(r, "Rollback: point the target proxy back at the old certificate while it still exists."),
+	}
+}
