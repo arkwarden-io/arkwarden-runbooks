@@ -43,8 +43,10 @@ func awsEnv() estate.Environment {
 		res("aws_acm_certificate.site", "aws_acm_certificate", "us-east-1", "111122223333"),
 		res("aws_autoscaling_group.web", "aws_autoscaling_group", "eu-west-1", "111122223333"),
 		res("aws_ecs_service.api", "aws_ecs_service", "eu-west-1", "111122223333"),
+		res("aws_appautoscaling_target.api", "aws_appautoscaling_target", "eu-west-1", "111122223333"),
 		res("aws_vpc.main", "aws_vpc", "eu-west-1", "111122223333"),
 	}, Edges: []estate.Edge{ // the instance names its security group, so the other one is not offered
+		{From: "aws_appautoscaling_target.api", To: "aws_ecs_service.api"},
 		{From: "aws_rds_cluster.reports", To: "aws_db_subnet_group.reports"},
 		{From: "aws_rds_cluster.reports", To: "aws_rds_cluster_parameter_group.reports"},
 		{From: "module.db.aws_db_instance.main", To: "module.db.aws_db_subnet_group.main"},

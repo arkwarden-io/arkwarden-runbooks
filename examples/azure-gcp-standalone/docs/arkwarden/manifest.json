@@ -1,0 +1,70 @@
+{
+  "tool": "arkwarden-runbooks",
+  "version": "dev",
+  "files": [
+    {
+      "path": "azure-prod/architecture.md",
+      "sha256": "ff10c0c1be8499da3a213310e12ee55498be8b35d4963a9f13b2503cedd975d1"
+    },
+    {
+      "path": "azure-prod/catalogue.md",
+      "sha256": "5c370f75ef888aac1d65d21c2d0f18217dec376a1c42d5e8f1be896542d246d8"
+    },
+    {
+      "path": "azure-prod/controls.md",
+      "sha256": "37714d187763dfbd373c2e71403ce46bf14b284c87aa8f489cd8e6f64a375ed5"
+    },
+    {
+      "path": "azure-prod/runbooks/db-restore.md",
+      "sha256": "1a188322d434f44cb539a579279a1a028c2659371812971616c93dbe644449c7"
+    },
+    {
+      "path": "azure-prod/runbooks/key-rotate.md",
+      "sha256": "c4a745f37534700fadff35ee4672947f4a9ce18a435f95a98aeab757012f1f88"
+    },
+    {
+      "path": "azure-prod/runbooks/secret-rotate.md",
+      "sha256": "b849036664ea7c921c3a62d8dbb470ac8bef87e7423922cf5446afcc0c9df093"
+    },
+    {
+      "path": "azure-prod/runbooks/service-scale.md",
+      "sha256": "e9d0717826d48e70de5f0fc826a520cf8d19e4ff98457f6c370e9032d0cc7173"
+    },
+    {
+      "path": "azure-prod/runbooks/storage-restore.md",
+      "sha256": "34559132bcff094e03633fd933674084a9a4e2723fe0b06bc068a28e9c4aa379"
+    },
+    {
+      "path": "gcp-prod/architecture.md",
+      "sha256": "003e9baebdeeb4fa7a894b143968befef7f5a044c3082fd0908d430959daadc6"
+    },
+    {
+      "path": "gcp-prod/catalogue.md",
+      "sha256": "00feb1e36e840431714d7eeb69442e27ba144ffc1d1b318b3a7776a8db1fa725"
+    },
+    {
+      "path": "gcp-prod/controls.md",
+      "sha256": "35b1a05fa03b013725a18d2e10b53fa491b7f4f015b1703d2048451ed8e39e35"
+    },
+    {
+      "path": "gcp-prod/runbooks/db-restore.md",
+      "sha256": "86906a027730aa4e2ccacd790373d2a60174cdc0c786dc2caede923dbd654ca3"
+    },
+    {
+      "path": "gcp-prod/runbooks/key-rotate.md",
+      "sha256": "40c1a2d2ec01e252daa6e617d659d0a046f1afe518ac8531f5485f8b75559ec3"
+    },
+    {
+      "path": "gcp-prod/runbooks/secret-rotate.md",
+      "sha256": "af08c165f9030399db30cd8e38e272348214d4f4f61c093e436373651d64be09"
+    },
+    {
+      "path": "gcp-prod/runbooks/service-scale.md",
+      "sha256": "07261c219040829f22cdb57a0a21787a72b11fbf294f5880191f741b2bc9289c"
+    },
+    {
+      "path": "gcp-prod/runbooks/storage-restore.md",
+      "sha256": "dd9f24a1ad845e063fb62292470f1d6388ef1303ffbc97e6cdf942afa7366c19"
+    }
+  ]
+}

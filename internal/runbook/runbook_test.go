@@ -280,6 +280,10 @@ func TestFillQuotesAndFallbacks(t *testing.T) {
 	if got := fill(gcKeyRotate, g); !strings.Contains(got, "--location global --project <PROJECT_ID>") {
 		t.Errorf("google fallback: %s", got)
 	}
+	run := res("google_cloud_run_v2_service.api", "google_cloud_run_v2_service", "", "")
+	if got := fill(gcRunDescribe, run); !strings.Contains(got, "--region <REGION> --project <PROJECT_ID>") {
+		t.Errorf("a Cloud Run service has no global location: %s", got)
+	}
 }
 
 func TestMatchCommandRejects(t *testing.T) {
@@ -430,4 +434,67 @@ func TestQuotedHolesAreNeverEmpty(t *testing.T) {
 	if m, ok := MatchCommand(`terraform -chdir=''\'''  plan -detailed-exitcode`); ok {
 		t.Errorf("odd spacing matched: %+v", m)
 	}
+}
+
+// A placeholder that commands of two clouds share must not explain itself in
+// the words of one of them.
+func TestSharedPlaceholderMeaningsNameNoCloud(t *testing.T) {
+	clouds := map[string]string{"aws ": "AWS", "az ": "Azure", "gcloud ": "Google"}
+	used := map[string]map[string]bool{}
+	for _, tpl := range CommandTemplates {
+		for prefix, name := range clouds {
+			if !strings.HasPrefix(tpl, prefix) {
+				continue
+			}
+			for _, p := range PlaceholdersIn(tpl) {
+				if used[p] == nil {
+					used[p] = map[string]bool{}
+				}
+				used[p][name] = true
+			}
+		}
+	}
+	words := regexp.MustCompile(`AWS|Azure|GKE|Route 53|ARN|Google`)
+	for p, by := range used {
+		if len(by) > 1 && words.MatchString(Placeholders[p]) && !strings.Contains(Placeholders[p], "on AWS") {
+			t.Errorf("%s is used by %d clouds but its meaning names one: %q", p, len(by), Placeholders[p])
+		}
+	}
+}
+
+func TestECSAutoscalingTargetIsOfferedBesideTheService(t *testing.T) {
+	var found bool
+	for _, rb := range Plan(awsEnv()) {
+		if rb.ID != ServiceScale {
+			continue
+		}
+		for _, s := range rb.Steps {
+			if s.Address == "aws_appautoscaling_target.api" && strings.Contains(s.Command, "register-scalable-target") {
+				found = true
+			}
+		}
+	}
+	if !found {
+		t.Error("no step changes the bounds of the autoscaling target the code declares beside the ECS service")
+	}
+}
+
+func TestFailoverLeavesOutSettingsOfAResource(t *testing.T) {
+	env := estate.Environment{Name: "prod", Roots: []string{"envs/prod"}, Resources: []estate.Resource{
+		res("aws_s3_bucket.assets", "aws_s3_bucket", "eu-west-2", "111122223333"),
+		res("aws_s3_bucket.assets_dr", "aws_s3_bucket", "eu-west-1", "111122223333"),
+		res("aws_s3_bucket_versioning.assets", "aws_s3_bucket_versioning", "eu-west-2", "111122223333"),
+		res("aws_s3_bucket_versioning.assets_dr", "aws_s3_bucket_versioning", "eu-west-1", "111122223333"),
+	}}
+	for _, rb := range Plan(env) {
+		if rb.ID != RegionFailover {
+			continue
+		}
+		want := []string{"aws_s3_bucket.assets", "aws_s3_bucket.assets_dr"}
+		if !reflect.DeepEqual(rb.Resources, want) {
+			t.Errorf("failover resources = %v, want %v", rb.Resources, want)
+		}
+		return
+	}
+	t.Error("no failover runbook")
 }

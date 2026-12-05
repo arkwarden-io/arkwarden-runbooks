@@ -3,7 +3,11 @@
 
 package runbook
 
-import "github.com/arkwarden-io/arkwarden-runbooks/internal/estate"
+import (
+	"strconv"
+
+	"github.com/arkwarden-io/arkwarden-runbooks/internal/estate"
+)
 
 var scaleRecipes = map[string]recipe{
 	"aws_autoscaling_group":                awsASG,
@@ -85,4 +89,49 @@ func googleRun(r estate.Resource) []Step {
 		codeCatchUp(r, "the scaling settings"),
 		note(r, "Rollback: run the update again with the recorded values, or route traffic back to the previous revision."),
 	}
+}
+
+// withECSAutoscaling adds the steps for an ECS service whose code declares an
+// Application Auto Scaling target in the same module and root: the target
+// moves the desired count back inside its bounds, so a count set by hand does
+// not hold and the bounds are what to change. A target that references the
+// service is preferred over other targets beside it.
+func withECSAutoscaling(r estate.Resource, steps []Step, env estate.Environment, resources []estate.Resource) []Step {
+	var near, referencing []estate.Resource
+	for _, c := range resources {
+		if c.Type != "aws_appautoscaling_target" || c.Module != r.Module || c.Root != r.Root {
+			continue
+		}
+		near = append(near, c)
+		for _, e := range env.Edges {
+			if e.From == c.Address && e.To == r.Address {
+				referencing = append(referencing, c)
+				break
+			}
+		}
+	}
+	if len(referencing) > 0 {
+		near = referencing
+	}
+	if len(near) == 0 || len(steps) < 2 {
+		return steps
+	}
+	t := near[0]
+	text := "The code declares autoscaling for this service, and it moves the desired count back inside its bounds, so a count set by hand does not hold. Record the bounds."
+	if len(near) > 1 {
+		text += " " + strconv.Itoa(len(near)) + " autoscaling targets are declared beside the service; this is the first, so check that it is the one for this service."
+	}
+	head := []Step{
+		cmd(t, text, awsAppASDescribe),
+		cmd(t, "To hold a different capacity, change the bounds instead of the desired count, and skip the next step.", awsAppASRegister),
+	}
+	tail := []Step{
+		cmd(t, "Terraform: plan the autoscaling target. A diff on its minimum or maximum is your manual change: change the code to match, or the next apply undoes it.", tfPlanTarget),
+		note(t, "Rollback: register the target again with the recorded bounds."),
+	}
+	out := append([]Step(nil), steps[:1]...)
+	out = append(out, head...)
+	out = append(out, steps[1:len(steps)-1]...)
+	out = append(out, tail...)
+	return append(out, steps[len(steps)-1])
 }

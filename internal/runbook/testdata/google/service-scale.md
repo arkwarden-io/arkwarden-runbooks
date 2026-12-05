@@ -20,8 +20,8 @@ Run the commands from the repository root. They use `terraform`; use `tofu` if y
 | `<MAX_NODES>` | Maximum node count for the autoscaler, per zone. |
 | `<MIN_INSTANCES>` | Minimum instances to keep warm. |
 | `<MIN_NODES>` | Minimum node count for the autoscaler, per zone. |
-| `<NODE_COUNT>` | Number of nodes to run. On a regional GKE cluster it is per zone. |
 | `<NODE_POOL_NAME>` | Name of the GKE node pool. |
+| `<NUM_NODES>` | Number of nodes to run in the pool. On a regional cluster it is per zone. |
 | `<SERVICE_NAME>` | Name of the Cloud Run service. |
 
 ## Steps
@@ -87,7 +87,7 @@ Run the commands from the repository root. They use `terraform`; use `tofu` if y
 12. `google_container_cluster.main`: Resize the pool. On a regional cluster the count is per zone. This does not work on a pool the autoscaler manages.
 
     ```sh
-    gcloud container clusters resize <CLUSTER_NAME> --node-pool <NODE_POOL_NAME> --num-nodes <NODE_COUNT> --location europe-west2 --project acme-prod-1234
+    gcloud container clusters resize <CLUSTER_NAME> --node-pool <NODE_POOL_NAME> --num-nodes <NUM_NODES> --location europe-west2 --project acme-prod-1234
     ```
 
 13. `google_container_cluster.main`: With the autoscaler on, change its bounds instead. Counts are per zone.
@@ -119,7 +119,7 @@ Run the commands from the repository root. They use `terraform`; use `tofu` if y
 18. `google_container_node_pool.batch`: Resize the pool. On a regional cluster the count is per zone. This does not work on a pool the autoscaler manages.
 
     ```sh
-    gcloud container clusters resize <CLUSTER_NAME> --node-pool <NODE_POOL_NAME> --num-nodes <NODE_COUNT> --location europe-west2 --project acme-prod-1234
+    gcloud container clusters resize <CLUSTER_NAME> --node-pool <NODE_POOL_NAME> --num-nodes <NUM_NODES> --location europe-west2 --project acme-prod-1234
     ```
 
 19. `google_container_node_pool.batch`: With the autoscaler on, change its bounds instead. Counts are per zone.

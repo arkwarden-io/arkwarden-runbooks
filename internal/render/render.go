@@ -200,3 +200,31 @@ func groupByArea(rs []estate.Resource) (map[string][]estate.Resource, []string) 
 func anchor(heading string) string {
 	return strings.ReplaceAll(strings.ToLower(heading), " ", "-")
 }
+
+// envCloud is the cloud of one environment. estate.Cloud is the cloud most of
+// the whole repository uses, which is wrong for an environment in a
+// repository that holds more than one cloud, so the resources' providers
+// decide when they all name the same cloud. An environment with no resources
+// takes the repository's; one that mixes clouds has none.
+func envCloud(repoCloud string, env estate.Environment) string {
+	found := map[string]bool{}
+	for _, r := range env.Resources {
+		switch r.Provider {
+		case "aws":
+			found["aws"] = true
+		case "azurerm", "azapi", "azuread":
+			found["azure"] = true
+		case "google", "google-beta":
+			found["google"] = true
+		}
+	}
+	switch len(found) {
+	case 0:
+		return repoCloud
+	case 1:
+		for c := range found {
+			return c
+		}
+	}
+	return ""
+}

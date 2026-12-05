@@ -13,12 +13,14 @@ import (
 )
 
 // planFailover builds the region-failover runbook from every type that has
-// resources in two or more regions.
+// resources in two or more regions. Only types the other runbooks operate on
+// count: a bucket's versioning or a route table in two regions is a setting
+// of the thing that fails over, not a copy to fail over to.
 func planFailover(p procedure, resources []estate.Resource) Runbook {
 	byType := map[string][]estate.Resource{}
 	regions := map[string]map[string]bool{}
 	for _, r := range resources {
-		if r.Region == "" {
+		if r.Region == "" || !hasRecipe(r.Type) {
 			continue
 		}
 		byType[r.Type] = append(byType[r.Type], r)
@@ -133,4 +135,14 @@ func regionSummary(t string, rs []estate.Resource) string {
 		parts = append(parts, fmt.Sprintf("%s (%s)", md.Code(k), strings.Join(byRegion[k], ", ")))
 	}
 	return fmt.Sprintf("%s runs in %s. Decide which region serves; the other is the failed side.", md.Code(t), strings.Join(parts, " and "))
+}
+
+// hasRecipe reports whether any procedure has steps for the resource type.
+func hasRecipe(typ string) bool {
+	for _, p := range procedures {
+		if _, ok := p.recipes[typ]; ok {
+			return true
+		}
+	}
+	return false
 }

@@ -121,6 +121,9 @@ func planByType(p procedure, env estate.Environment, resources []estate.Resource
 		if p.id == DBRestore {
 			steps = withRestoreSettings(r, steps, env, resources)
 		}
+		if p.id == ServiceScale && r.Type == "aws_ecs_service" {
+			steps = withECSAutoscaling(r, steps, env, resources)
+		}
 		rb.Steps = append(rb.Steps, steps...)
 	}
 	return rb
@@ -148,6 +151,9 @@ func fill(tpl string, r estate.Resource) string {
 		account = "<SUBSCRIPTION_ID>"
 	case "google":
 		region, account = "global", "<PROJECT_ID>"
+		if regionalOnly(r.Type) {
+			region = "<REGION>"
+		}
 	}
 	orElse := func(v, fallback string) string {
 		if v == "" || v[0] == '-' { // a value that starts with "-" would read as a flag
@@ -177,3 +183,9 @@ func note(r estate.Resource, text string) Step {
 }
 
 func sortStrings(s []string) { sort.Strings(s) }
+
+// regionalOnly reports whether a Google Cloud resource type always lives in a
+// region or zone, so "global" is never a value its commands can take.
+func regionalOnly(typ string) bool {
+	return strings.HasPrefix(typ, "google_cloud_run_") || strings.HasPrefix(typ, "google_container_")
+}
