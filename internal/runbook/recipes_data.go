@@ -1,0 +1,164 @@
+// Copyright 2026 Gabriel Ignat
+// SPDX-License-Identifier: AGPL-3.0-only
+
+package runbook
+
+import "github.com/arkwarden-io/arkwarden-runbooks/internal/estate"
+
+var dbRecipes = map[string]recipe{
+	"aws_db_instance":                    awsDBInstance,
+	"aws_rds_cluster":                    awsAuroraCluster,
+	"azurerm_mssql_database":             azureSQLDatabase,
+	"azurerm_postgresql_flexible_server": azurePostgres,
+	"azurerm_mysql_flexible_server":      azureMySQL,
+	"google_sql_database_instance":       googleSQL,
+}
+
+// swapAddress moves the Terraform address from the live database to the
+// restored one.
+func swapAddress(r estate.Resource, noun string) []Step {
+	return []Step{
+		cmd(r, "Terraform: release the address from the old "+noun+". It keeps running; delete it by hand once the new one has carried traffic.", tfStateRm),
+		cmd(r, "Import the restored "+noun+" under the same address. <IMPORT_ID> is its identifier.", tfImport),
+		note(r, "Change the name in the code to the restored one, and any setting the restore changed."),
+		cmd(r, "Plan: expect no changes. A diff means the code and the restored "+noun+" disagree: fix the code, not the "+noun+".", tfPlanTarget),
+	}
+}
+
+// rollbackSwap undoes swapAddress.
+func rollbackSwap(r estate.Resource, noun string) []Step {
+	return []Step{
+		note(r, "Rollback: point the application back at the old "+noun+"'s endpoint. Do this first; it is the only step that restores service."),
+		cmd(r, "Rollback: release the address from the restored "+noun+".", tfStateRm),
+		cmd(r, "Rollback: import the old "+noun+" back under the address, and revert the code change. <IMPORT_ID> is its identifier.", tfImport),
+	}
+}
+
+func awsDBInstance(r estate.Resource) []Step {
+	s := []Step{
+		cmd(r, "Confirm Terraform tracks the instance you are about to restore.", tfStateShow),
+		cmd(r, "Check that backups are on and note the latest restorable time.", awsRDSDescribe),
+		cmd(r, "Snapshot the live instance so the restore can be undone.", awsRDSSnapshot),
+		cmd(r, "Restore to a new instance at a time just before the damage. Set the subnet group, security groups and parameter group yourself: a restore otherwise gets the defaults.", awsRDSRestorePITR),
+		cmd(r, "To restore a snapshot instead, list them.", awsRDSListSnapshots),
+		cmd(r, "Restore the chosen snapshot to a new instance, with the same three settings.", awsRDSRestoreSnapshot),
+		cmd(r, "Wait until the new instance is available.", awsRDSWaitInstance),
+		cmd(r, "Get its endpoint. Check row counts and the newest rows before anything points at it.", awsRDSEndpoint),
+		note(r, "Cut over: repoint the application or the DNS record at the new endpoint, then watch error rates."),
+	}
+	s = append(s, swapAddress(r, "instance")...)
+	return append(s, rollbackSwap(r, "instance")...)
+}
+
+func awsAuroraCluster(r estate.Resource) []Step {
+	s := []Step{
+		cmd(r, "Confirm Terraform tracks the cluster you are about to restore.", tfStateShow),
+		cmd(r, "Check that backups are on and note the latest restorable time.", awsAuroraDescribe),
+		cmd(r, "Snapshot the live cluster so the restore can be undone.", awsAuroraSnapshot),
+		cmd(r, "Restore to a new cluster at a time just before the damage. Set the subnet group, security groups and parameter group yourself: a restore otherwise gets the defaults.", awsAuroraRestorePITR),
+		cmd(r, "To restore a snapshot instead, list them.", awsAuroraListSnapshots),
+		cmd(r, "Restore the chosen snapshot to a new cluster, with the same three settings.", awsAuroraRestoreSnapshot),
+		cmd(r, "Wait until the new cluster is available.", awsAuroraWaitCluster),
+		cmd(r, "Add a writer: a restored cluster has no instances.", awsAuroraCreateInstance),
+		cmd(r, "Wait until the writer is available.", awsRDSWaitInstance),
+		cmd(r, "Get the cluster endpoint. Check row counts and the newest rows before anything points at it.", awsAuroraEndpoint),
+		note(r, "Cut over: repoint the application or the DNS record at the new endpoint, then watch error rates."),
+	}
+	s = append(s, swapAddress(r, "cluster")...)
+	return append(s, rollbackSwap(r, "cluster")...)
+}
+
+func azureSQLDatabase(r estate.Resource) []Step {
+	s := []Step{
+		cmd(r, "Confirm Terraform tracks the database you are about to restore.", tfStateShow),
+		cmd(r, "Read the earliest time you can restore to.", azSQLEarliest),
+		cmd(r, "Restore into a new database on the same server at a time just before the damage. The time is UTC.", azSQLRestore),
+		cmd(r, "Wait for the status to read Online. Check row counts and the newest rows before the application uses it.", azSQLStatus),
+		note(r, "Cut over: point the connection string at the restored database, then watch error rates."),
+	}
+	s = append(s, swapAddress(r, "database")...)
+	return append(s, rollbackSwap(r, "database")...)
+}
+
+func azurePostgres(r estate.Resource) []Step {
+	s := []Step{
+		cmd(r, "Confirm Terraform tracks the server you are about to restore.", tfStateShow),
+		cmd(r, "Read the backup retention and the earliest restore time.", azPGBackup),
+		cmd(r, "Restore to a new server at a time just before the damage. The command waits until the server exists.", azPGRestore),
+		cmd(r, "Check the new server is ready and note its host name.", azPGStatus),
+		note(r, "Compare firewall rules, private DNS and server parameters with the source server. Check row counts and the newest rows."),
+		note(r, "Cut over: point the application at the new host name, then watch error rates."),
+	}
+	s = append(s, swapAddress(r, "server")...)
+	return append(s, rollbackSwap(r, "server")...)
+}
+
+func azureMySQL(r estate.Resource) []Step {
+	s := []Step{
+		cmd(r, "Confirm Terraform tracks the server you are about to restore.", tfStateShow),
+		cmd(r, "Read the backup retention and the earliest restore time.", azMySQLBackup),
+		cmd(r, "Restore to a new server at a time just before the damage. The command waits until the server exists.", azMySQLRestore),
+		cmd(r, "Check the new server is ready and note its host name.", azMySQLStatus),
+		note(r, "Compare firewall rules, private DNS and server parameters with the source server. Check row counts and the newest rows."),
+		note(r, "Cut over: point the application at the new host name, then watch error rates."),
+	}
+	s = append(s, swapAddress(r, "server")...)
+	return append(s, rollbackSwap(r, "server")...)
+}
+
+func googleSQL(r estate.Resource) []Step {
+	s := []Step{
+		cmd(r, "Confirm Terraform tracks the instance you are about to restore.", tfStateShow),
+		cmd(r, "Check that backups and point-in-time recovery are on.", gcSQLDescribe),
+		cmd(r, "Clone the instance as it was just before the damage. The clone is a new instance; the live one is untouched. Needs point-in-time recovery.", gcSQLClone),
+		cmd(r, "Without point-in-time recovery, list the backups.", gcSQLBackups),
+		cmd(r, "Restore the chosen backup into a scratch instance. This overwrites the target: never name the live instance.", gcSQLRestore),
+		cmd(r, "Check the clone is RUNNABLE and note its connection name. Compare its users and flags with the source, and check the data.", gcSQLStatus),
+		note(r, "Cut over: point the application at the clone's connection name, then watch error rates."),
+	}
+	s = append(s, swapAddress(r, "instance")...)
+	return append(s, rollbackSwap(r, "instance")...)
+}
+
+var storageRecipes = map[string]recipe{
+	"aws_s3_bucket":           awsBucket,
+	"azurerm_storage_account": azureStorage,
+	"google_storage_bucket":   googleBucket,
+}
+
+func awsBucket(r estate.Resource) []Step {
+	return []Step{
+		cmd(r, "Check that versioning is Enabled. If it is not, deleted and overwritten objects cannot be recovered from the bucket.", awsS3Versioning),
+		cmd(r, "List the versions and delete markers of the affected keys.", awsS3Versions),
+		cmd(r, "Deleted object: remove its delete marker, and the previous version is current again.", awsS3Undelete),
+		cmd(r, "Overwritten object: copy the good version over the current one. Copies above 5 GiB need a multipart copy.", awsS3CopyBack),
+		cmd(r, "Check the object: size, ETag and last modified.", awsS3Head),
+		cmd(r, "Terraform: expect no changes. A diff on versioning or lifecycle means the code and the bucket disagree, and the next recovery may not work.", tfPlanTarget),
+		note(r, "Rollback: a restore only adds a version. To undo it, copy the previous version back the same way. Do not delete versions to \"clean up\" during an incident."),
+	}
+}
+
+func azureStorage(r estate.Resource) []Step {
+	return []Step{
+		cmd(r, "Check that blob versioning, soft delete or point-in-time restore is on. Without any of them deleted blobs cannot be recovered.", azBlobProps),
+		cmd(r, "List the blobs with deleted items and versions included.", azBlobList),
+		cmd(r, "Deleted blob: undelete it (soft delete must be on and in retention).", azBlobUndelete),
+		cmd(r, "Overwritten blob: copy the good version over the current blob.", azBlobCopyBack),
+		cmd(r, "Check the blob: size and last modified.", azBlobShow),
+		cmd(r, "Terraform: expect no changes. A diff on the blob properties means the code and the account disagree, and the next recovery may not work.", tfPlanTarget),
+		note(r, "Rollback: a restore only adds a version or undeletes a blob. To undo it, copy the previous version back the same way."),
+	}
+}
+
+func googleBucket(r estate.Resource) []Step {
+	return []Step{
+		cmd(r, "Check versioning_enabled and the soft delete policy. Without either, deleted objects cannot be recovered.", gcsDescribe),
+		cmd(r, "Overwritten object: list its versions. The generation follows the #.", gcsVersions),
+		cmd(r, "Deleted object: list soft-deleted objects.", gcsDeleted),
+		cmd(r, "Restore the soft-deleted object at the chosen generation.", gcsRestore),
+		cmd(r, "Overwritten object: copy the good generation over the live object.", gcsCopyBack),
+		cmd(r, "Check the object: size, generation and update time.", gcsObjectLs),
+		cmd(r, "Terraform: expect no changes. A diff on versioning or soft delete means the code and the bucket disagree, and the next recovery may not work.", tfPlanTarget),
+		note(r, "Rollback: a restore only adds a generation. To undo it, copy the previous generation back the same way."),
+	}
+}
