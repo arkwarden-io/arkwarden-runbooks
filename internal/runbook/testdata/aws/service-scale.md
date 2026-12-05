@@ -55,7 +55,7 @@ Run the commands from the repository root. They use `terraform`; use `tofu` if y
    terraform -chdir=envs/prod plan -target=aws_autoscaling_group.web
    ```
 
-6. `aws_autoscaling_group.web`: Rollback: run the two commands above again with the recorded values, bounds first when shrinking below them.
+6. `aws_autoscaling_group.web`: Rollback: set the desired capacity back first, then the bounds. If the recorded desired capacity is below the current minimum, lower the minimum first; the maximum cannot go below the desired capacity.
 
 7. `aws_ecs_service.api`: Record the desired, running and pending counts. You need them to roll back.
 
