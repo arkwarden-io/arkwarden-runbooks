@@ -62,6 +62,9 @@ func scan(repo string) (map[string]*dirConfig, error) {
 			return err
 		}
 		rel = filepath.ToSlash(rel)
+		if !validRelPath(rel) {
+			return fmt.Errorf("%q is not a path the tool can name: use letters, digits and . _ - @ %% + = : , ~ in file and directory names", rel)
+		}
 		dir := path.Dir(rel)
 		files[dir] = append(files[dir], rel)
 		return nil
@@ -100,8 +103,14 @@ func (c *dirConfig) parse(rel string, src []byte) error {
 	}
 	for _, b := range body.Blocks {
 		switch b.Type {
-		case "resource":
+		case "resource", "data":
 			if len(b.Labels) != 2 {
+				continue
+			}
+			if err := checkLabels(rel, b); err != nil {
+				return err
+			}
+			if b.Type == "data" {
 				continue
 			}
 			c.Resources = append(c.Resources, resourceDecl{
@@ -111,6 +120,12 @@ func (c *dirConfig) parse(rel string, src []byte) error {
 		case "module":
 			if len(b.Labels) != 1 {
 				continue
+			}
+			if err := checkLabels(rel, b); err != nil {
+				return err
+			}
+			if err := checkModuleCall(rel, b); err != nil {
+				return err
 			}
 			c.Modules = append(c.Modules, moduleDecl{
 				Name: b.Labels[0], File: rel,
@@ -124,6 +139,34 @@ func (c *dirConfig) parse(rel string, src []byte) error {
 				c.Locals[name] = exprRefs(a.Expr)
 			}
 		}
+	}
+	return nil
+}
+
+// checkLabels fails for a resource type or name, data source or module name
+// that is not a Terraform identifier.
+func checkLabels(rel string, b *hclsyntax.Block) error {
+	kind := []string{"type", "name"}
+	if b.Type == "module" {
+		kind = []string{"name"}
+	}
+	for i, l := range b.Labels {
+		if !validIdent(l) {
+			return fmt.Errorf("%s:%d: %s %s %q is not a Terraform identifier", rel, b.TypeRange.Start.Line, b.Type, kind[i], l)
+		}
+	}
+	return nil
+}
+
+// checkModuleCall fails for a module source or version that holds characters
+// no source or version has.
+func checkModuleCall(rel string, b *hclsyntax.Block) error {
+	line := b.TypeRange.Start.Line
+	if s := literal(b.Body.Attributes["source"]); s != "" && !sourceRE.MatchString(s) {
+		return fmt.Errorf("%s:%d: module %q source %q is not a path, registry address or URL", rel, line, b.Labels[0], s)
+	}
+	if v := literal(b.Body.Attributes["version"]); v != "" && !versionRE.MatchString(v) {
+		return fmt.Errorf("%s:%d: module %q version %q is not a version constraint", rel, line, b.Labels[0], v)
 	}
 	return nil
 }

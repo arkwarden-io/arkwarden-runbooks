@@ -35,12 +35,12 @@ func Load(o Options) (*estate.Estate, error) {
 	var g graphDoc
 	var inv inventoryDoc
 	if o.Graph != "" {
-		if err := readValidated(o.Graph, "graph", &g); err != nil {
+		if err := readGraph(o.Graph, &g); err != nil {
 			return nil, err
 		}
 	}
 	if o.Inventory != "" {
-		if err := readValidated(o.Inventory, "inventory", &inv); err != nil {
+		if err := readInventory(o.Inventory, &inv); err != nil {
 			return nil, err
 		}
 	}
@@ -133,6 +133,9 @@ func Load(o Options) (*estate.Estate, error) {
 			e.Roots = append(e.Roots, r)
 		}
 		sort.Strings(e.Roots)
+		if !envRE.MatchString(n) {
+			return nil, fmt.Errorf("environment %q (root %s) cannot be used as a directory name", n, strings.Join(e.Roots, ", "))
+		}
 		sortEnv(e)
 		attachOmissions(e, omitted, envAccounts, n)
 		out.Environments = append(out.Environments, *e)
