@@ -3,7 +3,7 @@
 
 // Command arkwarden-runbooks writes an estate's architecture overview, resource
 // catalogue, runbooks and control mapping as Markdown, from the Terraform in the
-// repository and the inventory/v1 and graph/v1 files Arkwarden Import exports.
+// repository and the inventory/v1 and graph/v1 files ArkWarden Import exports.
 // See docs/architecture.md.
 package main
 

@@ -14,15 +14,15 @@ import (
 var (
 	// ErrManagedToken is the proxy's 401: the token is missing, invalid or
 	// expired (a token the Cloud mints lives at most an hour).
-	ErrManagedToken = errors.New("llm: the Arkwarden proxy token was refused (missing, invalid or expired); " +
-		"set a fresh ARKWARDEN_PROXY_TOKEN, or use --prose none or --prose key to run without Arkwarden")
+	ErrManagedToken = errors.New("llm: the ArkWarden proxy token was refused (missing, invalid or expired); " +
+		"set a fresh ARKWARDEN_PROXY_TOKEN, or use --prose none or --prose key to run without ArkWarden")
 	// ErrManagedPlan is the proxy's 402 or 403: the plan, the budget or the
 	// token's allowance does not cover the call.
-	ErrManagedPlan = errors.New("llm: managed prose needs an Arkwarden Cloud plan of Team or above; " +
-		"use --prose none or --prose key to run without Arkwarden")
+	ErrManagedPlan = errors.New("llm: managed prose needs an ArkWarden Cloud plan of Team or above; " +
+		"use --prose none or --prose key to run without ArkWarden")
 )
 
-// Managed is the Arkwarden managed proxy backend.
+// Managed is the ArkWarden managed proxy backend.
 //
 // The proxy speaks the Anthropic Messages API (arkwarden-proxy,
 // src/routes.ts):

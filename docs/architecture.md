@@ -1,8 +1,8 @@
 # Architecture
 
-Arkwarden Runbooks writes the documents a team needs to run an estate, from the
+ArkWarden Runbooks writes the documents a team needs to run an estate, from the
 Terraform in its repository and, when present, the `inventory/v1` and
-`graph/v1` files Arkwarden Import exports:
+`graph/v1` files ArkWarden Import exports:
 
 | Document | File | Written by | Needs a model |
 | --- | --- | --- | --- |
@@ -12,8 +12,8 @@ Terraform in its repository and, when present, the `inventory/v1` and
 | Control mapping | `<out>/<env>/controls.md` | `internal/controls` | no |
 | Manifest | `<out>/manifest.json`: tool version and the SHA-256 of every file | `cmd/arkwarden-runbooks` | no |
 
-`<out>` is `docs/arkwarden` by default. Every document is written with no account. Use through Arkwarden (managed
-prose, Cloud-linked runs) needs the Team plan or above; Arkwarden Cloud and the
+`<out>` is `docs/arkwarden` by default. Every document is written with no account. Use through ArkWarden (managed
+prose, Cloud-linked runs) needs the Team plan or above; ArkWarden Cloud and the
 managed proxy check it, not this code.
 
 ## Rules

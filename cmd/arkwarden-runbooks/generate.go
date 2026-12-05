@@ -29,8 +29,8 @@ type genOptions struct {
 
 func (o *genOptions) flags(fs *flag.FlagSet) {
 	fs.StringVar(&o.repo, "repo", ".", "the Terraform repository to read")
-	fs.StringVar(&o.inventory, "inventory", "", "an inventory/v1 file from Arkwarden Import")
-	fs.StringVar(&o.graph, "graph", "", "a graph/v1 file from Arkwarden Import")
+	fs.StringVar(&o.inventory, "inventory", "", "an inventory/v1 file from ArkWarden Import")
+	fs.StringVar(&o.graph, "graph", "", "a graph/v1 file from ArkWarden Import")
 	fs.StringVar(&o.out, "out", "docs/arkwarden", "where the documents go; inside --repo")
 	fs.BoolVar(&o.runbooks, "runbooks", false, "also write the runbooks")
 	fs.BoolVar(&o.controls, "controls", false, "also write the control mapping, which links to the runbooks and so writes them too")

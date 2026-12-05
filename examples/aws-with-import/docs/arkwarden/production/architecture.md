@@ -58,4 +58,4 @@ flowchart LR
 
 ## Not in code
 
-Arkwarden Import found 4 resources it did not bring into code: `aws_instance` (1), `aws_lambda_function` (1), `aws_s3_bucket` (1) and `aws_sns_topic` (1). The [catalogue](catalogue.md#not-brought-into-code) lists each one with its reason.
+ArkWarden Import found 4 resources it did not bring into code: `aws_instance` (1), `aws_lambda_function` (1), `aws_s3_bucket` (1) and `aws_sns_topic` (1). The [catalogue](catalogue.md#not-brought-into-code) lists each one with its reason.

@@ -13,7 +13,7 @@ branding:
 # checked-out repository, and reports the files the run changed. With
 # pull-request it opens (or updates) a pull request with the regenerated
 # documents. It reads the repository and writes files under `out`; it never
-# calls a cloud provider; only prose: managed calls Arkwarden Cloud, to mint a
+# calls a cloud provider; only prose: managed calls ArkWarden Cloud, to mint a
 # proxy token with the job's OIDC token. Credentials for the prose of the runbooks, when you ask for
 # any, come from the environment of the step, never from an input.
 inputs:
@@ -30,10 +30,10 @@ inputs:
     description: Path of the Terraform repository to read, relative to the workspace.
     default: "."
   inventory:
-    description: Path of an inventory/v1 file Arkwarden Import exported. Empty reads the Terraform alone.
+    description: Path of an inventory/v1 file ArkWarden Import exported. Empty reads the Terraform alone.
     required: false
   graph:
-    description: Path of a graph/v1 file Arkwarden Import exported. Empty reads the Terraform alone.
+    description: Path of a graph/v1 file ArkWarden Import exported. Empty reads the Terraform alone.
     required: false
   out:
     description: Directory the documents are written to, relative to the workspace.
@@ -45,10 +45,10 @@ inputs:
     description: Write the control mapping too (true or false).
     default: "false"
   prose:
-    description: "Where the runbooks' extra prose comes from: none (templates only, no model call), managed (Arkwarden's proxy) or key (your own model key, from the environment)."
+    description: "Where the runbooks' extra prose comes from: none (templates only, no model call), managed (ArkWarden's proxy) or key (your own model key, from the environment)."
     default: none
   cloud-url:
-    description: "Arkwarden Cloud URL. With prose: managed and no ARKWARDEN_PROXY_TOKEN in the environment, the job's GitHub OIDC token is traded with it for a short-lived proxy token, which needs id-token: write on the job. The host must be arkwarden.io or a subdomain."
+    description: "ArkWarden Cloud URL. With prose: managed and no ARKWARDEN_PROXY_TOKEN in the environment, the job's GitHub OIDC token is traded with it for a short-lived proxy token, which needs id-token: write on the job. The host must be arkwarden.io or a subdomain."
     default: https://arkwarden.io
   verify:
     description: Run verify after generate, failing the step when a document names an address or file that is not in the code (true or false).
@@ -177,7 +177,7 @@ runs:
         if [[ -z "${ACTIONS_ID_TOKEN_REQUEST_URL:-}" || -z "${ACTIONS_ID_TOKEN_REQUEST_TOKEN:-}" ]]; then
           fail "prose: managed needs 'permissions: id-token: write' on the job, or ARKWARDEN_PROXY_TOKEN in the environment of the step"
         fi
-        # The GitHub OIDC token goes to this host, so it must be Arkwarden's:
+        # The GitHub OIDC token goes to this host, so it must be ArkWarden's:
         # https on arkwarden.io or a subdomain, or localhost for local runs.
         cloud="${CLOUD_URL%/}"
         host="${cloud#*://}"
@@ -210,28 +210,28 @@ runs:
         status=$(request "$oidc" "$tmp/mint.json" \
           --header "Content-Type: application/json" --header "Accept: application/json" \
           --data '{"product":"runbooks"}' "$cloud/api/proxy-token") \
-          || fail "could not reach Arkwarden Cloud at $host"
+          || fail "could not reach ArkWarden Cloud at $host"
         if [[ "$status" != 200 ]]; then
           code=$(jq -r '.error // empty | strings' "$tmp/mint.json" 2> /dev/null | head -c 64 || true)
           [[ "$code" =~ ^[A-Za-z0-9_.-]+$ ]] || code=unknown
           if [[ "$status" == 403 && "$code" == runbooks_requires_team ]]; then
-            fail "managed prose needs the Arkwarden Team plan or above; set prose: none or key"
+            fail "managed prose needs the ArkWarden Team plan or above; set prose: none or key"
           fi
-          fail "Arkwarden Cloud refused the proxy token request: HTTP $status, error $code"
+          fail "ArkWarden Cloud refused the proxy token request: HTTP $status, error $code"
         fi
         token=$(jq -r '.token // empty | strings' "$tmp/mint.json")
         # Mask before anything else touches it.
         [[ -z "$token" ]] || echo "::add-mask::$token"
         endpoint=$(jq -r '.endpoint // empty | strings' "$tmp/mint.json")
-        [[ -n "$token" && -n "$endpoint" ]] || fail "Arkwarden Cloud's answer had no token or endpoint"
-        [[ "$token" =~ ^[A-Za-z0-9._~+/=-]+$ ]] || fail "Arkwarden Cloud's token has characters a token never has"
+        [[ -n "$token" && -n "$endpoint" ]] || fail "ArkWarden Cloud's answer had no token or endpoint"
+        [[ "$token" =~ ^[A-Za-z0-9._~+/=-]+$ ]] || fail "ArkWarden Cloud's token has characters a token never has"
         [[ "$endpoint" =~ ^(https://[A-Za-z0-9.-]+|http://(localhost|127\.0\.0\.1))(:[0-9]+)?(/[A-Za-z0-9._/-]*)?$ ]] \
-          || fail "Arkwarden Cloud's endpoint is not an https URL"
+          || fail "ArkWarden Cloud's endpoint is not an https URL"
         {
           echo "ARKWARDEN_PROXY_TOKEN=$token"
           echo "ARKWARDEN_PROXY_URL=${endpoint%/}"
         } >> "$GITHUB_ENV"
-        echo "Minted a managed proxy token for Arkwarden Runbooks."
+        echo "Minted a managed proxy token for ArkWarden Runbooks."
     - name: Generate the documents
       shell: bash
       env:
@@ -271,7 +271,7 @@ runs:
           echo "$delimiter"
         } >> "$GITHUB_OUTPUT"
         {
-          echo "### Arkwarden Runbooks"
+          echo "### ArkWarden Runbooks"
           if [[ "$changed" == true ]]; then
             echo "Changed files under \`$OUT\`:"
             echo
@@ -306,6 +306,6 @@ runs:
         commit-message: "docs: regenerate the estate documents with arkwarden-runbooks"
         title: "docs: regenerate the estate documents"
         body: |
-          Regenerated by [Arkwarden Runbooks](https://github.com/arkwarden-io/arkwarden-runbooks) from the Terraform in this repository. The documents were checked against the code (`verify`); every Terraform address and file they name exists at this commit.
+          Regenerated by [ArkWarden Runbooks](https://github.com/arkwarden-io/arkwarden-runbooks) from the Terraform in this repository. The documents were checked against the code (`verify`); every Terraform address and file they name exists at this commit.
 
           The job summary lists the files that changed.

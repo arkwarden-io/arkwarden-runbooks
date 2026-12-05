@@ -366,7 +366,7 @@ func (o *overview) writeOmitted() {
 	for _, c := range tally(omittedTypes(o.env.Omitted)) {
 		kinds = append(kinds, fmt.Sprintf("%s (%d)", md.Code(c.Name), c.Count))
 	}
-	fmt.Fprintf(&o.b, "## Not in code\n\nArkwarden Import found %s it did not bring into code: %s. The [catalogue](catalogue.md#%s) lists each one with its reason.\n",
+	fmt.Fprintf(&o.b, "## Not in code\n\nArkWarden Import found %s it did not bring into code: %s. The [catalogue](catalogue.md#%s) lists each one with its reason.\n",
 		plural(len(o.env.Omitted), "resource"), joinList(kinds), anchor(omittedHeading))
 }
 

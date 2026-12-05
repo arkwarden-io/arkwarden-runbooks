@@ -55,4 +55,4 @@ flowchart LR
 
 ## Not in code
 
-Arkwarden Import found 2 resources it did not bring into code: `aws_instance` (1) and `aws_sqs_queue` (1). The [catalogue](catalogue.md#not-brought-into-code) lists each one with its reason.
+ArkWarden Import found 2 resources it did not bring into code: `aws_instance` (1) and `aws_sqs_queue` (1). The [catalogue](catalogue.md#not-brought-into-code) lists each one with its reason.
