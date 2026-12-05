@@ -6,6 +6,7 @@ package llm
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"net/http"
 	"net/http/httptest"
 	"strings"
@@ -39,24 +40,39 @@ func jsonBody(t *testing.T, r *http.Request) map[string]any {
 
 func TestManagedExpand(t *testing.T) {
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		if r.Method != http.MethodPost || r.URL.Path != "/v1/prose" {
+		if r.Method != http.MethodPost || r.URL.Path != "/v1/messages" {
 			t.Errorf("got %s %s", r.Method, r.URL.Path)
 		}
 		if got := r.Header.Get("Authorization"); got != "Bearer "+secret {
 			t.Errorf("authorization header %q", got)
 		}
+		if r.Header.Get("x-api-key") != "" {
+			t.Error("the token must go in Authorization only")
+		}
 		body := jsonBody(t, r)
-		if !strings.Contains(body["prompt"].(string), "[1] Restore into a new instance.") ||
-			!strings.Contains(body["system"].(string), "operator notes") {
+		if _, ok := body["model"]; ok {
+			t.Errorf("the proxy chooses the model, but the request names %v", body["model"])
+		}
+		if _, ok := body["output_config"]; ok {
+			t.Error("the proxy does not translate output_config")
+		}
+		msgs, _ := body["messages"].([]any)
+		if len(msgs) != 1 {
+			t.Fatalf("messages: %v", body["messages"])
+		}
+		first, _ := msgs[0].(map[string]any)
+		if first["role"] != "user" || !strings.Contains(first["content"].(string), "[1] Restore into a new instance.") ||
+			!strings.Contains(body["system"].(string), "operator notes") || body["max_tokens"] == nil {
 			t.Errorf("unexpected body: %v", body)
 		}
 		_ = json.NewEncoder(w).Encode(map[string]any{
-			"text":  "{\"0\": \"Check the snapshot is recent.\", \"1\": \"Run it against `module.db.aws_db_instance.main` first.\", \"9\": \"out of range\"}",
-			"usage": map[string]int{"input_tokens": 1, "output_tokens": 1},
+			"type":        "message",
+			"content":     []map[string]string{{"type": "text", "text": "{\"0\": \"Check the snapshot is recent.\", \"1\": \"Run it against `module.db.aws_db_instance.main` first.\", \"9\": \"out of range\"}"}},
+			"stop_reason": "end_turn",
 		})
 	}))
 	defer srv.Close()
-	m, err := NewManaged(Config{BaseURL: srv.URL, Token: secret})
+	m, err := NewManaged(Config{BaseURL: srv.URL, Token: secret, Model: "ignored-model"})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -66,6 +82,62 @@ func TestManagedExpand(t *testing.T) {
 	}
 	if len(got) != 2 || got[0] != "Check the snapshot is recent." || !strings.Contains(got[1], "`module.db.aws_db_instance.main`") {
 		t.Errorf("got %v", got)
+	}
+}
+
+func TestManagedRefusals(t *testing.T) {
+	// Bodies shaped like the proxy's own, with the token echoed in each to
+	// show that nothing from a body reaches the error.
+	cases := []struct {
+		status int
+		body   string
+		want   error
+	}{
+		{401, `{"error":{"type":"authentication_error","message":"invalid proxy token ` + secret + `"}}`, ErrManagedToken},
+		{402, `{"error":{"type":"billing_error","code":"budget_spent","message":"spent ` + secret + `"}}`, ErrManagedPlan},
+		{403, `{"error":{"type":"permission_error","message":"not entitled ` + secret + `"}}`, ErrManagedPlan},
+	}
+	for _, tc := range cases {
+		srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+			w.WriteHeader(tc.status)
+			_, _ = w.Write([]byte(tc.body))
+		}))
+		m, err := NewManaged(Config{BaseURL: srv.URL, Token: secret})
+		if err != nil {
+			t.Fatal(err)
+		}
+		_, err = m.Expand(context.Background(), sampleRunbook())
+		srv.Close()
+		if !errors.Is(err, tc.want) {
+			t.Errorf("HTTP %d: got %v, want %v", tc.status, err, tc.want)
+			continue
+		}
+		if strings.Contains(err.Error(), secret) {
+			t.Errorf("HTTP %d: the error holds the token or a body: %v", tc.status, err)
+		}
+	}
+	if msg := ErrManagedPlan.Error(); !strings.Contains(msg, "plan of Team or above") ||
+		!strings.Contains(msg, "--prose none or --prose key") {
+		t.Errorf("plan message: %s", msg)
+	}
+	if msg := ErrManagedToken.Error(); !strings.Contains(msg, "missing, invalid or expired") {
+		t.Errorf("token message: %s", msg)
+	}
+}
+
+func TestManagedOtherStatusesStayStatusErrors(t *testing.T) {
+	for _, status := range []int{429, 500, 503} {
+		srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+			w.WriteHeader(status)
+			_, _ = w.Write([]byte(`{"error":{"type":"rate_limit_error","message":"` + secret + `"}}`))
+		}))
+		m, _ := NewManaged(Config{BaseURL: srv.URL, Token: secret})
+		_, err := m.Expand(context.Background(), sampleRunbook())
+		srv.Close()
+		var se *StatusError
+		if !errors.As(err, &se) || se.Status != status || strings.Contains(err.Error(), secret) {
+			t.Errorf("HTTP %d: %v", status, err)
+		}
 	}
 }
 
@@ -175,8 +247,11 @@ func TestErrorsLeakNothing(t *testing.T) {
 			t.Fatal(err)
 		}
 		_, err = p.Expand(context.Background(), sampleRunbook())
-		if err == nil || strings.Contains(err.Error(), secret) || !strings.Contains(err.Error(), "401") ||
-			!strings.Contains(err.Error(), "authentication_error") {
+		// The managed backend maps a 401 to its own message; the key backend
+		// reports the status and the API's error type.
+		mapped := name == "managed" && errors.Is(err, ErrManagedToken)
+		reported := err != nil && strings.Contains(err.Error(), "401") && strings.Contains(err.Error(), "authentication_error")
+		if err == nil || strings.Contains(err.Error(), secret) || (!mapped && !reported) {
 			t.Errorf("%s: error %v", name, err)
 		}
 	}

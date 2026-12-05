@@ -40,7 +40,7 @@ func NewAnthropic(cfg Config) (*Anthropic, error) {
 }
 
 type messagesRequest struct {
-	Model        string        `json:"model"`
+	Model        string        `json:"model,omitempty"`
 	MaxTokens    int           `json:"max_tokens"`
 	System       string        `json:"system"`
 	Messages     []message     `json:"messages"`
@@ -83,12 +83,18 @@ func (a *Anthropic) Expand(ctx context.Context, rb Runbook) (map[int]string, err
 			req.OutputConfig = &outputConfig{Effort: "low"}
 		}
 	}
-	var resp messagesResponse
-	err := a.c.post(ctx, "/v1/messages", func(h http.Header) {
+	return a.c.expandMessages(ctx, rb, req, func(h http.Header) {
 		h.Set("x-api-key", a.c.token)
 		h.Set("anthropic-version", anthropicVersion)
-	}, req, &resp)
-	if err != nil {
+	})
+}
+
+// expandMessages posts one Anthropic Messages request to c and reads the notes
+// out of the reply. Both backends speak this wire format; they differ in the
+// credential header and in what the request carries.
+func (c *client) expandMessages(ctx context.Context, rb Runbook, req messagesRequest, setAuth func(http.Header)) (map[int]string, error) {
+	var resp messagesResponse
+	if err := c.post(ctx, "/v1/messages", setAuth, req, &resp); err != nil {
 		return nil, err
 	}
 	if resp.StopReason == "refusal" {
