@@ -83,12 +83,12 @@ func TestLoadTerraformOnly(t *testing.T) {
 	if !reflect.DeepEqual(dev.Edges, wantEdges) {
 		t.Errorf("edges = %v, want %v", dev.Edges, wantEdges)
 	}
-	wantMods := []estate.Module{{Address: "module.db", Source: "../../modules/db", File: "envs/dev/main.tf", Root: "envs/dev"}}
+	wantMods := []estate.Module{{Address: "module.db", Source: "../../modules/db", File: "envs/dev/main.tf", Line: 17, Root: "envs/dev"}}
 	if !reflect.DeepEqual(dev.Modules, wantMods) {
 		t.Errorf("modules = %+v", dev.Modules)
 	}
 	prod := envByName(t, e, "prod")
-	if len(prod.Modules) != 2 || prod.Modules[1].Source != "terraform-aws-modules/vpc/aws" || prod.Modules[1].Version != "5.1.0" {
+	if len(prod.Modules) != 2 || prod.Modules[1].Source != "terraform-aws-modules/vpc/aws" || prod.Modules[1].Version != "5.1.0" || prod.Modules[1].Line != 22 {
 		t.Errorf("prod modules = %+v", prod.Modules)
 	}
 	for _, env := range e.Environments {
@@ -115,7 +115,7 @@ func TestLoadWithGraphAndInventory(t *testing.T) {
 	if r := dev.Resources[1]; r.Account != "" || r.Tags != nil {
 		t.Errorf("unlisted resource got graph data: %+v", r)
 	}
-	wantDev := []estate.Omission{{Type: "aws_sqs_queue", ID: "q-1", Reason: "managed by CloudFormation"}}
+	wantDev := []estate.Omission{{Type: "aws_sqs_queue", ID: "q-1", Reason: "managed by CloudFormation", Account: "111111111111"}}
 	if !reflect.DeepEqual(dev.Omitted, wantDev) {
 		t.Errorf("dev omitted = %+v", dev.Omitted)
 	}
@@ -125,7 +125,7 @@ func TestLoadWithGraphAndInventory(t *testing.T) {
 	}
 	// b-prod is unmanaged in the inventory but the graph imported it, so only
 	// the instance Import left alone is omitted.
-	wantProd := []estate.Omission{{Type: "aws_instance", ID: "i-0abc", Reason: "not managed by Terraform"}}
+	wantProd := []estate.Omission{{Type: "aws_instance", ID: "i-0abc", Reason: "not managed by Terraform", Account: "222222222222"}}
 	if !reflect.DeepEqual(prod.Omitted, wantProd) {
 		t.Errorf("prod omitted = %+v", prod.Omitted)
 	}

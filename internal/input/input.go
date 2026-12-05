@@ -134,8 +134,8 @@ func Load(o Options) (*estate.Estate, error) {
 		sort.Strings(e.Roots)
 		sortEnv(e)
 		for _, om := range omitted {
-			if envAccounts[n][om.account] || !accountKnown(envAccounts, om.account) {
-				e.Omitted = append(e.Omitted, om.Omission)
+			if envAccounts[n][om.Account] || !accountKnown(envAccounts, om.Account) {
+				e.Omitted = append(e.Omitted, om)
 			}
 		}
 		sort.Slice(e.Omitted, func(i, j int) bool {
@@ -146,7 +146,10 @@ func Load(o Options) (*estate.Estate, error) {
 			if a.ID != b.ID {
 				return a.ID < b.ID
 			}
-			return a.Reason < b.Reason
+			if a.Reason != b.Reason {
+				return a.Reason < b.Reason
+			}
+			return a.Account < b.Account
 		})
 		out.Environments = append(out.Environments, *e)
 	}
@@ -163,23 +166,15 @@ func accountKnown(envAccounts map[string]map[string]bool, account string) bool {
 	return false
 }
 
-type omission struct {
-	estate.Omission
-	account string
-}
-
 // omissions are the inventory resources that are not managed and that the
 // graph (when given) did not import.
-func omissions(inv *inventoryDoc, gi *graphIndex) []omission {
-	var out []omission
+func omissions(inv *inventoryDoc, gi *graphIndex) []estate.Omission {
+	var out []estate.Omission
 	for _, r := range inv.Resources {
 		if r.Status == "managed" || gi.imported[[2]string{r.Type, r.ID}] {
 			continue
 		}
-		out = append(out, omission{
-			Omission: estate.Omission{Type: r.Type, ID: r.ID, Reason: reason(r.Status, r.Owner)},
-			account:  r.Account,
-		})
+		out = append(out, estate.Omission{Type: r.Type, ID: r.ID, Reason: reason(r.Status, r.Owner), Account: r.Account})
 	}
 	return out
 }
@@ -317,7 +312,7 @@ func expand(cfgs map[string]*dirConfig, root string) built {
 		for _, m := range cfg.Modules {
 			addr := prefix + "module." + m.Name
 			b.modules = append(b.modules, estate.Module{
-				Address: addr, Source: m.Source, Version: m.Version, File: m.File, Root: root,
+				Address: addr, Source: m.Source, Version: m.Version, File: m.File, Line: m.Line, Root: root,
 			})
 			link(addr, m.Refs)
 			if !isLocalSource(m.Source) {

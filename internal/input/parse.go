@@ -28,6 +28,7 @@ type resourceDecl struct {
 // moduleDecl is one module call.
 type moduleDecl struct {
 	Name, Source, Version, File string
+	Line                        int
 	Refs                        []string
 }
 
@@ -113,6 +114,7 @@ func (c *dirConfig) parse(rel string, src []byte) error {
 			}
 			c.Modules = append(c.Modules, moduleDecl{
 				Name: b.Labels[0], File: rel,
+				Line:    b.TypeRange.Start.Line,
 				Source:  literal(b.Body.Attributes["source"]),
 				Version: literal(b.Body.Attributes["version"]),
 				Refs:    bodyRefs(b.Body),
