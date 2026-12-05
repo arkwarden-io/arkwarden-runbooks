@@ -4,11 +4,8 @@
 package main
 
 import (
-	"crypto/sha256"
-	"encoding/hex"
 	"fmt"
 	"os"
-	"path/filepath"
 	"sort"
 	"strings"
 
@@ -33,14 +30,21 @@ func (c *cli) verify(args []string) error {
 	if err != nil {
 		return err
 	}
-	m, err := readManifest(out)
+	root, err := openOutput(out, false)
+	if err != nil {
+		return err
+	}
+	if root != nil {
+		defer root.Close()
+	}
+	m, err := readManifest(root)
 	if err != nil {
 		return err
 	}
 	if m == nil {
 		return fmt.Errorf("no %s in %s; run generate first", manifestName, out)
 	}
-	docs, lines := readListed(out, m)
+	docs, lines := readListed(root, m)
 	est, err := input.Load(input.Options{Repo: repo, Inventory: inventory, Graph: graph})
 	if err != nil {
 		return err
@@ -58,17 +62,16 @@ func (c *cli) verify(args []string) error {
 
 // readListed reads the files the manifest lists and reports the ones that are
 // missing or whose hash differs.
-func readListed(out string, m *manifest) (map[string][]byte, []string) {
+func readListed(root *os.Root, m *manifest) (map[string][]byte, []string) {
 	docs := map[string][]byte{}
 	var lines []string
 	for _, f := range m.Files {
-		body, err := os.ReadFile(filepath.Join(out, filepath.FromSlash(f.Path))) //nolint:gosec // listed in the manifest, validated as a path under out
+		body, err := root.ReadFile(f.Path)
 		if err != nil {
 			lines = append(lines, fmt.Sprintf("%s: listed in %s but cannot be read", f.Path, manifestName))
 			continue
 		}
-		sum := sha256.Sum256(body)
-		if hex.EncodeToString(sum[:]) != f.SHA256 {
+		if hashOf(body) != f.SHA256 {
 			lines = append(lines, fmt.Sprintf("%s: differs from %s; edited by hand or out of date, run generate", f.Path, manifestName))
 		}
 		docs[f.Path] = body

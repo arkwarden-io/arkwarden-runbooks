@@ -56,7 +56,7 @@ type plan struct {
 	runbooks map[string][]runbook.Runbook // by environment name
 }
 
-func (o *genOptions) load(ctx context.Context, wantRunbooks bool) (*plan, error) {
+func (o *genOptions) load(wantRunbooks bool) (*plan, error) {
 	est, err := input.Load(input.Options{Repo: o.repo, Inventory: o.inventory, Graph: o.graph})
 	if err != nil {
 		return nil, err
@@ -101,7 +101,7 @@ func (c *cli) estimate(ctx context.Context, args []string) error {
 		fmt.Fprintln(c.stdout, "--prose none: the runbooks are written from their templates, with no model call and no cost")
 		return nil
 	}
-	p, err := o.load(ctx, true)
+	p, err := o.load(true)
 	if err != nil {
 		return err
 	}
@@ -127,7 +127,7 @@ func (c *cli) generate(ctx context.Context, args []string) error {
 	if err != nil {
 		return err
 	}
-	p, err := o.load(ctx, o.wantRunbooks())
+	p, err := o.load(o.wantRunbooks())
 	if err != nil {
 		return err
 	}
@@ -145,12 +145,21 @@ func (c *cli) generate(ctx context.Context, args []string) error {
 		}
 		return fmt.Errorf("%d problem(s) in the generated documents; nothing was written", len(problems))
 	}
-	prev, err := readManifest(o.out)
+	root, err := openOutput(o.out, true)
 	if err != nil {
 		return err
 	}
-	if err := writeOutput(o.out, docs, newManifest(docs), prev); err != nil {
+	defer root.Close()
+	prev, err := readManifest(root)
+	if err != nil {
 		return err
+	}
+	kept, err := writeOutput(root, docs, newManifest(docs), prev)
+	if err != nil {
+		return err
+	}
+	for _, p := range kept {
+		fmt.Fprintf(c.stderr, "%s: no longer generated, but left in place because it differs from %s or cannot be read\n", p, manifestName)
 	}
 	fmt.Fprintf(c.stdout, "wrote %d documents and %s to %s\n", len(docs), manifestName, o.out)
 	return nil

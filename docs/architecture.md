@@ -31,6 +31,11 @@ features, gated by the Cloud plan and the managed proxy, not by this code.
 - **Checked against the code.** `internal/verify` fails the run if a document
   names a Terraform address or file that does not exist at that commit, or a
   command the runbook package cannot emit.
+- **Confined to `--out`.** `manifest.json` lives in the customer's repository, so a
+  pull request can edit it. Every read, write and removal under `--out` goes
+  through an `os.Root`; manifest paths must be clean, relative, forward-slash
+  paths; a stale file is removed only while its SHA-256 still matches the
+  manifest.
 - **Works without us.** Output is Markdown in the customer's repository.
 
 ## Commands
