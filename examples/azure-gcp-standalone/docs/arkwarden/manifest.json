@@ -52,7 +52,7 @@
     },
     {
       "path": "gcp-prod/runbooks/key-rotate.md",
-      "sha256": "40c1a2d2ec01e252daa6e617d659d0a046f1afe518ac8531f5485f8b75559ec3"
+      "sha256": "06b3ab5e2cb8f71161f5879c3d77dceed8ca607194436914efdc2c7b2ce11ccd"
     },
     {
       "path": "gcp-prod/runbooks/secret-rotate.md",

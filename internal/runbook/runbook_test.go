@@ -277,8 +277,16 @@ func TestFillQuotesAndFallbacks(t *testing.T) {
 		t.Errorf("aws fallback: %s", got)
 	}
 	g := res("google_kms_crypto_key.k", "google_kms_crypto_key", "", "")
-	if got := fill(gcKeyRotate, g); !strings.Contains(got, "--location global --project <PROJECT_ID>") {
-		t.Errorf("google fallback: %s", got)
+	if got := fill(gcKeyRotate, g); !strings.Contains(got, "--location <REGION> --project <PROJECT_ID>") {
+		t.Errorf("a key ring has no default location: %s", got)
+	}
+	b := res("google_storage_bucket.b", "google_storage_bucket", "", "")
+	if got := fill(gcsDescribe, b); !strings.Contains(got, "--project <PROJECT_ID>") {
+		t.Errorf("google project fallback: %s", got)
+	}
+	c := res("google_certificate_manager_certificate.c", "google_certificate_manager_certificate", "", "")
+	if got := fill(gcCertDescribe, c); !strings.Contains(got, "--location global ") {
+		t.Errorf("a certificate defaults to the global location: %s", got)
 	}
 	run := res("google_cloud_run_v2_service.api", "google_cloud_run_v2_service", "", "")
 	if got := fill(gcRunDescribe, run); !strings.Contains(got, "--region <REGION> --project <PROJECT_ID>") {

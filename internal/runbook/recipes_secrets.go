@@ -80,7 +80,7 @@ func azureKey(r estate.Resource) []Step {
 
 func googleKey(r estate.Resource) []Step {
 	return []Step{
-		cmd(r, "Read the primary version and the rotation schedule.", gcKeyDescribe),
+		cmd(r, "Read the primary version and the rotation schedule. <REGION> is the location of the key ring, such as europe-west2 or global.", gcKeyDescribe),
 		cmd(r, "Record the current versions.", gcKeyVersions),
 		cmd(r, "Create a new version and make it primary. --primary only works for encryption keys; for signing keys create the version, then promote it with the rollback command.", gcKeyRotate),
 		cmd(r, "Check the new version is enabled and primary.", gcKeyVersions),
