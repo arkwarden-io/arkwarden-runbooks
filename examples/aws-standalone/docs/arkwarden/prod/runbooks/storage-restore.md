@@ -1,0 +1,60 @@
+# Restore objects in storage
+
+Bring back deleted or overwritten objects from versions or soft delete. Restores add data; they do not remove any.
+
+Run the commands from the repository root. They use `terraform`; use `tofu` if you run OpenTofu. A value in angle brackets is not in the code or the inventory: fill it in from the table below. Each resource has its own steps; the same placeholder takes that resource's value.
+
+## Resources
+
+- `module.storage.aws_s3_bucket.this`
+
+## Values to fill in
+
+| Placeholder | Meaning |
+| --- | --- |
+| `<BUCKET_NAME>` | Name of the bucket. |
+| `<DELETE_MARKER_VERSION_ID>` | Version ID of the delete marker, from the version list. |
+| `<OBJECT_KEY>` | Key of the object to restore. |
+| `<OBJECT_KEY_PREFIX>` | Key prefix of the objects to look for. |
+| `<REGION>` | Region of the resource; the model does not carry one for it. |
+| `<VERSION_ID>` | Version ID of the object version to bring back, from the version list. |
+
+## Steps
+
+1. `module.storage.aws_s3_bucket.this`: Check that versioning is Enabled. If it is not, deleted and overwritten objects cannot be recovered from the bucket.
+
+   ```sh
+   aws s3api get-bucket-versioning --region <REGION> --bucket <BUCKET_NAME>
+   ```
+
+2. `module.storage.aws_s3_bucket.this`: List the versions and delete markers of the affected keys.
+
+   ```sh
+   aws s3api list-object-versions --region <REGION> --bucket <BUCKET_NAME> --prefix <OBJECT_KEY_PREFIX>
+   ```
+
+3. `module.storage.aws_s3_bucket.this`: Deleted object: remove its delete marker, and the previous version is current again.
+
+   ```sh
+   aws s3api delete-object --region <REGION> --bucket <BUCKET_NAME> --key <OBJECT_KEY> --version-id <DELETE_MARKER_VERSION_ID>
+   ```
+
+4. `module.storage.aws_s3_bucket.this`: Overwritten object: copy the good version over the current one. Copies above 5 GiB need a multipart copy.
+
+   ```sh
+   aws s3api copy-object --region <REGION> --bucket <BUCKET_NAME> --key <OBJECT_KEY> --copy-source '<BUCKET_NAME>/<OBJECT_KEY>?versionId=<VERSION_ID>'
+   ```
+
+5. `module.storage.aws_s3_bucket.this`: Check the object: size, ETag and last modified.
+
+   ```sh
+   aws s3api head-object --region <REGION> --bucket <BUCKET_NAME> --key <OBJECT_KEY>
+   ```
+
+6. `module.storage.aws_s3_bucket.this`: Terraform: expect no changes. A diff on versioning or lifecycle means the code and the bucket disagree, and the next recovery may not work.
+
+   ```sh
+   terraform -chdir=envs/prod plan -target=module.storage.aws_s3_bucket.this
+   ```
+
+7. `module.storage.aws_s3_bucket.this`: Rollback: a restore only adds a version. To undo it, copy the previous version back the same way. Do not delete versions to "clean up" during an incident.

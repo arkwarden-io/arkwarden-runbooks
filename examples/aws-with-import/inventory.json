@@ -1,0 +1,515 @@
+{
+  "schema": "arkwarden-import/inventory/v1",
+  "run_id": "3e8f2a64-91b7-4c0d-a5e2-7d4b19c60f38",
+  "generated_at": "2026-12-03T09:12:51Z",
+  "tool": {
+    "name": "arkwarden-import",
+    "version": "0.1.0"
+  },
+  "cloud": "aws",
+  "scopes": [
+    "123456789012",
+    "210987654321"
+  ],
+  "resources": [
+    {
+      "type": "aws_acm_certificate",
+      "id": "arn:aws:acm:eu-west-2:123456789012:certificate/1a7f3c9e-52b0-4d86-b3e4-6f0a8c21d957",
+      "account": "123456789012",
+      "status": "managed",
+      "status_basis": "state",
+      "region": "eu-west-2"
+    },
+    {
+      "type": "aws_appautoscaling_target",
+      "id": "ecs/service/ledger-prod/api",
+      "account": "123456789012",
+      "status": "managed",
+      "status_basis": "state",
+      "region": "eu-west-2"
+    },
+    {
+      "type": "aws_cloudwatch_log_group",
+      "id": "/ecs/ledger-prod",
+      "account": "123456789012",
+      "status": "managed",
+      "status_basis": "state",
+      "region": "eu-west-2"
+    },
+    {
+      "type": "aws_db_instance",
+      "id": "ledger-prod",
+      "account": "123456789012",
+      "status": "managed",
+      "status_basis": "state",
+      "region": "eu-west-2",
+      "tags": {
+        "owner": "payments"
+      }
+    },
+    {
+      "type": "aws_db_instance",
+      "id": "ledger-prod-replica",
+      "account": "123456789012",
+      "status": "managed",
+      "status_basis": "state",
+      "region": "eu-west-1",
+      "tags": {
+        "owner": "payments"
+      }
+    },
+    {
+      "type": "aws_db_parameter_group",
+      "id": "ledger-prod-20250211093655120300000001",
+      "account": "123456789012",
+      "status": "managed",
+      "status_basis": "state",
+      "region": "eu-west-2"
+    },
+    {
+      "type": "aws_db_subnet_group",
+      "id": "ledger-prod",
+      "account": "123456789012",
+      "status": "managed",
+      "status_basis": "state",
+      "region": "eu-west-2"
+    },
+    {
+      "type": "aws_ecs_cluster",
+      "id": "arn:aws:ecs:eu-west-2:123456789012:cluster/ledger-prod",
+      "account": "123456789012",
+      "status": "managed",
+      "status_basis": "state",
+      "region": "eu-west-2"
+    },
+    {
+      "type": "aws_ecs_service",
+      "id": "arn:aws:ecs:eu-west-2:123456789012:service/ledger-prod/api",
+      "account": "123456789012",
+      "status": "managed",
+      "status_basis": "state",
+      "region": "eu-west-2",
+      "tags": {
+        "owner": "payments"
+      }
+    },
+    {
+      "type": "aws_ecs_task_definition",
+      "id": "arn:aws:ecs:eu-west-2:123456789012:task-definition/ledger-prod-api:31",
+      "account": "123456789012",
+      "status": "managed",
+      "status_basis": "state",
+      "region": "eu-west-2"
+    },
+    {
+      "type": "aws_iam_role",
+      "id": "ledger-prod-assets-replication",
+      "account": "123456789012",
+      "status": "managed",
+      "status_basis": "state"
+    },
+    {
+      "type": "aws_iam_role",
+      "id": "ledger-prod-execution",
+      "account": "123456789012",
+      "status": "managed",
+      "status_basis": "state"
+    },
+    {
+      "type": "aws_iam_role_policy_attachment",
+      "id": "ledger-prod-execution/arn:aws:iam::aws:policy/service-role/AmazonECSTaskExecutionRolePolicy",
+      "account": "123456789012",
+      "status": "managed",
+      "status_basis": "state"
+    },
+    {
+      "type": "aws_instance",
+      "id": "i-07a2e9d15c3b84f60",
+      "account": "123456789012",
+      "status": "unmanaged",
+      "status_basis": "none",
+      "region": "eu-west-2",
+      "name": "bastion-prod"
+    },
+    {
+      "type": "aws_kms_alias",
+      "id": "alias/ledger-prod",
+      "account": "123456789012",
+      "status": "managed",
+      "status_basis": "state",
+      "region": "eu-west-2"
+    },
+    {
+      "type": "aws_kms_key",
+      "id": "b91e5d2a-07c4-4f38-a6b2-5e19c3d78a40",
+      "account": "123456789012",
+      "status": "managed",
+      "status_basis": "state",
+      "region": "eu-west-2",
+      "tags": {
+        "owner": "payments"
+      }
+    },
+    {
+      "type": "aws_lambda_function",
+      "id": "ledger-prod-report-export",
+      "account": "123456789012",
+      "status": "other_iac",
+      "status_basis": "tag",
+      "region": "eu-west-2",
+      "owner": "other_tool"
+    },
+    {
+      "type": "aws_s3_bucket",
+      "id": "acme-ledger-prod-assets",
+      "account": "123456789012",
+      "status": "managed",
+      "status_basis": "state",
+      "region": "eu-west-2",
+      "tags": {
+        "owner": "payments"
+      }
+    },
+    {
+      "type": "aws_s3_bucket",
+      "id": "acme-ledger-prod-assets-dr",
+      "account": "123456789012",
+      "status": "managed",
+      "status_basis": "state",
+      "region": "eu-west-1",
+      "tags": {
+        "owner": "payments"
+      }
+    },
+    {
+      "type": "aws_s3_bucket",
+      "id": "acme-ledger-prod-legacy-uploads",
+      "account": "123456789012",
+      "status": "unmanaged",
+      "status_basis": "none",
+      "region": "eu-west-2",
+      "tags": {
+        "owner": "payments"
+      }
+    },
+    {
+      "type": "aws_s3_bucket_public_access_block",
+      "id": "acme-ledger-prod-assets",
+      "account": "123456789012",
+      "status": "managed",
+      "status_basis": "state",
+      "region": "eu-west-2"
+    },
+    {
+      "type": "aws_s3_bucket_replication_configuration",
+      "id": "acme-ledger-prod-assets",
+      "account": "123456789012",
+      "status": "managed",
+      "status_basis": "state",
+      "region": "eu-west-2"
+    },
+    {
+      "type": "aws_s3_bucket_server_side_encryption_configuration",
+      "id": "acme-ledger-prod-assets",
+      "account": "123456789012",
+      "status": "managed",
+      "status_basis": "state",
+      "region": "eu-west-2"
+    },
+    {
+      "type": "aws_s3_bucket_versioning",
+      "id": "acme-ledger-prod-assets",
+      "account": "123456789012",
+      "status": "managed",
+      "status_basis": "state",
+      "region": "eu-west-2"
+    },
+    {
+      "type": "aws_s3_bucket_versioning",
+      "id": "acme-ledger-prod-assets-dr",
+      "account": "123456789012",
+      "status": "managed",
+      "status_basis": "state",
+      "region": "eu-west-1"
+    },
+    {
+      "type": "aws_secretsmanager_secret",
+      "id": "arn:aws:secretsmanager:eu-west-2:123456789012:secret:ledger-prod/payment-provider-api-key-Zp2vXw",
+      "account": "123456789012",
+      "status": "managed",
+      "status_basis": "state",
+      "region": "eu-west-2",
+      "tags": {
+        "owner": "payments"
+      }
+    },
+    {
+      "type": "aws_security_group",
+      "id": "sg-04d93a1f7c6e2b058",
+      "account": "123456789012",
+      "status": "managed",
+      "status_basis": "state",
+      "region": "eu-west-2"
+    },
+    {
+      "type": "aws_sns_topic",
+      "id": "arn:aws:sns:eu-west-2:123456789012:ledger-prod-alerts",
+      "account": "123456789012",
+      "status": "unmanaged",
+      "status_basis": "none",
+      "region": "eu-west-2"
+    },
+    {
+      "type": "aws_vpc_security_group_ingress_rule",
+      "id": "sgr-04d93a1f7c6e2b058",
+      "account": "123456789012",
+      "status": "managed",
+      "status_basis": "state",
+      "region": "eu-west-2"
+    },
+    {
+      "type": "aws_acm_certificate",
+      "id": "arn:aws:acm:eu-west-1:210987654321:certificate/8c1d2e3f-4a5b-4c6d-8e7f-90a1b2c3d4e5",
+      "account": "210987654321",
+      "status": "managed",
+      "status_basis": "state",
+      "region": "eu-west-1"
+    },
+    {
+      "type": "aws_appautoscaling_target",
+      "id": "ecs/service/ledger-staging/api",
+      "account": "210987654321",
+      "status": "managed",
+      "status_basis": "state",
+      "region": "eu-west-1"
+    },
+    {
+      "type": "aws_cloudwatch_log_group",
+      "id": "/ecs/ledger-staging",
+      "account": "210987654321",
+      "status": "managed",
+      "status_basis": "state",
+      "region": "eu-west-1"
+    },
+    {
+      "type": "aws_db_instance",
+      "id": "ledger-staging",
+      "account": "210987654321",
+      "status": "managed",
+      "status_basis": "state",
+      "region": "eu-west-1",
+      "tags": {
+        "owner": "platform"
+      }
+    },
+    {
+      "type": "aws_db_parameter_group",
+      "id": "ledger-staging-20250211093412874500000001",
+      "account": "210987654321",
+      "status": "managed",
+      "status_basis": "state",
+      "region": "eu-west-1"
+    },
+    {
+      "type": "aws_db_subnet_group",
+      "id": "ledger-staging",
+      "account": "210987654321",
+      "status": "managed",
+      "status_basis": "state",
+      "region": "eu-west-1"
+    },
+    {
+      "type": "aws_ecs_cluster",
+      "id": "arn:aws:ecs:eu-west-1:210987654321:cluster/ledger-staging",
+      "account": "210987654321",
+      "status": "managed",
+      "status_basis": "state",
+      "region": "eu-west-1"
+    },
+    {
+      "type": "aws_ecs_service",
+      "id": "arn:aws:ecs:eu-west-1:210987654321:service/ledger-staging/api",
+      "account": "210987654321",
+      "status": "managed",
+      "status_basis": "state",
+      "region": "eu-west-1",
+      "tags": {
+        "owner": "platform"
+      }
+    },
+    {
+      "type": "aws_ecs_task_definition",
+      "id": "arn:aws:ecs:eu-west-1:210987654321:task-definition/ledger-staging-api:7",
+      "account": "210987654321",
+      "status": "managed",
+      "status_basis": "state",
+      "region": "eu-west-1"
+    },
+    {
+      "type": "aws_iam_role",
+      "id": "ledger-staging-execution",
+      "account": "210987654321",
+      "status": "managed",
+      "status_basis": "state"
+    },
+    {
+      "type": "aws_iam_role_policy_attachment",
+      "id": "ledger-staging-execution/arn:aws:iam::aws:policy/service-role/AmazonECSTaskExecutionRolePolicy",
+      "account": "210987654321",
+      "status": "managed",
+      "status_basis": "state"
+    },
+    {
+      "type": "aws_instance",
+      "id": "i-0c41d7a93be6f2058",
+      "account": "210987654321",
+      "status": "unmanaged",
+      "status_basis": "none",
+      "region": "eu-west-1",
+      "name": "bastion-staging"
+    },
+    {
+      "type": "aws_kms_alias",
+      "id": "alias/ledger-staging",
+      "account": "210987654321",
+      "status": "managed",
+      "status_basis": "state",
+      "region": "eu-west-1"
+    },
+    {
+      "type": "aws_kms_key",
+      "id": "4f2a7c10-6b3d-4e8a-9c51-0d7e2b8a13f6",
+      "account": "210987654321",
+      "status": "managed",
+      "status_basis": "state",
+      "region": "eu-west-1",
+      "tags": {
+        "owner": "platform"
+      }
+    },
+    {
+      "type": "aws_s3_bucket",
+      "id": "acme-ledger-staging-assets",
+      "account": "210987654321",
+      "status": "managed",
+      "status_basis": "state",
+      "region": "eu-west-1",
+      "tags": {
+        "owner": "platform"
+      }
+    },
+    {
+      "type": "aws_s3_bucket_public_access_block",
+      "id": "acme-ledger-staging-assets",
+      "account": "210987654321",
+      "status": "managed",
+      "status_basis": "state",
+      "region": "eu-west-1"
+    },
+    {
+      "type": "aws_s3_bucket_server_side_encryption_configuration",
+      "id": "acme-ledger-staging-assets",
+      "account": "210987654321",
+      "status": "managed",
+      "status_basis": "state",
+      "region": "eu-west-1"
+    },
+    {
+      "type": "aws_s3_bucket_versioning",
+      "id": "acme-ledger-staging-assets",
+      "account": "210987654321",
+      "status": "managed",
+      "status_basis": "state",
+      "region": "eu-west-1"
+    },
+    {
+      "type": "aws_secretsmanager_secret",
+      "id": "arn:aws:secretsmanager:eu-west-1:210987654321:secret:ledger-staging/payment-provider-api-key-k3Hq9T",
+      "account": "210987654321",
+      "status": "managed",
+      "status_basis": "state",
+      "region": "eu-west-1",
+      "tags": {
+        "owner": "platform"
+      }
+    },
+    {
+      "type": "aws_security_group",
+      "id": "sg-0b7e41c9a2d85f163",
+      "account": "210987654321",
+      "status": "managed",
+      "status_basis": "state",
+      "region": "eu-west-1"
+    },
+    {
+      "type": "aws_sqs_queue",
+      "id": "ledger-staging-events",
+      "account": "210987654321",
+      "status": "other_iac",
+      "status_basis": "tag",
+      "region": "eu-west-1",
+      "owner": "cloudformation"
+    },
+    {
+      "type": "aws_vpc_security_group_ingress_rule",
+      "id": "sgr-0b7e41c9a2d85f163",
+      "account": "210987654321",
+      "status": "managed",
+      "status_basis": "state",
+      "region": "eu-west-1"
+    }
+  ],
+  "redaction": {
+    "tag_keys_dropped": [
+      "CostCentre",
+      "Environment",
+      "ManagedBy"
+    ],
+    "ids_hashed": false,
+    "hash_alg": "hmac-sha256"
+  },
+  "coverage": {
+    "totals": {
+      "discovered": 51,
+      "imported": 45,
+      "left_out": 6,
+      "skipped": 0,
+      "excluded": 0,
+      "failed": 0,
+      "managed": 45,
+      "other_tool": 2,
+      "cloud": 0
+    },
+    "types": [],
+    "scopes": [
+      {
+        "scope": "123456789012",
+        "counts": {
+          "discovered": 29,
+          "imported": 25,
+          "left_out": 4,
+          "skipped": 0,
+          "excluded": 0,
+          "failed": 0,
+          "managed": 25,
+          "other_tool": 1,
+          "cloud": 0
+        }
+      },
+      {
+        "scope": "210987654321",
+        "counts": {
+          "discovered": 22,
+          "imported": 20,
+          "left_out": 2,
+          "skipped": 0,
+          "excluded": 0,
+          "failed": 0,
+          "managed": 20,
+          "other_tool": 1,
+          "cloud": 0
+        }
+      }
+    ]
+  }
+}

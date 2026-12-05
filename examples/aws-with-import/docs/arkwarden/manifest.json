@@ -1,0 +1,82 @@
+{
+  "tool": "arkwarden-runbooks",
+  "version": "dev",
+  "files": [
+    {
+      "path": "production/architecture.md",
+      "sha256": "853c16868b5379ef9f0246fd55bd4f575fba2b708b3589d97c8bff0673b3cf3c"
+    },
+    {
+      "path": "production/catalogue.md",
+      "sha256": "c1ad9c137c31df87c617a62d40688f5cecaeb78142884681a42f29b7c28097e9"
+    },
+    {
+      "path": "production/controls.md",
+      "sha256": "2c98ad741cdd15a52ef23c7a49ebec75f6dea97679c3a51dfd1d429350c4f4a8"
+    },
+    {
+      "path": "production/runbooks/cert-renew.md",
+      "sha256": "0066657c18beb8f6d276bcaf8eb80528689f7154e8b42bce4d61ac33c8ff628d"
+    },
+    {
+      "path": "production/runbooks/db-restore.md",
+      "sha256": "04ab9f945f3ef2fac6181d7b3f75dc7dc1c89e898677ba58f1bd59d49b47045f"
+    },
+    {
+      "path": "production/runbooks/key-rotate.md",
+      "sha256": "57516a25c8b6fe232704f602c1de0cc37bfc15aca60ea1619157c6603144d179"
+    },
+    {
+      "path": "production/runbooks/region-failover.md",
+      "sha256": "d577080a912757948eedc78e29ba5df494b89586248f32387510e44050313fba"
+    },
+    {
+      "path": "production/runbooks/secret-rotate.md",
+      "sha256": "90b61c2c56f970b7a3aec364b8360f704982ee8b2b5cea6fc5dbab7e5438bffe"
+    },
+    {
+      "path": "production/runbooks/service-scale.md",
+      "sha256": "ac8ca9a801085e4a30bbc854d21595ed0a4ec0ff0c7925da09f46ff902372580"
+    },
+    {
+      "path": "production/runbooks/storage-restore.md",
+      "sha256": "7fb5caef16a782dc3205836c13903af45a19c7108a8af14f0e9957d48585ff0d"
+    },
+    {
+      "path": "staging/architecture.md",
+      "sha256": "a5ba04d90eb28f7ee74d3ae9af1f8fda055249acb1cba6625845e1a464be9c87"
+    },
+    {
+      "path": "staging/catalogue.md",
+      "sha256": "fc79d66f64780b621e8255f4a0ca3166e1618df9c360164500d37fd24b11acff"
+    },
+    {
+      "path": "staging/controls.md",
+      "sha256": "3727c93ddc66a151b4d484e845cae59a6ffde287a62ceafecbb6777d8adbbd3c"
+    },
+    {
+      "path": "staging/runbooks/cert-renew.md",
+      "sha256": "2ee74560b3211d3e53cca7e39c81955201fadc8d636c21ce9f14cc323b5e472d"
+    },
+    {
+      "path": "staging/runbooks/db-restore.md",
+      "sha256": "c28cd4d48ffd6b8a04020652bb00faaa1343dca4c68a81cb1024d01618254f7c"
+    },
+    {
+      "path": "staging/runbooks/key-rotate.md",
+      "sha256": "c47346fc2b15e2c150c6b7fb1d1da864ae1f0c88063c9a4aa91248e0f9783f4d"
+    },
+    {
+      "path": "staging/runbooks/secret-rotate.md",
+      "sha256": "0051920d4f3ab26783b891d4cb95452f3ab6483ef998b89f45be6c59fd0938c0"
+    },
+    {
+      "path": "staging/runbooks/service-scale.md",
+      "sha256": "0084b91a953338d5db8e3f618d855816c7893641043e5f9246a9defc9988b461"
+    },
+    {
+      "path": "staging/runbooks/storage-restore.md",
+      "sha256": "cc668ffe99445cba21e570ea2f19784efa3a7c69224fbff21ff17acc8432a9ca"
+    }
+  ]
+}

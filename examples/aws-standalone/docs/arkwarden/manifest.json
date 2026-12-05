@@ -1,0 +1,78 @@
+{
+  "tool": "arkwarden-runbooks",
+  "version": "dev",
+  "files": [
+    {
+      "path": "dev/architecture.md",
+      "sha256": "cb3d99b098e16075b46e506fdb84e156f53aed3029faf6f9d1e645e01e84681e"
+    },
+    {
+      "path": "dev/catalogue.md",
+      "sha256": "2c3b9f964547e8bc8774e1e4e72af8a3ef974c237f9c8f23a842694524ec84f1"
+    },
+    {
+      "path": "dev/controls.md",
+      "sha256": "e9a74184e0f59291111b88224d889d796553c22492a65f493006dc7d14b0c1dd"
+    },
+    {
+      "path": "dev/runbooks/cert-renew.md",
+      "sha256": "3182c6db9141a8d0646140492987ac08d8a045fab292dd0a6ba42066cd94e88a"
+    },
+    {
+      "path": "dev/runbooks/db-restore.md",
+      "sha256": "d3bad3b506ee1cb44c604aaa2e30dd62639bdb29eb2c5335e20e49f3e0baa617"
+    },
+    {
+      "path": "dev/runbooks/key-rotate.md",
+      "sha256": "6afb0515842a4352005f977ec294fb078b996274ff82d225cde6a0fd0ea2e244"
+    },
+    {
+      "path": "dev/runbooks/secret-rotate.md",
+      "sha256": "d1841141c495cd26740d059955f52cb2917d05a8eecee971eb8bc4075cf48f20"
+    },
+    {
+      "path": "dev/runbooks/service-scale.md",
+      "sha256": "9b550b5021c43b8c00a752dcb87f63db8b971911a5e48223908491dd22fcedc2"
+    },
+    {
+      "path": "dev/runbooks/storage-restore.md",
+      "sha256": "106bf685255b352f641cff6d8fd6af68056ee6b7d6299c15000f4a1ab9f67426"
+    },
+    {
+      "path": "prod/architecture.md",
+      "sha256": "672716dfc86a3b3d5af73380abbfece8511af936b02ea9ce1dbfab0d43f51c64"
+    },
+    {
+      "path": "prod/catalogue.md",
+      "sha256": "5ce17dc9b82672e3681586b50582a0b835cb38467dc50551b3aaae8c6d15f2a7"
+    },
+    {
+      "path": "prod/controls.md",
+      "sha256": "b8f943ba5f5e857ccf2a26c60d904be3d62814cfec89d34c2a23f4c2f992cd48"
+    },
+    {
+      "path": "prod/runbooks/cert-renew.md",
+      "sha256": "285b7779ec5f4bd73a3545e5d29dfaf1a93762b0baecddfe850d1441c002b854"
+    },
+    {
+      "path": "prod/runbooks/db-restore.md",
+      "sha256": "b303051375512b60885f6490e0d269f05b857c7ae3ff03fcbe7be59e7e9b9615"
+    },
+    {
+      "path": "prod/runbooks/key-rotate.md",
+      "sha256": "85ab754b77a8846e090a350344e9f3ef5f3a3c934413f88a173ed50ce30ec84c"
+    },
+    {
+      "path": "prod/runbooks/secret-rotate.md",
+      "sha256": "8bffc9077dcc760bd254a9b52cbe85177f278cf34894c1a4c29f6f47f6762375"
+    },
+    {
+      "path": "prod/runbooks/service-scale.md",
+      "sha256": "a36114516ebf8acb406c7592d75a99f0d84d41319e798d36754b93e2a8514e05"
+    },
+    {
+      "path": "prod/runbooks/storage-restore.md",
+      "sha256": "e070bde232de95fc3ee956664bfe1d8fd7f068fb76b625a31f5df78712e15ebb"
+    }
+  ]
+}
