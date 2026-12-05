@@ -210,7 +210,14 @@ runs:
         BINARY: ${{ inputs.binary }}
         REPO: ${{ inputs.repo }}
         OUT: ${{ inputs.out }}
-      run: '"${BINARY:-arkwarden-runbooks}" verify "--repo=$REPO" "--out=$OUT"'
+        INVENTORY: ${{ inputs.inventory }}
+        GRAPH: ${{ inputs.graph }}
+      # The same inputs as generate: the regions and accounts a document names are checked against them.
+      run: |
+        args=("--repo=$REPO" "--out=$OUT")
+        [[ -n "$INVENTORY" ]] && args+=("--inventory=$INVENTORY")
+        [[ -n "$GRAPH" ]] && args+=("--graph=$GRAPH")
+        "${BINARY:-arkwarden-runbooks}" verify "${args[@]}"
     - name: Open the pull request
       id: pull-request
       if: inputs.pull-request == 'true' && steps.changed.outputs.changed == 'true'

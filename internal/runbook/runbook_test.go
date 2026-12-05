@@ -150,12 +150,12 @@ func emitted() []Step {
 
 func TestEveryCommandMatchesATemplate(t *testing.T) {
 	for _, s := range emitted() {
-		addrs, ok := MatchCommand(s.Command)
+		m, ok := MatchCommand(s.Command)
 		if !ok {
 			t.Errorf("no template matches %q", s.Command)
 			continue
 		}
-		for _, a := range addrs {
+		for _, a := range m.Addresses {
 			if a != s.Address {
 				t.Errorf("command %q names %q, step says %q", s.Command, a, s.Address)
 			}
@@ -268,9 +268,9 @@ func TestFillQuotesAndFallbacks(t *testing.T) {
 	if got != want {
 		t.Errorf("got %s, want %s", got, want)
 	}
-	addrs, ok := MatchCommand(got)
-	if !ok || !reflect.DeepEqual(addrs, []string{`aws_s3_bucket.logs["audit"]`}) {
-		t.Errorf("MatchCommand(%s) = %v, %v", got, addrs, ok)
+	m, ok := MatchCommand(got)
+	if !ok || !reflect.DeepEqual(m.Addresses, []string{`aws_s3_bucket.logs["audit"]`}) || !reflect.DeepEqual(m.Roots, []string{"."}) {
+		t.Errorf("MatchCommand(%s) = %+v, %v", got, m, ok)
 	}
 	if got := fill(awsS3Versioning, r); !strings.Contains(got, "--region <REGION>") {
 		t.Errorf("aws fallback: %s", got)
@@ -289,6 +289,19 @@ func TestMatchCommandRejects(t *testing.T) {
 		"terraform -chdir=. plan -target=a.b; rm -rf /",
 		"aws rds delete-db-instance --db-instance-identifier <DB_INSTANCE_ID>",
 		"aws rds describe-db-instances --region eu-west-1 --db-instance-identifier prod-db",
+		// holes hold a bare word or one single-quoted string, nothing else
+		"terraform -chdir=envs/prod plan -target=a.b$(id)",
+		"terraform -chdir=envs/prod plan -target=a.b`id`",
+		"terraform -chdir=envs/prod plan -target='a.b'x'",
+		"terraform -chdir=envs/prod plan -target='a.b' -target='c.d'",
+		"terraform -chdir=envs/prod plan -target=<ADDRESS>",
+		"terraform -chdir=<ROOT> plan -detailed-exitcode",
+		"terraform -chdir='a\nb' plan -detailed-exitcode",
+		"terraform -chdir=envs/prod|tee plan -detailed-exitcode",
+		"aws s3api get-bucket-versioning --region <BUCKET_NAME> --bucket <BUCKET_NAME>",
+		"aws s3api get-bucket-versioning --region --profile=x --bucket <BUCKET_NAME>",
+		"aws s3api get-bucket-versioning --region eu-west-1;id --bucket <BUCKET_NAME>",
+		"aws s3api get-bucket-versioning --region 'eu-west-1 --bucket <BUCKET_NAME>",
 	} {
 		if _, ok := MatchCommand(line); ok {
 			t.Errorf("accepted %q", line)
@@ -363,5 +376,40 @@ func TestRestoreSettingsAreReadFromTheGroupsBesideTheDatabase(t *testing.T) {
 	}
 	if len(steps) == 0 || steps[0].Command == "" || steps[0].Address != "aws_db_instance.main" {
 		t.Error("the Terraform tracking check no longer comes first")
+	}
+}
+
+func TestMatchCommandReturnsTheValuesItNames(t *testing.T) {
+	cmd := "aws s3api get-bucket-versioning --region eu-west-1 --bucket <BUCKET_NAME>"
+	m, ok := MatchCommand(cmd)
+	if !ok || !reflect.DeepEqual(m.Regions, []string{"eu-west-1"}) || m.Addresses != nil {
+		t.Errorf("MatchCommand(%s) = %+v, %v", cmd, m, ok)
+	}
+	m, ok = MatchCommand("aws s3api get-bucket-versioning --region <REGION> --bucket <BUCKET_NAME>")
+	if !ok || m.Regions != nil {
+		t.Errorf("a placeholder is not a value: %+v, %v", m, ok)
+	}
+	m, ok = MatchCommand("gcloud secrets versions list <SECRET_ID> --project 'my project'")
+	if !ok || !reflect.DeepEqual(m.Accounts, []string{"my project"}) {
+		t.Errorf("quoted account: %+v, %v", m, ok)
+	}
+	m, ok = MatchCommand("terraform -chdir='it'\\''s' plan -detailed-exitcode")
+	if !ok || !reflect.DeepEqual(m.Roots, []string{"it's"}) {
+		t.Errorf("quoted root: %+v, %v", m, ok)
+	}
+}
+
+func TestFillNeverLeavesAValueThatReadsAsAFlag(t *testing.T) {
+	r := res("aws_s3_bucket.a", "aws_s3_bucket", "--profile=x", "-y")
+	r.Root = "-r"
+	got := fill(awsS3Versioning, r)
+	if !strings.Contains(got, "--region <REGION> ") {
+		t.Errorf("region: %s", got)
+	}
+	if tf := fill(tfPlanExitcode, r); tf != "terraform -chdir='-r' plan -detailed-exitcode" {
+		t.Errorf("root: %s", tf)
+	}
+	if _, ok := MatchCommand(fill(tfPlanExitcode, r)); !ok {
+		t.Error("the command fill wrote does not match its template")
 	}
 }

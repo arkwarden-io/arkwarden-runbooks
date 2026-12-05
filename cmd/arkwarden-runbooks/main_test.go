@@ -113,8 +113,13 @@ func TestGenerateEndToEnd(t *testing.T) {
 		}
 	}
 
-	if r := runCLI(t, "verify", "--repo", filepath.Join(dir, "repo"), "--out", out); r.code != 0 {
+	verifyArgs := []string{"verify", "--repo", filepath.Join(dir, "repo"), "--out", out, "--graph", filepath.Join(dir, "graph.json"), "--inventory", filepath.Join(dir, "inventory.json")}
+	if r := runCLI(t, verifyArgs...); r.code != 0 {
 		t.Fatalf("verify exited %d: %s", r.code, r.stderr)
+	}
+	// Without the graph and inventory the documents name regions the estate does not have.
+	if r := runCLI(t, "verify", "--repo", filepath.Join(dir, "repo"), "--out", out); r.code == 0 || !strings.Contains(r.stderr, "is not one of environment") {
+		t.Errorf("verify without the graph exited %d: %s", r.code, r.stderr)
 	}
 
 	var m manifest

@@ -20,7 +20,7 @@ var update = flag.Bool("update", false, "rewrite the golden files")
 
 func env() estate.Environment {
 	r := func(addr, typ string) estate.Resource {
-		return estate.Resource{Address: addr, Type: typ, Root: "envs/prod", Region: "eu-west-1"}
+		return estate.Resource{Address: addr, Type: typ, Root: "envs/prod", Region: "eu-west-1", Account: "acme-1"}
 	}
 	return estate.Environment{
 		Name: "prod",
@@ -137,6 +137,15 @@ func TestCommands(t *testing.T) {
 		{"real value for a placeholder", "```sh\naws rds describe-db-instances --region eu-west-1 --db-instance-identifier prod-db --query \"DBInstances[0].[DBInstanceStatus,BackupRetentionPeriod,LatestRestorableTime]\" --output text\n```", []string{"not one the runbook package emits"}},
 		{"chained", "```sh\n" + good + " && rm x\n```", []string{"not one the runbook package emits"}},
 		{"unknown address in a command", "```sh\nterraform -chdir=envs/prod plan -target=aws_kms_key.nope\n```", []string{"`aws_kms_key.nope` is not in environment"}},
+		{"root of the environment", "```sh\nterraform -chdir=envs/prod plan -detailed-exitcode\n```", nil},
+		{"root that is not the environment's", "```sh\nterraform -chdir=envs/dev plan -detailed-exitcode\n```", []string{`root module directory "envs/dev" is not one of environment "prod"`}},
+		{"root outside the repository", "```sh\nterraform -chdir=../../etc plan -detailed-exitcode\n```", []string{"root module directory"}},
+		{"region of the environment", "```sh\naws s3api get-bucket-versioning --region eu-west-1 --bucket <BUCKET_NAME>\n```", nil},
+		{"region that is not the environment's", "```sh\naws s3api get-bucket-versioning --region us-east-1 --bucket <BUCKET_NAME>\n```", []string{`region "us-east-1" is not one of environment "prod"`}},
+		{"region left to fill in", "```sh\naws s3api get-bucket-versioning --region <REGION> --bucket <BUCKET_NAME>\n```", nil},
+		{"google global", "```sh\ngcloud kms keys versions list --key <KEY_NAME> --keyring <KEY_RING> --location global --project <PROJECT_ID>\n```", nil},
+		{"account that is not the environment's", "```sh\ngcloud secrets versions list <SECRET_ID> --project other-project\n```", []string{`account "other-project" is not one of environment "prod"`}},
+		{"account of the environment", "```sh\ngcloud secrets versions list <SECRET_ID> --project acme-1\n```", nil},
 		{"quoted indexed address", "```sh\nterraform -chdir=envs/prod plan -target='aws_s3_bucket.logs[\"audit\"]'\n```", nil},
 		{"fence without a language is checked", "```\nls -l\n```", []string{"not one the runbook package emits: ls -l"}},
 		{"other languages are left alone", "```hcl\nresource \"aws_s3_bucket\" \"x\" {}\n```\n\n```text\nls -l\n```", nil},

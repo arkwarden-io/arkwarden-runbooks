@@ -30,7 +30,9 @@ features, gated by the Cloud plan and the managed proxy, not by this code.
   resource it applies to is present, and names that resource.
 - **Checked against the code.** `internal/verify` fails the run if a document
   names a Terraform address or file that does not exist at that commit, or a
-  command the runbook package cannot emit.
+  command the runbook package cannot emit, or a command whose root module
+  directory, region or account is not the environment's. Give `verify` the
+  same `--inventory` and `--graph` as `generate`.
 - **Confined to `--out`.** `manifest.json` lives in the customer's repository, so a
   pull request can edit it. Every read, write and removal under `--out` goes
   through an `os.Root`; manifest paths must be clean, relative, forward-slash

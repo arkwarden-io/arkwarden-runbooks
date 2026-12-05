@@ -312,22 +312,31 @@ func PlaceholdersIn(s string) []string {
 }
 
 // shellWord is the form of a value in a command: bare when safe, single-quoted
-// otherwise.
+// otherwise. A value that starts with "-" is quoted too, so it is never a bare
+// word a command could read as a flag.
 func shellWord(v string) string {
-	if v != "" && strings.Trim(v, "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789_@%+=:,./-") == "" {
+	if v != "" && v[0] != '-' && strings.Trim(v, "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789_@%+=:,./-") == "" {
 		return v
 	}
 	return "'" + strings.ReplaceAll(v, "'", `'\''`) + "'"
 }
 
-// valueRE matches a filled value: a bare word or a single-quoted string.
-const valueRE = `(?:'(?:'\\''|[^'])*'|[^\s']+)`
+// The forms a filled hole can take: exactly what shellWord produces, and for
+// {region} and {account} also the placeholder that stands in for a value the
+// model does not carry.
+const (
+	bareRE       = `[A-Za-z0-9_@%+=:,./][A-Za-z0-9_@%+=:,./-]*`
+	quotedRE     = `'(?:[^'\r\n]|'\\'')*'`
+	valueRE      = `(?:` + quotedRE + `|` + bareRE + `)`
+	fallbackRE   = `<(?:REGION|ACCOUNT|SUBSCRIPTION_ID|PROJECT_ID)>`
+	placeValueRE = `(?:` + quotedRE + `|` + bareRE + `|` + fallbackRE + `)`
+)
 
 var tokenRE = regexp.MustCompile(`\{(address|root|region|account)\}`)
 
 type compiled struct {
-	re        *regexp.Regexp
-	addresses []int // capture groups that hold a Terraform address
+	re    *regexp.Regexp
+	holes []string // the kind of each capture group, in order
 }
 
 var (
@@ -340,15 +349,16 @@ func compileTemplates() {
 		var sb strings.Builder
 		var c compiled
 		sb.WriteString("^")
-		group := 0
 		last := 0
 		for _, m := range tokenRE.FindAllStringSubmatchIndex(tpl, -1) {
 			sb.WriteString(regexp.QuoteMeta(tpl[last:m[0]]))
-			group++
-			if tpl[m[2]:m[3]] == "address" {
-				c.addresses = append(c.addresses, group)
+			kind := tpl[m[2]:m[3]]
+			c.holes = append(c.holes, kind)
+			if kind == "region" || kind == "account" {
+				sb.WriteString("(" + placeValueRE + ")")
+			} else {
+				sb.WriteString("(" + valueRE + ")")
 			}
-			sb.WriteString("(" + valueRE + ")")
 			last = m[1]
 		}
 		sb.WriteString(regexp.QuoteMeta(tpl[last:]))
@@ -358,9 +368,18 @@ func compileTemplates() {
 	}
 }
 
+// Match is what a matched command names, unquoted. Placeholders such as
+// <REGION> are not values and are left out.
+type Match struct {
+	Addresses []string // Terraform addresses
+	Roots     []string // -chdir directories
+	Regions   []string
+	Accounts  []string // accounts, subscriptions or projects
+}
+
 // MatchCommand reports whether line is a command one of CommandTemplates can
-// produce, and returns the Terraform addresses it names (unquoted).
-func MatchCommand(line string) (addresses []string, ok bool) {
+// produce, and returns the values it fills in.
+func MatchCommand(line string) (Match, bool) {
 	compileOnce.Do(compileTemplates)
 	line = strings.TrimSpace(line)
 	for _, c := range patterns {
@@ -368,13 +387,30 @@ func MatchCommand(line string) (addresses []string, ok bool) {
 		if m == nil {
 			continue
 		}
-		for _, g := range c.addresses {
-			addresses = append(addresses, unquote(m[g]))
+		var out Match
+		for i, kind := range c.holes {
+			v := unquote(m[i+1])
+			switch kind {
+			case "address":
+				out.Addresses = append(out.Addresses, v)
+			case "root":
+				out.Roots = append(out.Roots, v)
+			case "region":
+				if !isFallback(m[i+1]) {
+					out.Regions = append(out.Regions, v)
+				}
+			case "account":
+				if !isFallback(m[i+1]) {
+					out.Accounts = append(out.Accounts, v)
+				}
+			}
 		}
-		return addresses, true
+		return out, true
 	}
-	return nil, false
+	return Match{}, false
 }
+
+func isFallback(v string) bool { return strings.HasPrefix(v, "<") }
 
 func unquote(v string) string {
 	if len(v) >= 2 && v[0] == '\'' && v[len(v)-1] == '\'' {

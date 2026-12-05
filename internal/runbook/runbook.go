@@ -150,7 +150,7 @@ func fill(tpl string, r estate.Resource) string {
 		region, account = "global", "<PROJECT_ID>"
 	}
 	orElse := func(v, fallback string) string {
-		if v == "" {
+		if v == "" || v[0] == '-' { // a value that starts with "-" would read as a flag
 			return fallback
 		}
 		return shellWord(v)

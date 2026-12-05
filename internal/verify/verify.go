@@ -41,6 +41,7 @@ func (p Problem) String() string { return fmt.Sprintf("%s:%d: %s", p.File, p.Lin
 // file, line and message, so the output is the same on every run.
 func Check(repo string, env estate.Environment, files map[string][]byte) []Problem {
 	known := knownAddresses(env)
+	vals := knownValues(env)
 
 	docs := make(map[string]bool, len(files))
 	for name := range files {
@@ -57,7 +58,7 @@ func Check(repo string, env estate.Environment, files map[string][]byte) []Probl
 	}
 
 	for name, body := range files {
-		c := checker{repo: repo, name: name, docs: docs, known: known, env: env.Name, add: add}
+		c := checker{repo: repo, name: name, docs: docs, known: known, vals: vals, env: env.Name, add: add}
 		c.document(string(body))
 	}
 
@@ -78,6 +79,7 @@ type checker struct {
 	repo, name, env string
 	docs            map[string]bool
 	known           map[string]bool
+	vals            values
 	add             func(Problem)
 }
 
@@ -114,14 +116,59 @@ func (c checker) command(line int, text string) {
 	if text == "" || strings.HasPrefix(text, "#") {
 		return
 	}
-	addresses, ok := runbook.MatchCommand(text)
+	m, ok := runbook.MatchCommand(text)
 	if !ok {
 		c.problem(line, "command is not one the runbook package emits: %s", text)
 		return
 	}
-	for _, a := range addresses {
+	for _, a := range m.Addresses {
 		c.address(line, a)
 	}
+	for _, r := range m.Roots {
+		c.value(line, "root module directory", normRoot(r), c.vals.roots)
+	}
+	for _, r := range m.Regions {
+		if r != "global" { // what a command uses for a resource that has no region
+			c.value(line, "region", r, c.vals.regions)
+		}
+	}
+	for _, a := range m.Accounts {
+		c.value(line, "account", a, c.vals.accounts)
+	}
+}
+
+// value reports a command value that is not one of the environment's.
+func (c checker) value(line int, what, v string, known map[string]bool) {
+	if !known[v] {
+		c.problem(line, "%s %q is not one of environment %q", what, v, c.env)
+	}
+}
+
+func normRoot(r string) string {
+	if r == "" {
+		return "."
+	}
+	return path.Clean(r)
+}
+
+// values are the roots, regions and accounts of an environment's resources,
+// which are the only ones a command may name.
+type values struct{ roots, regions, accounts map[string]bool }
+
+func knownValues(env estate.Environment) values {
+	v := values{map[string]bool{}, map[string]bool{}, map[string]bool{}}
+	for _, r := range env.Roots {
+		v.roots[normRoot(r)] = true
+	}
+	for _, r := range env.Resources {
+		v.roots[normRoot(r.Root)] = true
+		v.regions[r.Region] = true
+		v.accounts[r.Account] = true
+	}
+	for _, m := range env.Modules {
+		v.roots[normRoot(m.Root)] = true
+	}
+	return v
 }
 
 // prose checks the code spans and links of one line outside a fence.
