@@ -1,0 +1,234 @@
+# Copyright 2026 Gabriel Ignat
+# SPDX-License-Identifier: AGPL-3.0-only
+
+name: arkwarden-runbooks
+description: Generate the architecture overview, resource catalogue, runbooks and control mapping for an estate from its Terraform, check them against the code, and optionally open a pull request with them.
+author: Gabriel Ignat
+branding:
+  icon: book-open
+  color: green
+
+# The action installs a pinned release of arkwarden-runbooks, checks the
+# release's signature and checksum, runs `generate` and then `verify` on the
+# checked-out repository, and reports the files the run changed. With
+# pull-request it opens (or updates) a pull request with the regenerated
+# documents. It reads the repository and writes files under `out`; it never
+# calls a cloud. Credentials for the prose of the runbooks, when you ask for
+# any, come from the environment of the step, never from an input.
+inputs:
+  version:
+    description: The arkwarden-runbooks release to install, such as v0.1.0. Required unless binary is set.
+    required: false
+  binary:
+    description: An arkwarden-runbooks binary to run instead of installing a release.
+    required: false
+  token:
+    description: Token to download the release with. It needs read access to the arkwarden-io/arkwarden-runbooks repository.
+    default: ${{ github.token }}
+  repo:
+    description: Path of the Terraform repository to read, relative to the workspace.
+    default: "."
+  inventory:
+    description: Path of an inventory/v1 file Arkwarden Import exported. Empty reads the Terraform alone.
+    required: false
+  graph:
+    description: Path of a graph/v1 file Arkwarden Import exported. Empty reads the Terraform alone.
+    required: false
+  out:
+    description: Directory the documents are written to, relative to the workspace.
+    default: docs/arkwarden
+  runbooks:
+    description: Write the runbooks too (true or false). A paid Cloud feature.
+    default: "false"
+  controls:
+    description: Write the control mapping too (true or false). A paid Cloud feature.
+    default: "false"
+  prose:
+    description: "Where the runbooks' extra prose comes from: none (templates only, no model call), managed (Arkwarden's proxy) or key (your own model key, from the environment)."
+    default: none
+  verify:
+    description: Run verify after generate, failing the step when a document names an address or file that is not in the code (true or false).
+    default: "true"
+  pull-request:
+    description: Open or update a pull request with the regenerated documents when they changed (true or false).
+    default: "false"
+  pull-request-token:
+    description: Token to push the branch and open the pull request with. GitHub starts no workflows for a pull request the default github.token makes, so checks never run on it; pass a GitHub App token or a fine-grained personal access token for them to run.
+    default: ${{ github.token }}
+  pull-request-branch:
+    description: Branch the pull request is made from. A later run updates it.
+    default: arkwarden-runbooks/docs
+
+outputs:
+  changed:
+    description: "true when the run added, changed or removed a file under out, otherwise false."
+    value: ${{ steps.changed.outputs.changed }}
+  changed-files:
+    description: The files under out the run added, changed or removed, one path per line.
+    value: ${{ steps.changed.outputs.files }}
+  pull-request-url:
+    description: URL of the pull request that was opened or updated; empty when none was.
+    value: ${{ steps.pull-request.outputs.pull-request-url }}
+
+runs:
+  using: composite
+  steps:
+    - name: Check the inputs
+      shell: bash
+      env:
+        VERSION: ${{ inputs.version }}
+        BINARY: ${{ inputs.binary }}
+        REPO: ${{ inputs.repo }}
+        INVENTORY: ${{ inputs.inventory }}
+        GRAPH: ${{ inputs.graph }}
+        OUT: ${{ inputs.out }}
+        RUNBOOKS: ${{ inputs.runbooks }}
+        CONTROLS: ${{ inputs.controls }}
+        PROSE: ${{ inputs.prose }}
+        VERIFY: ${{ inputs.verify }}
+        PULL_REQUEST: ${{ inputs.pull-request }}
+        BRANCH: ${{ inputs.pull-request-branch }}
+      run: |
+        fail() { echo "::error::$1"; exit 1; }
+        if [[ -z "$BINARY" ]]; then
+          [[ -n "$VERSION" ]] || fail "version: set a release such as v0.1.0, or binary"
+          [[ "$VERSION" =~ ^v[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.-]+)?$ ]] || fail "version: must look like v1.2.3, got '$VERSION'"
+        fi
+        for input in "runbooks=$RUNBOOKS" "controls=$CONTROLS" "verify=$VERIFY" "pull-request=$PULL_REQUEST"; do
+          [[ "${input#*=}" == true || "${input#*=}" == false ]] || fail "${input%%=*} must be true or false, got '${input#*=}'"
+        done
+        case "$PROSE" in
+          none | managed | key) ;;
+          *) fail "prose must be none, managed or key, got '$PROSE'" ;;
+        esac
+        # Paths stay inside the workspace: what the run writes, and what a
+        # pull request carries, never leaves the repository.
+        for input in "repo=$REPO" "inventory=$INVENTORY" "graph=$GRAPH" "out=$OUT"; do
+          path=${input#*=}
+          [[ -z "$path" ]] && continue
+          if [[ "$path" == /* || "$path" == [A-Za-z]:* || "/$path/" == */../* ]]; then
+            fail "${input%%=*}: $path must be a path inside the workspace"
+          fi
+        done
+        [[ -n "$OUT" && "$OUT" != . && "$OUT" != ./ ]] || fail "out: must be a directory of its own, not the workspace root"
+        [[ "$BRANCH" =~ ^[A-Za-z0-9._/-]+$ ]] || fail "pull-request-branch: '$BRANCH' is not a plain branch name"
+        p=$OUT
+        while [[ "$p" != . && "$p" != / && -n "$p" ]]; do
+          [[ -L "$p" ]] && fail "out: $OUT, or a directory it is in, is a symbolic link; remove it"
+          p=$(dirname "$p")
+        done
+    - name: Install Cosign
+      uses: sigstore/cosign-installer@881c63bd87e38389154debd8331404ce7ca8a3ab # v4.1.4
+      if: inputs.binary == ''
+    - name: Install arkwarden-runbooks
+      if: inputs.binary == ''
+      shell: bash
+      env:
+        VERSION: ${{ inputs.version }}
+        GH_TOKEN: ${{ inputs.token }}
+      run: |
+        case "$RUNNER_OS" in
+          Linux) os=linux ext=tar.gz ;;
+          macOS) os=darwin ext=tar.gz ;;
+          Windows) os=windows ext=zip ;;
+          *) echo "::error::unsupported runner OS $RUNNER_OS"; exit 1 ;;
+        esac
+        case "$RUNNER_ARCH" in
+          X64) arch=amd64 ;;
+          ARM64) arch=arm64 ;;
+          *) echo "::error::unsupported runner architecture $RUNNER_ARCH"; exit 1 ;;
+        esac
+        number="${VERSION#v}"
+        sums="arkwarden-runbooks_${number}_SHA256SUMS"
+        archive="arkwarden-runbooks_${number}_${os}_${arch}.${ext}"
+        dir="$RUNNER_TEMP/arkwarden-runbooks"
+        mkdir -p "$dir"
+        gh release download "$VERSION" -R arkwarden-io/arkwarden-runbooks -D "$dir" -p "$archive" -p "$sums" -p "$sums.sigstore.json"
+        cd "$dir"
+        # The checksum file must be signed by this repository's release
+        # workflow, run for this tag: a file any other workflow, repository
+        # or tag signed does not verify.
+        cosign verify-blob \
+          --certificate-identity "https://github.com/arkwarden-io/arkwarden-runbooks/.github/workflows/release.yml@refs/tags/$VERSION" \
+          --certificate-oidc-issuer https://token.actions.githubusercontent.com \
+          --bundle "$sums.sigstore.json" "$sums"
+        if command -v sha256sum > /dev/null; then sha256sum --check --ignore-missing "$sums"; else shasum -a 256 --check --ignore-missing "$sums"; fi
+        if [[ "$ext" == zip ]]; then unzip -q -o "$archive"; else tar -xzf "$archive"; fi
+        echo "$dir" >> "$GITHUB_PATH"
+    - name: Generate the documents
+      shell: bash
+      env:
+        BINARY: ${{ inputs.binary }}
+        REPO: ${{ inputs.repo }}
+        INVENTORY: ${{ inputs.inventory }}
+        GRAPH: ${{ inputs.graph }}
+        OUT: ${{ inputs.out }}
+        RUNBOOKS: ${{ inputs.runbooks }}
+        CONTROLS: ${{ inputs.controls }}
+        PROSE: ${{ inputs.prose }}
+      run: |
+        bin="${BINARY:-arkwarden-runbooks}"
+        "$bin" version
+        args=(generate "--repo=$REPO" "--out=$OUT" "--prose=$PROSE")
+        [[ -n "$INVENTORY" ]] && args+=("--inventory=$INVENTORY")
+        [[ -n "$GRAPH" ]] && args+=("--graph=$GRAPH")
+        [[ "$RUNBOOKS" == true ]] && args+=(--runbooks)
+        [[ "$CONTROLS" == true ]] && args+=(--controls)
+        "$bin" "${args[@]}"
+    - name: List the changed files
+      id: changed
+      shell: bash
+      env:
+        OUT: ${{ inputs.out }}
+      run: |
+        # manifest.json alone does not count: it changes only when a document
+        # does, or when the tool is upgraded, and an upgrade alone is no reason
+        # to report a change or open a pull request.
+        files=$(git -c core.quotepath=off ls-files --modified --deleted --others --exclude-standard -- "$OUT" ":(exclude)$OUT/manifest.json" | LC_ALL=C sort -u)
+        if [[ -n "$files" ]]; then changed=true; else changed=false; fi
+        delimiter="EOF_$(od -An -N8 -tx1 /dev/urandom | tr -d ' \n')"
+        {
+          echo "changed=$changed"
+          echo "files<<$delimiter"
+          echo "$files"
+          echo "$delimiter"
+        } >> "$GITHUB_OUTPUT"
+        {
+          echo "### Arkwarden Runbooks"
+          if [[ "$changed" == true ]]; then
+            echo "Changed files under \`$OUT\`:"
+            echo
+            while IFS= read -r file; do echo "- \`$file\`"; done <<< "$files"
+          else
+            echo "The documents under \`$OUT\` are up to date."
+          fi
+        } >> "$GITHUB_STEP_SUMMARY"
+    - name: Verify the documents against the code
+      if: inputs.verify == 'true'
+      shell: bash
+      env:
+        BINARY: ${{ inputs.binary }}
+        REPO: ${{ inputs.repo }}
+        OUT: ${{ inputs.out }}
+        INVENTORY: ${{ inputs.inventory }}
+        GRAPH: ${{ inputs.graph }}
+      # The same inputs as generate: the regions and accounts a document names are checked against them.
+      run: |
+        args=("--repo=$REPO" "--out=$OUT")
+        [[ -n "$INVENTORY" ]] && args+=("--inventory=$INVENTORY")
+        [[ -n "$GRAPH" ]] && args+=("--graph=$GRAPH")
+        "${BINARY:-arkwarden-runbooks}" verify "${args[@]}"
+    - name: Open the pull request
+      id: pull-request
+      if: inputs.pull-request == 'true' && steps.changed.outputs.changed == 'true'
+      uses: peter-evans/create-pull-request@3ffccacd46053766916f087ce41d627c0b8cf2d1 # v8.1.3
+      with:
+        token: ${{ inputs.pull-request-token }}
+        add-paths: ${{ inputs.out }}
+        branch: ${{ inputs.pull-request-branch }}
+        commit-message: "docs: regenerate the estate documents with arkwarden-runbooks"
+        title: "docs: regenerate the estate documents"
+        body: |
+          Regenerated by [Arkwarden Runbooks](https://github.com/arkwarden-io/arkwarden-runbooks) from the Terraform in this repository. The documents were checked against the code (`verify`); every Terraform address and file they name exists at this commit.
+
+          The job summary lists the files that changed.

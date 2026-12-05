@@ -1,0 +1,38 @@
+# Copyright 2026 Gabriel Ignat
+# SPDX-License-Identifier: AGPL-3.0-only
+
+name: release-please
+
+# Release bookkeeping: a version, a git tag and a CHANGELOG built from the
+# Conventional Commits. Run by hand, to keep Actions minutes down: the first
+# run opens or refreshes the release pull request; merging it and running this
+# again cuts the tag and the GitHub release. The tag push starts release.yml,
+# which builds, signs and attaches the archives.
+on:
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: release-please
+  cancel-in-progress: false
+
+jobs:
+  release-please:
+    name: release PR / GitHub release
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+      pull-requests: write
+    steps:
+      # The repository secret RELEASE_PLEASE_TOKEN (a fine-grained PAT with
+      # Contents and Pull requests read-write on this repository) makes the
+      # release pull request run its checks and the tag it pushes start
+      # release.yml: GitHub starts no workflow for what GITHUB_TOKEN does.
+      # Without it this falls back to GITHUB_TOKEN, and release.yml has to be
+      # started by pushing the tag by hand.
+      - uses: googleapis/release-please-action@45996ed1f6d02564a971a2fa1b5860e934307cf7 # v5.0.0
+        with:
+          token: ${{ secrets.RELEASE_PLEASE_TOKEN || secrets.GITHUB_TOKEN }}

@@ -1,0 +1,109 @@
+# Usage
+
+Arkwarden Runbooks reads the Terraform in a repository, and the `inventory/v1` and `graph/v1` files [Arkwarden Import](https://github.com/arkwarden-io/arkwarden-import) exports when you have them, and writes Markdown documents under `docs/arkwarden`: an architecture overview and a resource catalogue per environment, and, when you ask for them, runbooks and a control mapping. It then checks that every Terraform address and file the documents name exists at that commit. The design is in [architecture.md](architecture.md).
+
+## Install
+
+Download the archive for your platform from the [releases page](https://github.com/arkwarden-io/arkwarden-runbooks/releases): `arkwarden-runbooks_<version>_<os>_<arch>.tar.gz` (`.zip` on Windows), for Linux, macOS and Windows on amd64 and arm64. Check it, unpack it and put `arkwarden-runbooks` on your path. The binary is pure Go and needs nothing installed.
+
+Each release holds the archives, a checksums file `arkwarden-runbooks_<version>_SHA256SUMS` and its signature `arkwarden-runbooks_<version>_SHA256SUMS.sigstore.json`. The release workflow signs the checksums with [cosign](https://github.com/sigstore/cosign) keylessly: GitHub gives the workflow a short-lived identity token, Sigstore issues a certificate for that identity, and the signature is logged in a public transparency log. The archives also have a GitHub artifact attestation of their build provenance. For `v1.2.3` (cosign 2 or later):
+
+```sh
+cosign verify-blob \
+  --bundle arkwarden-runbooks_1.2.3_SHA256SUMS.sigstore.json \
+  --certificate-identity https://github.com/arkwarden-io/arkwarden-runbooks/.github/workflows/release.yml@refs/tags/v1.2.3 \
+  --certificate-oidc-issuer https://token.actions.githubusercontent.com \
+  arkwarden-runbooks_1.2.3_SHA256SUMS
+sha256sum --ignore-missing --check arkwarden-runbooks_1.2.3_SHA256SUMS
+gh attestation verify arkwarden-runbooks_1.2.3_linux_amd64.tar.gz --repo arkwarden-io/arkwarden-runbooks
+```
+
+The identity names the workflow file and the tag it ran for, so a checksums file signed by anything else, or for another tag, fails. Then run `arkwarden-runbooks version`.
+
+## Commands
+
+```
+arkwarden-runbooks generate [--repo .] [--inventory FILE] [--graph FILE] [--out docs/arkwarden]
+                            [--runbooks] [--controls] [--prose managed|key|none] [--yes]
+arkwarden-runbooks estimate [same flags]   # tokens and cost of the prose, no calls
+arkwarden-runbooks verify   [--repo .] [--out docs/arkwarden] [--inventory FILE] [--graph FILE]
+arkwarden-runbooks version
+```
+
+| Flag | Meaning |
+| --- | --- |
+| `--repo` | The Terraform repository to read. Default `.`. Terraform is read for addresses, types, files, lines, module calls and references, never for attribute values. |
+| `--inventory` | An `inventory/v1` file from Arkwarden Import. |
+| `--graph` | A `graph/v1` file from Arkwarden Import. Its environments are used when present; otherwise environments come from the root directories (`envs/<name>`, `environments/<name>`, `vars/<name>`), else `default`. |
+| `--out` | Where the documents go, inside `--repo`. Default `docs/arkwarden`. Documents from an earlier run that this run no longer writes are removed; only files listed in the previous `manifest.json` are ever removed, and only while they still hold what it recorded: a file you edited is kept and named on stderr. Everything under `--out` is read, written and removed through that directory alone: a path in `manifest.json` that is absolute, uses `\` or has a `..` element is refused, and a symbolic link that leads out of it is never followed. |
+| `--runbooks` | Also write the runbooks, `<out>/<env>/runbooks/<id>.md`. Without it only the free documents are written. |
+| `--controls` | Also write the control mapping, `<out>/<env>/controls.md` (NIS2, DORA, CRA and ISO 27001 references). It links to the runbooks, so it writes them too. |
+| `--prose` | Where extra text for the runbook steps comes from: `none` (the default) writes them from templates alone with no model call, `managed` uses Arkwarden's proxy, `key` uses your own model key from the environment. |
+| `--yes` | `generate` only. With `--prose managed` or `key` it prints the estimate first and makes the calls only with `--yes`, or when `CI=true` is set. |
+
+The credentials come from the environment: `ARKWARDEN_PROXY_URL` and `ARKWARDEN_PROXY_TOKEN` for `managed`, `ANTHROPIC_API_KEY` for `key`. `generate` writes nothing when the check of its own output fails; it exits 1 and lists each problem as `file:line: message`. It also writes `<out>/manifest.json`: the tool version and the SHA-256 of every file, sorted by path. It holds nothing that differs from run to run, no commit and no time, so it changes only when a document does, or when you upgrade the tool.
+
+`estimate` takes the same flags and prints the tokens and cost the prose would use, without calling anything. `verify` also fails when a file differs from `manifest.json`. Give it the `--inventory` and `--graph` that `generate` was given when the graph names environments that the directories do not. `verify` fails when a document names a Terraform address or file that does not exist at that commit, or a command the runbook package cannot emit. The output is deterministic: the same inputs give byte-identical files, with no timestamps in the documents or the manifest.
+
+## GitHub Action
+
+The repository root is a composite Action. It installs a pinned release, verifies the checksums file's keyless signature (it must come from this repository's `release.yml` at that tag) and the archive's checksum, runs `generate` and then `verify` on the checked-out repository, and lists the files that changed (`manifest.json` alone does not count: an upgrade of the tool changes it without changing a document). With `pull-request` it opens or updates a pull request with them. It never calls a cloud.
+
+| Input | Default | Meaning |
+| --- | --- | --- |
+| `version` | | The release to install, such as `v0.1.0`. Required unless `binary` is set. |
+| `binary` | | A binary to run instead of installing a release. |
+| `token` | `github.token` | Token the release is downloaded with. It needs read access to this repository. |
+| `repo` | `.` | The Terraform repository to read, relative to the workspace. |
+| `inventory` | | Path of an `inventory/v1` file. |
+| `graph` | | Path of a `graph/v1` file. |
+| `out` | `docs/arkwarden` | Where the documents go, relative to the workspace. |
+| `runbooks` | `false` | Write the runbooks. |
+| `controls` | `false` | Write the control mapping. |
+| `prose` | `none` | `none`, `managed` or `key`. Credentials for the last two come from the environment of the step, never from an input. |
+| `verify` | `true` | Run `verify` after `generate`. |
+| `pull-request` | `false` | Open or update a pull request when the documents changed. |
+| `pull-request-token` | `github.token` | Token the branch is pushed and the pull request opened with. |
+| `pull-request-branch` | `arkwarden-runbooks/docs` | The pull request's branch; a later run updates it. |
+
+| Output | Meaning |
+| --- | --- |
+| `changed` | `true` when the run added, changed or removed a file under `out`. |
+| `changed-files` | Those files, one path per line. |
+| `pull-request-url` | The pull request that was opened or updated; empty when none was. |
+
+A pull request made with the default `github.token` starts no workflows, so its checks do not run. Pass a GitHub App token (`actions/create-github-app-token`) or a fine-grained personal access token as `pull-request-token` for them to run.
+
+### Example
+
+Regenerate on every push to main, and on demand, and open a pull request when the documents change:
+
+```yaml
+name: runbooks
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write       # push the pull request branch
+  pull-requests: write  # open the pull request
+
+jobs:
+  runbooks:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@<sha>
+      - uses: arkwarden-io/arkwarden-runbooks@<sha>
+        with:
+          version: v0.1.0
+          inventory: inventory.json
+          graph: graph.json
+          pull-request: "true"
+```
+
+Pin the action to a commit SHA, as for any third-party action. Run it on the default branch, not on a pull request's content. Add `runbooks: "true"` and `controls: "true"` for the paid documents.
+
+## Free and paid
+
+The architecture overview, the resource catalogue and `verify` are free, and the CLI and the Action run on your own runner with no account. The runbooks, the control mapping and regeneration on every change are paid Cloud features, gated by the Cloud plan and the managed proxy and not by this code. With `--prose none` the runbooks are written from their templates with no model call; `--prose managed` goes through the managed proxy, and `--prose key` uses a model key you supply.

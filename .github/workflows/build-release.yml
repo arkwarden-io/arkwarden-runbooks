@@ -1,0 +1,122 @@
+# Copyright 2026 Gabriel Ignat
+# SPDX-License-Identifier: AGPL-3.0-only
+
+name: Build release binaries
+
+# Builds the release archives and their checksums, and uploads them as the
+# `dist` artifact. It publishes nothing: release.yml (on a version tag) and
+# release-check.yml (on a pull request, as a trial run) call it. The command
+# is pure Go (CGO_ENABLED=0), so every platform is cross-compiled from one
+# Linux runner.
+on:
+  workflow_call:
+    inputs:
+      version:
+        description: A version tag such as v1.2.3, or snapshot for a trial build
+        required: true
+        type: string
+    outputs:
+      version:
+        description: The version without the leading v
+        value: ${{ jobs.meta.outputs.version }}
+
+permissions:
+  contents: read
+
+jobs:
+  meta:
+    name: version
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+    steps:
+      - name: Work out the version
+        id: version
+        env:
+          INPUT: ${{ inputs.version }}
+        run: |
+          if [ "$INPUT" = snapshot ]; then
+            version="0.0.0-snapshot.${GITHUB_SHA::7}"
+          elif [[ "$INPUT" =~ ^v[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.-]+)?$ ]]; then
+            version=${INPUT#v}
+          else
+            echo "not a version tag: $INPUT" >&2
+            exit 1
+          fi
+          echo "version=$version" >>"$GITHUB_OUTPUT"
+
+  build:
+    name: build for every platform
+    needs: meta
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      CGO_ENABLED: "0"
+      VERSION: ${{ needs.meta.outputs.version }}
+    steps:
+      - name: Check out the code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Install Go
+        uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: go.mod
+          cache: false
+      - name: Build
+        run: |
+          for target in linux/amd64 linux/arm64 darwin/amd64 darwin/arm64 windows/amd64 windows/arm64; do
+            goos=${target%/*}
+            goarch=${target#*/}
+            ext=
+            [ "$goos" = windows ] && ext=.exe
+            echo "$target"
+            GOOS=$goos GOARCH=$goarch go build -trimpath \
+              -ldflags "-s -w -X main.version=v$VERSION" \
+              -o "out/bin-$goos-$goarch/arkwarden-runbooks$ext" ./cmd/arkwarden-runbooks
+          done
+      - name: Run the Linux binary
+        run: |
+          got=$(out/bin-linux-amd64/arkwarden-runbooks version)
+          echo "$got"
+          if [ "$got" != "arkwarden-runbooks v$VERSION" ]; then
+            echo "expected version v$VERSION" >&2
+            exit 1
+          fi
+      - name: Upload the binaries
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: bins
+          path: out
+          if-no-files-found: error
+          retention-days: 7
+
+  package:
+    name: archives and checksums
+    needs: [meta, build]
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      VERSION: ${{ needs.meta.outputs.version }}
+    steps:
+      - name: Check out the code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Download the binaries
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: bins
+          path: bins
+      - name: Make the archives and the checksums
+        run: scripts/package-release.sh "$VERSION" bins dist
+      - name: Check the checksums
+        run: cd dist && sha256sum --check --strict "arkwarden-runbooks_${VERSION}_SHA256SUMS"
+      - name: Upload the archives
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: dist
+          path: dist
+          if-no-files-found: error
+          retention-days: 7

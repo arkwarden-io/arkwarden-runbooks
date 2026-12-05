@@ -10,7 +10,7 @@ Terraform in its repository and, when present, the `inventory/v1` and
 | Resource catalogue | `<out>/<env>/catalogue.md` | `internal/render` | no |
 | Runbooks | `<out>/<env>/runbooks/<id>.md` | `internal/runbook` | optional (prose) |
 | Control mapping | `<out>/<env>/controls.md` | `internal/controls` | no |
-| Manifest | `<out>/manifest.json` | `cmd/arkwarden-runbooks` | no |
+| Manifest | `<out>/manifest.json`: tool version and the SHA-256 of every file | `cmd/arkwarden-runbooks` | no |
 
 `<out>` is `docs/arkwarden` by default. The overview and catalogue are free; the
 runbooks, control mapping and regeneration on every change are paid Cloud
@@ -23,21 +23,30 @@ features, gated by the Cloud plan and the managed proxy, not by this code.
   addresses, types, files, lines, module calls and references, never for
   attribute values.
 - **Deterministic.** The same inputs give byte-identical output: sorted
-  everything, no timestamps in the documents (the manifest records the commit).
+  everything, no timestamps and no commit ids in the documents or the manifest.
+  `manifest.json` changes only when a document does (or when the tool is
+  upgraded), so a run on an unchanged estate leaves the repository untouched.
 - **Written for this estate.** No generic advice: a procedure appears only when a
   resource it applies to is present, and names that resource.
 - **Checked against the code.** `internal/verify` fails the run if a document
   names a Terraform address or file that does not exist at that commit, or a
-  command the runbook package cannot emit.
+  command the runbook package cannot emit, or a command whose root module
+  directory, region or account is not the environment's. Give `verify` the
+  same `--inventory` and `--graph` as `generate`.
+- **Confined to `--out`.** `manifest.json` lives in the customer's repository, so a
+  pull request can edit it. Every read, write and removal under `--out` goes
+  through an `os.Root`; manifest paths must be clean, relative, forward-slash
+  paths; a stale file is removed only while its SHA-256 still matches the
+  manifest.
 - **Works without us.** Output is Markdown in the customer's repository.
 
 ## Commands
 
 ```
 arkwarden-runbooks generate [--repo .] [--inventory FILE] [--graph FILE] [--out docs/arkwarden]
-                            [--runbooks] [--controls] [--prose managed|key|none]
+                            [--runbooks] [--controls] [--prose managed|key|none] [--yes]
 arkwarden-runbooks estimate [same flags]   # tokens and cost of the prose, no calls
-arkwarden-runbooks verify   [--repo .] [--out docs/arkwarden]
+arkwarden-runbooks verify   [--repo .] [--out docs/arkwarden] [--inventory FILE] [--graph FILE]
 arkwarden-runbooks version
 ```
 
@@ -77,7 +86,7 @@ Stable ids, shared by `runbook` and `controls`:
 
 | Id | Applies to |
 | --- | --- |
-| `db-restore` | managed databases (RDS, Aurora, Azure SQL/PostgreSQL/MySQL, Cloud SQL) |
+| `db-restore` | managed databases (RDS, Aurora, Azure SQL/PostgreSQL/MySQL, Cloud SQL); for RDS and Aurora, steps that read the subnet, security and parameter group from the state of the groups the code declares beside the database |
 | `storage-restore` | object storage with versioning or backups (S3, Blob, GCS) |
 | `secret-rotate` | secrets stores (Secrets Manager, Key Vault secrets, Secret Manager) |
 | `key-rotate` | KMS keys (KMS, Key Vault keys, Cloud KMS) |

@@ -1,0 +1,74 @@
+# Resource catalogue: `wide`
+
+60 resources in code, in 1 service area. The file column links to the line that declares each resource.
+
+- [Messaging](#messaging): 60
+
+## Messaging
+
+| Address | Type | Declared in | Module | Account | Region | Owner |
+| --- | --- | --- | --- | --- | --- | --- |
+| `module.m00.aws_sqs_queue.q0` | `aws_sqs_queue` | [`m/main.tf:1`](../../../m/main.tf#L1) | `module.m00` | - | - | - |
+| `module.m01.aws_sqs_queue.q0` | `aws_sqs_queue` | [`m/main.tf:1`](../../../m/main.tf#L1) | `module.m01` | - | - | - |
+| `module.m01.aws_sqs_queue.q1` | `aws_sqs_queue` | [`m/main.tf:2`](../../../m/main.tf#L2) | `module.m01` | - | - | - |
+| `module.m02.aws_sqs_queue.q0` | `aws_sqs_queue` | [`m/main.tf:1`](../../../m/main.tf#L1) | `module.m02` | - | - | - |
+| `module.m02.aws_sqs_queue.q1` | `aws_sqs_queue` | [`m/main.tf:2`](../../../m/main.tf#L2) | `module.m02` | - | - | - |
+| `module.m02.aws_sqs_queue.q2` | `aws_sqs_queue` | [`m/main.tf:3`](../../../m/main.tf#L3) | `module.m02` | - | - | - |
+| `module.m03.aws_sqs_queue.q0` | `aws_sqs_queue` | [`m/main.tf:1`](../../../m/main.tf#L1) | `module.m03` | - | - | - |
+| `module.m04.aws_sqs_queue.q0` | `aws_sqs_queue` | [`m/main.tf:1`](../../../m/main.tf#L1) | `module.m04` | - | - | - |
+| `module.m04.aws_sqs_queue.q1` | `aws_sqs_queue` | [`m/main.tf:2`](../../../m/main.tf#L2) | `module.m04` | - | - | - |
+| `module.m05.aws_sqs_queue.q0` | `aws_sqs_queue` | [`m/main.tf:1`](../../../m/main.tf#L1) | `module.m05` | - | - | - |
+| `module.m05.aws_sqs_queue.q1` | `aws_sqs_queue` | [`m/main.tf:2`](../../../m/main.tf#L2) | `module.m05` | - | - | - |
+| `module.m05.aws_sqs_queue.q2` | `aws_sqs_queue` | [`m/main.tf:3`](../../../m/main.tf#L3) | `module.m05` | - | - | - |
+| `module.m06.aws_sqs_queue.q0` | `aws_sqs_queue` | [`m/main.tf:1`](../../../m/main.tf#L1) | `module.m06` | - | - | - |
+| `module.m07.aws_sqs_queue.q0` | `aws_sqs_queue` | [`m/main.tf:1`](../../../m/main.tf#L1) | `module.m07` | - | - | - |
+| `module.m07.aws_sqs_queue.q1` | `aws_sqs_queue` | [`m/main.tf:2`](../../../m/main.tf#L2) | `module.m07` | - | - | - |
+| `module.m08.aws_sqs_queue.q0` | `aws_sqs_queue` | [`m/main.tf:1`](../../../m/main.tf#L1) | `module.m08` | - | - | - |
+| `module.m08.aws_sqs_queue.q1` | `aws_sqs_queue` | [`m/main.tf:2`](../../../m/main.tf#L2) | `module.m08` | - | - | - |
+| `module.m08.aws_sqs_queue.q2` | `aws_sqs_queue` | [`m/main.tf:3`](../../../m/main.tf#L3) | `module.m08` | - | - | - |
+| `module.m09.aws_sqs_queue.q0` | `aws_sqs_queue` | [`m/main.tf:1`](../../../m/main.tf#L1) | `module.m09` | - | - | - |
+| `module.m10.aws_sqs_queue.q0` | `aws_sqs_queue` | [`m/main.tf:1`](../../../m/main.tf#L1) | `module.m10` | - | - | - |
+| `module.m10.aws_sqs_queue.q1` | `aws_sqs_queue` | [`m/main.tf:2`](../../../m/main.tf#L2) | `module.m10` | - | - | - |
+| `module.m11.aws_sqs_queue.q0` | `aws_sqs_queue` | [`m/main.tf:1`](../../../m/main.tf#L1) | `module.m11` | - | - | - |
+| `module.m11.aws_sqs_queue.q1` | `aws_sqs_queue` | [`m/main.tf:2`](../../../m/main.tf#L2) | `module.m11` | - | - | - |
+| `module.m11.aws_sqs_queue.q2` | `aws_sqs_queue` | [`m/main.tf:3`](../../../m/main.tf#L3) | `module.m11` | - | - | - |
+| `module.m12.aws_sqs_queue.q0` | `aws_sqs_queue` | [`m/main.tf:1`](../../../m/main.tf#L1) | `module.m12` | - | - | - |
+| `module.m13.aws_sqs_queue.q0` | `aws_sqs_queue` | [`m/main.tf:1`](../../../m/main.tf#L1) | `module.m13` | - | - | - |
+| `module.m13.aws_sqs_queue.q1` | `aws_sqs_queue` | [`m/main.tf:2`](../../../m/main.tf#L2) | `module.m13` | - | - | - |
+| `module.m14.aws_sqs_queue.q0` | `aws_sqs_queue` | [`m/main.tf:1`](../../../m/main.tf#L1) | `module.m14` | - | - | - |
+| `module.m14.aws_sqs_queue.q1` | `aws_sqs_queue` | [`m/main.tf:2`](../../../m/main.tf#L2) | `module.m14` | - | - | - |
+| `module.m14.aws_sqs_queue.q2` | `aws_sqs_queue` | [`m/main.tf:3`](../../../m/main.tf#L3) | `module.m14` | - | - | - |
+| `module.m15.aws_sqs_queue.q0` | `aws_sqs_queue` | [`m/main.tf:1`](../../../m/main.tf#L1) | `module.m15` | - | - | - |
+| `module.m16.aws_sqs_queue.q0` | `aws_sqs_queue` | [`m/main.tf:1`](../../../m/main.tf#L1) | `module.m16` | - | - | - |
+| `module.m16.aws_sqs_queue.q1` | `aws_sqs_queue` | [`m/main.tf:2`](../../../m/main.tf#L2) | `module.m16` | - | - | - |
+| `module.m17.aws_sqs_queue.q0` | `aws_sqs_queue` | [`m/main.tf:1`](../../../m/main.tf#L1) | `module.m17` | - | - | - |
+| `module.m17.aws_sqs_queue.q1` | `aws_sqs_queue` | [`m/main.tf:2`](../../../m/main.tf#L2) | `module.m17` | - | - | - |
+| `module.m17.aws_sqs_queue.q2` | `aws_sqs_queue` | [`m/main.tf:3`](../../../m/main.tf#L3) | `module.m17` | - | - | - |
+| `module.m18.aws_sqs_queue.q0` | `aws_sqs_queue` | [`m/main.tf:1`](../../../m/main.tf#L1) | `module.m18` | - | - | - |
+| `module.m19.aws_sqs_queue.q0` | `aws_sqs_queue` | [`m/main.tf:1`](../../../m/main.tf#L1) | `module.m19` | - | - | - |
+| `module.m19.aws_sqs_queue.q1` | `aws_sqs_queue` | [`m/main.tf:2`](../../../m/main.tf#L2) | `module.m19` | - | - | - |
+| `module.m20.aws_sqs_queue.q0` | `aws_sqs_queue` | [`m/main.tf:1`](../../../m/main.tf#L1) | `module.m20` | - | - | - |
+| `module.m20.aws_sqs_queue.q1` | `aws_sqs_queue` | [`m/main.tf:2`](../../../m/main.tf#L2) | `module.m20` | - | - | - |
+| `module.m20.aws_sqs_queue.q2` | `aws_sqs_queue` | [`m/main.tf:3`](../../../m/main.tf#L3) | `module.m20` | - | - | - |
+| `module.m21.aws_sqs_queue.q0` | `aws_sqs_queue` | [`m/main.tf:1`](../../../m/main.tf#L1) | `module.m21` | - | - | - |
+| `module.m22.aws_sqs_queue.q0` | `aws_sqs_queue` | [`m/main.tf:1`](../../../m/main.tf#L1) | `module.m22` | - | - | - |
+| `module.m22.aws_sqs_queue.q1` | `aws_sqs_queue` | [`m/main.tf:2`](../../../m/main.tf#L2) | `module.m22` | - | - | - |
+| `module.m23.aws_sqs_queue.q0` | `aws_sqs_queue` | [`m/main.tf:1`](../../../m/main.tf#L1) | `module.m23` | - | - | - |
+| `module.m23.aws_sqs_queue.q1` | `aws_sqs_queue` | [`m/main.tf:2`](../../../m/main.tf#L2) | `module.m23` | - | - | - |
+| `module.m23.aws_sqs_queue.q2` | `aws_sqs_queue` | [`m/main.tf:3`](../../../m/main.tf#L3) | `module.m23` | - | - | - |
+| `module.m24.aws_sqs_queue.q0` | `aws_sqs_queue` | [`m/main.tf:1`](../../../m/main.tf#L1) | `module.m24` | - | - | - |
+| `module.m25.aws_sqs_queue.q0` | `aws_sqs_queue` | [`m/main.tf:1`](../../../m/main.tf#L1) | `module.m25` | - | - | - |
+| `module.m25.aws_sqs_queue.q1` | `aws_sqs_queue` | [`m/main.tf:2`](../../../m/main.tf#L2) | `module.m25` | - | - | - |
+| `module.m26.aws_sqs_queue.q0` | `aws_sqs_queue` | [`m/main.tf:1`](../../../m/main.tf#L1) | `module.m26` | - | - | - |
+| `module.m26.aws_sqs_queue.q1` | `aws_sqs_queue` | [`m/main.tf:2`](../../../m/main.tf#L2) | `module.m26` | - | - | - |
+| `module.m26.aws_sqs_queue.q2` | `aws_sqs_queue` | [`m/main.tf:3`](../../../m/main.tf#L3) | `module.m26` | - | - | - |
+| `module.m27.aws_sqs_queue.q0` | `aws_sqs_queue` | [`m/main.tf:1`](../../../m/main.tf#L1) | `module.m27` | - | - | - |
+| `module.m28.aws_sqs_queue.q0` | `aws_sqs_queue` | [`m/main.tf:1`](../../../m/main.tf#L1) | `module.m28` | - | - | - |
+| `module.m28.aws_sqs_queue.q1` | `aws_sqs_queue` | [`m/main.tf:2`](../../../m/main.tf#L2) | `module.m28` | - | - | - |
+| `module.m29.aws_sqs_queue.q0` | `aws_sqs_queue` | [`m/main.tf:1`](../../../m/main.tf#L1) | `module.m29` | - | - | - |
+| `module.m29.aws_sqs_queue.q1` | `aws_sqs_queue` | [`m/main.tf:2`](../../../m/main.tf#L2) | `module.m29` | - | - | - |
+| `module.m29.aws_sqs_queue.q2` | `aws_sqs_queue` | [`m/main.tf:3`](../../../m/main.tf#L3) | `module.m29` | - | - | - |
+
+## Not brought into code
+
+Nothing is recorded as left out of code.
