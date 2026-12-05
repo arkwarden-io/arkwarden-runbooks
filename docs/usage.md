@@ -47,7 +47,7 @@ The credentials come from the environment: `ARKWARDEN_PROXY_URL` and `ARKWARDEN_
 
 ## GitHub Action
 
-The repository root is a composite Action. It installs a pinned release, verifies the checksums file's keyless signature (it must come from this repository's `release.yml` at that tag) and the archive's checksum, runs `generate` and then `verify` on the checked-out repository, and lists the files that changed (`manifest.json` alone does not count: an upgrade of the tool changes it without changing a document). With `pull-request` it opens or updates a pull request with them. It never calls a cloud.
+The repository root is a composite Action. It installs a pinned release, verifies the checksums file's keyless signature (it must come from this repository's `release.yml` at that tag) and the archive's checksum, runs `generate` and then `verify` on the checked-out repository, and lists the files that changed (`manifest.json` alone does not count: an upgrade of the tool changes it without changing a document). With `pull-request` it opens or updates a pull request with them. It never calls a cloud provider; only `prose: managed` calls Arkwarden Cloud, to get a proxy token (see [Managed prose](#managed-prose)).
 
 | Input | Default | Meaning |
 | --- | --- | --- |
@@ -61,6 +61,7 @@ The repository root is a composite Action. It installs a pinned release, verifie
 | `runbooks` | `false` | Write the runbooks. |
 | `controls` | `false` | Write the control mapping. |
 | `prose` | `none` | `none`, `managed` or `key`. Credentials for the last two come from the environment of the step, never from an input. |
+| `cloud-url` | `https://arkwarden.io` | Arkwarden Cloud, used only with `prose: managed` to get a proxy token. The host must be `arkwarden.io` or a subdomain. |
 | `verify` | `true` | Run `verify` after `generate`. |
 | `pull-request` | `false` | Open or update a pull request when the documents changed. |
 | `pull-request-token` | `github.token` | Token the branch is pushed and the pull request opened with. |
@@ -103,6 +104,19 @@ jobs:
 ```
 
 Pin the action to a commit SHA, as for any third-party action. Run it on the default branch, not on a pull request's content. Add `runbooks: "true"` and `controls: "true"` for the paid documents.
+
+### Managed prose
+
+With `prose: managed` and no `ARKWARDEN_PROXY_TOKEN` in the environment of the step, the Action mints one before `generate`. It asks GitHub for an OIDC token with the audience `arkwarden-api`, sends it as `Authorization: Bearer` in `POST {cloud-url}/api/proxy-token` with the body `{"product":"runbooks"}`, and exports the `token` it gets back as `ARKWARDEN_PROXY_TOKEN` (masked in the log before anything else) and the `endpoint` as `ARKWARDEN_PROXY_URL`. The token lives at most an hour. The job needs `id-token: write`:
+
+```yaml
+permissions:
+  contents: write
+  pull-requests: write
+  id-token: write       # get a managed proxy token from Arkwarden Cloud
+```
+
+The step never prints the token or the response. A 403 `runbooks_requires_team` fails the run with "managed prose needs the Arkwarden Team plan or above; set prose: none or key", and any other refusal, such as a 402, fails it with the HTTP status and the error code alone. Set `ARKWARDEN_PROXY_TOKEN` (and `ARKWARDEN_PROXY_URL`) yourself to skip the exchange, or use `prose: none` or `prose: key` to run without Arkwarden Cloud, which needs no `id-token` permission. The OIDC token goes only to `cloud-url`, so its host must be `arkwarden.io` or a subdomain (https; `http` only for localhost).
 
 ## Free and paid
 
