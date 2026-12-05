@@ -12,9 +12,9 @@ Terraform in its repository and, when present, the `inventory/v1` and
 | Control mapping | `<out>/<env>/controls.md` | `internal/controls` | no |
 | Manifest | `<out>/manifest.json`: tool version and the SHA-256 of every file | `cmd/arkwarden-runbooks` | no |
 
-`<out>` is `docs/arkwarden` by default. The overview and catalogue are free; the
-runbooks, control mapping and regeneration on every change are paid Cloud
-features, gated by the Cloud plan and the managed proxy, not by this code.
+`<out>` is `docs/arkwarden` by default. Every document is written with no account. Use through Arkwarden (managed
+prose, Cloud-linked runs) needs the Team plan or above; Arkwarden Cloud and the
+managed proxy check it, not this code.
 
 ## Rules
 
@@ -50,7 +50,7 @@ arkwarden-runbooks verify   [--repo .] [--out docs/arkwarden] [--inventory FILE]
 arkwarden-runbooks version
 ```
 
-Without `--runbooks` only the free documents are written. `--prose none` (the
+Without `--runbooks` only the overview and catalogue are written. `--prose none` (the
 default) writes runbooks from their templates alone, with no model call.
 
 ## Packages and the contracts between them
