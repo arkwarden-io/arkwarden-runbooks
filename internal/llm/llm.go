@@ -14,9 +14,11 @@ import (
 	"net/http"
 	"net/url"
 	"os"
+	"regexp"
 	"strconv"
 	"strings"
 	"time"
+	"unicode"
 )
 
 // Runbook and Step mirror runbook.Runbook and runbook.Step (see
@@ -238,25 +240,26 @@ For a step that benefits from a note, write one or two plain sentences saying wh
 Reply with one JSON object and nothing else: the keys are the step indexes as strings, the values are the notes.`
 
 // buildPrompt returns the system and user text for one runbook. Estimate
-// counts exactly these strings.
+// counts exactly these strings. Every field comes through field, so no value
+// can start a new line of the prompt or close the <runbook> element.
 func buildPrompt(rb Runbook) (system, user string) {
 	var b strings.Builder
 	b.WriteString("<runbook>\n")
-	fmt.Fprintf(&b, "id: %s\ntitle: %s\n", rb.ID, rb.Title)
+	fmt.Fprintf(&b, "id: %s\ntitle: %s\n", field(rb.ID), field(rb.Title))
 	if len(rb.Resources) > 0 {
 		b.WriteString("resources:\n")
 		for _, r := range rb.Resources {
-			fmt.Fprintf(&b, "- %s\n", r)
+			fmt.Fprintf(&b, "- %s\n", field(r))
 		}
 	}
 	b.WriteString("steps:\n")
 	for i, s := range rb.Steps {
-		fmt.Fprintf(&b, "[%d] %s\n", i, oneLine(s.Text))
+		fmt.Fprintf(&b, "[%d] %s\n", i, field(s.Text))
 		if s.Address != "" {
-			fmt.Fprintf(&b, "    address: %s\n", s.Address)
+			fmt.Fprintf(&b, "    address: %s\n", field(s.Address))
 		}
 		if s.Command != "" {
-			fmt.Fprintf(&b, "    command: %s\n", oneLine(s.Command))
+			fmt.Fprintf(&b, "    command: %s\n", field(s.Command))
 		}
 	}
 	b.WriteString("</runbook>\n")
@@ -265,10 +268,36 @@ func buildPrompt(rb Runbook) (system, user string) {
 
 func oneLine(s string) string { return strings.Join(strings.Fields(s), " ") }
 
+// Angle brackets in the data become the single angle quotation marks, which
+// look the same to a reader and are not markup.
+var (
+	neutralise = strings.NewReplacer("<", "\u2039", ">", "\u203a")
+	restore    = strings.NewReplacer("\u2039", "<", "\u203a", ">")
+)
+
+// field is one value of the prompt: one line, control characters dropped,
+// angle brackets neutralised.
+func field(s string) string {
+	s = strings.Map(func(r rune) rune {
+		if unicode.IsControl(r) && !unicode.IsSpace(r) {
+			return -1
+		}
+		return r
+	}, s)
+	return neutralise.Replace(oneLine(s))
+}
+
+var (
+	// markup is what a note must not hold outside a code span: a Markdown link
+	// or image, a reference link, an HTML tag or comment, or a URL.
+	markup = regexp.MustCompile(`(?i)\]\s*[(\[]|<[a-z/!?]|://|\b(?:https?|ftp|file|javascript|data|mailto):|\bwww\.`)
+)
+
 // parseNotes reads the model's JSON reply into notes per step index. It is
 // strict about what it keeps: an index outside the runbook, an empty note, a
-// code block, or a backticked span that is not an address, resource or text
-// from the runbook (a command the runbook did not give) drops that note.
+// code block, markup (a link, an image, an HTML tag or a URL) outside a code
+// span, or a backticked span that is not an address, resource or text from the
+// runbook (a command the runbook did not give) drops that note.
 func parseNotes(reply string, rb Runbook) (map[int]string, error) {
 	start, end := strings.Index(reply, "{"), strings.LastIndex(reply, "}")
 	if start < 0 || end < start {
@@ -285,16 +314,43 @@ func parseNotes(reply string, rb Runbook) (map[int]string, error) {
 		if err != nil || i < 0 || i >= len(rb.Steps) {
 			continue
 		}
-		note := oneLine(v)
-		if note == "" || strings.Contains(note, "```") || !grounded(note, known) {
+		note, ok := vet(field(restore.Replace(v)), known)
+		if !ok {
 			continue
 		}
 		if r := []rune(note); len(r) > maxNoteRunes {
-			note = string(r[:maxNoteRunes-1]) + "…"
+			note = string(r[:maxNoteRunes-1]) + "\u2026"
 		}
 		out[i] = note
 	}
 	return out, nil
+}
+
+// vet returns the note with the angle brackets of its code spans restored, or
+// false when the note holds a code block, markup outside a span, or a span the
+// runbook does not contain.
+func vet(note string, known []string) (string, bool) {
+	if note == "" || strings.Contains(note, "```") {
+		return "", false
+	}
+	parts := strings.Split(note, "`")
+	if len(parts)%2 == 0 { // an unclosed backtick
+		return "", false
+	}
+	for i, p := range parts {
+		if i%2 == 0 {
+			if markup.MatchString(restore.Replace(p)) {
+				return "", false
+			}
+			continue
+		}
+		span := strings.TrimSpace(restore.Replace(p))
+		if !grounded(span, known) {
+			return "", false
+		}
+		parts[i] = restore.Replace(p)
+	}
+	return strings.Join(parts, "`"), true
 }
 
 func knownTexts(rb Runbook) []string {
@@ -305,24 +361,15 @@ func knownTexts(rb Runbook) []string {
 	return known
 }
 
-// grounded reports whether every `quoted` span of note occurs in the input.
-func grounded(note string, known []string) bool {
-	parts := strings.Split(note, "`")
-	if len(parts)%2 == 0 { // an unclosed backtick
-		return false
+// grounded reports whether a quoted span occurs in the input.
+func grounded(span string, known []string) bool {
+	if span == "" {
+		return true
 	}
-	for i := 1; i < len(parts); i += 2 {
-		span := strings.TrimSpace(parts[i])
-		found := span == ""
-		for _, k := range known {
-			if found {
-				break
-			}
-			found = strings.Contains(oneLine(k), span)
-		}
-		if !found {
-			return false
+	for _, k := range known {
+		if strings.Contains(oneLine(k), span) {
+			return true
 		}
 	}
-	return true
+	return false
 }
