@@ -9,22 +9,34 @@ import (
 	"net/http"
 )
 
+// Errors the managed proxy's refusals map to. They carry no token and nothing
+// from the response body.
+var (
+	// ErrManagedToken is the proxy's 401: the token is missing, invalid or
+	// expired (a token the Cloud mints lives at most an hour).
+	ErrManagedToken = errors.New("llm: the Arkwarden proxy token was refused (missing, invalid or expired); " +
+		"set a fresh ARKWARDEN_PROXY_TOKEN, or use --prose none or --prose key to run without Arkwarden")
+	// ErrManagedPlan is the proxy's 402 or 403: the plan, the budget or the
+	// token's allowance does not cover the call.
+	ErrManagedPlan = errors.New("llm: managed prose needs an Arkwarden Cloud plan of Team or above; " +
+		"use --prose none or --prose key to run without Arkwarden")
+)
+
 // Managed is the Arkwarden managed proxy backend.
 //
-// Wire format (to be aligned with arkwarden-proxy; this package is the only
-// place that knows it):
+// The proxy speaks the Anthropic Messages API (arkwarden-proxy,
+// src/routes.ts):
 //
-//	POST {BaseURL}/v1/prose
-//	Authorization: Bearer $ARKWARDEN_PROXY_TOKEN
-//	Content-Type: application/json
+//	POST {BaseURL}/v1/messages
+//	Authorization: Bearer $ARKWARDEN_PROXY_TOKEN   (a tmpx_ token the Cloud mints)
 //
-//	{"system": "<instructions>", "prompt": "<runbook as text>", "max_tokens": 2048}
-//
-//	200 {"text": "<the model's reply: a JSON object of step index to note>",
-//	     "usage": {"input_tokens": 0, "output_tokens": 0}}
-//
-// Any other status is an error. The proxy picks the model, meters the call
-// against the plan and never returns the upstream credential or request.
+// The request is the one the key backend sends (see expandMessages), without a
+// model: the proxy's handler resolves an absent model to the model it serves
+// by default, meters the call against the token's plan and budget, and never
+// returns the upstream credential. output_config is left out too, because the
+// proxy does not translate it. Its refusals map as follows: 401 to
+// ErrManagedToken, 402 and 403 to ErrManagedPlan; any other status is a
+// *StatusError.
 type Managed struct{ c *client }
 
 // NewManaged returns the managed backend. The bearer token is cfg.Token or
@@ -40,28 +52,28 @@ func NewManaged(cfg Config) (*Managed, error) {
 	return &Managed{c: c}, nil
 }
 
-type proxyRequest struct {
-	System    string `json:"system"`
-	Prompt    string `json:"prompt"`
-	MaxTokens int    `json:"max_tokens"`
-}
-
-type proxyResponse struct {
-	Text string `json:"text"`
-}
-
 // Expand implements Prose.
 func (m *Managed) Expand(ctx context.Context, rb Runbook) (map[int]string, error) {
 	if len(rb.Steps) == 0 {
 		return map[int]string{}, nil
 	}
 	system, prompt := buildPrompt(rb)
-	var resp proxyResponse
-	err := m.c.post(ctx, "/v1/prose", func(h http.Header) {
-		h.Set("Authorization", "Bearer "+m.c.token)
-	}, proxyRequest{System: system, Prompt: prompt, MaxTokens: maxOutputTokens}, &resp)
-	if err != nil {
-		return nil, err
+	req := messagesRequest{
+		MaxTokens: maxOutputTokens,
+		System:    system,
+		Messages:  []message{{Role: "user", Content: prompt}},
 	}
-	return parseNotes(resp.Text, rb)
+	notes, err := m.c.expandMessages(ctx, rb, req, func(h http.Header) {
+		h.Set("Authorization", "Bearer "+m.c.token)
+	})
+	var se *StatusError
+	if errors.As(err, &se) {
+		switch se.Status {
+		case http.StatusUnauthorized:
+			return nil, ErrManagedToken
+		case http.StatusPaymentRequired, http.StatusForbidden:
+			return nil, ErrManagedPlan
+		}
+	}
+	return notes, err
 }

@@ -41,13 +41,13 @@ arkwarden-runbooks version
 | `--prose` | Where extra text for the runbook steps comes from: `none` (the default) writes them from templates alone with no model call, `managed` uses Arkwarden's proxy, `key` uses your own model key from the environment. |
 | `--yes` | `generate` only. With `--prose managed` or `key` it prints the estimate first and makes the calls only with `--yes`, or when `CI=true` is set. |
 
-The credentials come from the environment: `ARKWARDEN_PROXY_URL` and `ARKWARDEN_PROXY_TOKEN` for `managed`, `ANTHROPIC_API_KEY` for `key`. `generate` writes nothing when the check of its own output fails; it exits 1 and lists each problem as `file:line: message`. It also writes `<out>/manifest.json`: the tool version and the SHA-256 of every file, sorted by path. It holds nothing that differs from run to run, no commit and no time, so it changes only when a document does, or when you upgrade the tool.
+The credentials come from the environment: `ARKWARDEN_PROXY_URL` and `ARKWARDEN_PROXY_TOKEN` for `managed`, `ANTHROPIC_API_KEY` for `key`. `managed` sends `POST {ARKWARDEN_PROXY_URL}/v1/messages` in the Anthropic Messages format with `Authorization: Bearer $ARKWARDEN_PROXY_TOKEN`, the short-lived `tmpx_` token the Arkwarden Cloud mints (it lives at most an hour). It names no model: the proxy chooses it. When the proxy refuses, the error says why and never prints the token or the response: a 401 means the token is missing, invalid or expired, and a 402 or 403 means managed prose needs an Arkwarden Cloud plan of Team or above (use `--prose none` or `--prose key` to run without Arkwarden). `generate` writes nothing when the check of its own output fails; it exits 1 and lists each problem as `file:line: message`. It also writes `<out>/manifest.json`: the tool version and the SHA-256 of every file, sorted by path. It holds nothing that differs from run to run, no commit and no time, so it changes only when a document does, or when you upgrade the tool.
 
 `estimate` takes the same flags and prints the tokens and cost the prose would use, without calling anything. `verify` also fails when a file differs from `manifest.json`. Give it the `--inventory` and `--graph` that `generate` was given when the graph names environments that the directories do not. `verify` fails when a document names a Terraform address or file that does not exist at that commit, or a command the runbook package cannot emit. The output is deterministic: the same inputs give byte-identical files, with no timestamps in the documents or the manifest.
 
 ## GitHub Action
 
-The repository root is a composite Action. It installs a pinned release, verifies the checksums file's keyless signature (it must come from this repository's `release.yml` at that tag) and the archive's checksum, runs `generate` and then `verify` on the checked-out repository, and lists the files that changed (`manifest.json` alone does not count: an upgrade of the tool changes it without changing a document). With `pull-request` it opens or updates a pull request with them. It never calls a cloud.
+The repository root is a composite Action. It installs a pinned release, verifies the checksums file's keyless signature (it must come from this repository's `release.yml` at that tag) and the archive's checksum, runs `generate` and then `verify` on the checked-out repository, and lists the files that changed (`manifest.json` alone does not count: an upgrade of the tool changes it without changing a document). With `pull-request` it opens or updates a pull request with them. It never calls a cloud provider; only `prose: managed` calls Arkwarden Cloud, to get a proxy token (see [Managed prose](#managed-prose)).
 
 | Input | Default | Meaning |
 | --- | --- | --- |
@@ -61,6 +61,7 @@ The repository root is a composite Action. It installs a pinned release, verifie
 | `runbooks` | `false` | Write the runbooks. |
 | `controls` | `false` | Write the control mapping. |
 | `prose` | `none` | `none`, `managed` or `key`. Credentials for the last two come from the environment of the step, never from an input. |
+| `cloud-url` | `https://arkwarden.io` | Arkwarden Cloud, used only with `prose: managed` to get a proxy token. The host must be `arkwarden.io` or a subdomain. |
 | `verify` | `true` | Run `verify` after `generate`. |
 | `pull-request` | `false` | Open or update a pull request when the documents changed. |
 | `pull-request-token` | `github.token` | Token the branch is pushed and the pull request opened with. |
@@ -103,6 +104,19 @@ jobs:
 ```
 
 Pin the action to a commit SHA, as for any third-party action. Run it on the default branch, not on a pull request's content. Add `runbooks: "true"` and `controls: "true"` for the paid documents.
+
+### Managed prose
+
+With `prose: managed` and no `ARKWARDEN_PROXY_TOKEN` in the environment of the step, the Action mints one before `generate`. It asks GitHub for an OIDC token with the audience `arkwarden-api`, sends it as `Authorization: Bearer` in `POST {cloud-url}/api/proxy-token` with the body `{"product":"runbooks"}`, and exports the `token` it gets back as `ARKWARDEN_PROXY_TOKEN` (masked in the log before anything else) and the `endpoint` as `ARKWARDEN_PROXY_URL`. The token lives at most an hour. The job needs `id-token: write`:
+
+```yaml
+permissions:
+  contents: write
+  pull-requests: write
+  id-token: write       # get a managed proxy token from Arkwarden Cloud
+```
+
+The step never prints the token or the response. A 403 `runbooks_requires_team` fails the run with "managed prose needs the Arkwarden Team plan or above; set prose: none or key", and any other refusal, such as a 402, fails it with the HTTP status and the error code alone. Set `ARKWARDEN_PROXY_TOKEN` (and `ARKWARDEN_PROXY_URL`) yourself to skip the exchange, or use `prose: none` or `prose: key` to run without Arkwarden Cloud, which needs no `id-token` permission. The OIDC token goes only to `cloud-url`, so its host must be `arkwarden.io` or a subdomain (https; `http` only for localhost).
 
 ## Free and paid
 

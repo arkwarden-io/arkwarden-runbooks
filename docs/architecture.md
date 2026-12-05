@@ -78,7 +78,13 @@ default) writes runbooks from their templates alone, with no model call.
   `Control{Framework, ID, Title string}`; frameworks `NIS2`, `DORA`, `CRA`,
   `ISO27001`. Control ids are the article or annex reference, never invented.
 - `internal/llm`: implements `runbook.Prose` for the managed proxy and for a
-  customer key, plus `Estimate(runbooks) Cost` with no network call.
+  customer key, plus `Estimate(runbooks) Cost` with no network call. Both
+  backends send the same Anthropic Messages request (`POST /v1/messages`) and
+  differ only in the credential header and the model: `key` sends its model
+  and `x-api-key`; `managed` sends `Authorization: Bearer` with the Cloud's
+  `tmpx_` token and no model, so the proxy chooses. The proxy's 401 maps to
+  `ErrManagedToken` and its 402 and 403 to `ErrManagedPlan`; no token or
+  response body appears in an error.
 
 ## Procedure ids
 
