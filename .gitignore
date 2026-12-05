@@ -1,0 +1,7 @@
+# The binary
+/arkwarden-runbooks
+/arkwarden-runbooks.exe
+dist/
+.DS_Store
+.idea
+.vscode

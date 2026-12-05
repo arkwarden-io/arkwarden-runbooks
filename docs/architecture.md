@@ -1,0 +1,87 @@
+# Architecture
+
+Arkwarden Runbooks writes the documents a team needs to run an estate, from the
+Terraform in its repository and, when present, the `inventory/v1` and
+`graph/v1` files Arkwarden Import exports:
+
+| Document | File | Written by | Needs a model |
+| --- | --- | --- | --- |
+| Architecture overview | `<out>/<env>/architecture.md` | `internal/render` | no |
+| Resource catalogue | `<out>/<env>/catalogue.md` | `internal/render` | no |
+| Runbooks | `<out>/<env>/runbooks/<id>.md` | `internal/runbook` | optional (prose) |
+| Control mapping | `<out>/<env>/controls.md` | `internal/controls` | no |
+| Manifest | `<out>/manifest.json` | `cmd/arkwarden-runbooks` | no |
+
+`<out>` is `docs/arkwarden` by default. The overview and catalogue are free; the
+runbooks, control mapping and regeneration on every change are paid Cloud
+features, gated by the Cloud plan and the managed proxy, not by this code.
+
+## Rules
+
+- **No secrets, no attribute values.** The model (`internal/estate`) carries only
+  what `graph/v1` and `inventory/v1` already carry. Terraform is read for
+  addresses, types, files, lines, module calls and references, never for
+  attribute values.
+- **Deterministic.** The same inputs give byte-identical output: sorted
+  everything, no timestamps in the documents (the manifest records the commit).
+- **Written for this estate.** No generic advice: a procedure appears only when a
+  resource it applies to is present, and names that resource.
+- **Checked against the code.** `internal/verify` fails the run if a document
+  names a Terraform address or file that does not exist at that commit, or a
+  command the runbook package cannot emit.
+- **Works without us.** Output is Markdown in the customer's repository.
+
+## Commands
+
+```
+arkwarden-runbooks generate [--repo .] [--inventory FILE] [--graph FILE] [--out docs/arkwarden]
+                            [--runbooks] [--controls] [--prose managed|key|none]
+arkwarden-runbooks estimate [same flags]   # tokens and cost of the prose, no calls
+arkwarden-runbooks verify   [--repo .] [--out docs/arkwarden]
+arkwarden-runbooks version
+```
+
+Without `--runbooks` only the free documents are written. `--prose none` (the
+default) writes runbooks from their templates alone, with no model call.
+
+## Packages and the contracts between them
+
+- `internal/estate`: the model. Changing it changes every package: do it in its
+  own pull request.
+- `internal/input`: `Load(Options) (*estate.Estate, error)`, with
+  `Options{Repo, Inventory, Graph string}`. Reads `*.tf` with
+  `github.com/hashicorp/hcl/v2` (syntax only, no evaluation), and validates the
+  JSON files against the schemas vendored under `internal/input/schemas/`
+  (copied from `arkwarden-io/arkwarden-import/schemas/`). Environments come from
+  `graph/v1` node `environment`, else from root directories
+  (`envs/<name>`, `environments/<name>`, `vars/<name>`), else `default`.
+- `internal/render`: `Overview(w io.Writer, e *estate.Estate, env estate.Environment) error`
+  and `Catalogue(...)` with the same signature. Golden tests under `testdata/`.
+- `internal/runbook`: `Plan(env estate.Environment) []Runbook` and
+  `Render(w io.Writer, rb Runbook, prose Prose) error`, where
+  `type Prose interface { Expand(ctx context.Context, rb Runbook) (map[int]string, error) }`
+  returns extra text per step index; a nil `Prose` means templates only.
+  `Runbook{ID, Title string; Resources []string; Steps []Step}`,
+  `Step{Text, Address, Command string}`.
+- `internal/verify`: `Check(repo string, env estate.Environment, files map[string][]byte) []Problem`.
+- `internal/controls`: `For(procedureID string) []Control` and
+  `Render(w io.Writer, env estate.Environment, procedureIDs []string) error`.
+  `Control{Framework, ID, Title string}`; frameworks `NIS2`, `DORA`, `CRA`,
+  `ISO27001`. Control ids are the article or annex reference, never invented.
+- `internal/llm`: implements `runbook.Prose` for the managed proxy and for a
+  customer key, plus `Estimate(runbooks) Cost` with no network call.
+
+## Procedure ids
+
+Stable ids, shared by `runbook` and `controls`:
+
+| Id | Applies to |
+| --- | --- |
+| `db-restore` | managed databases (RDS, Aurora, Azure SQL/PostgreSQL/MySQL, Cloud SQL) |
+| `storage-restore` | object storage with versioning or backups (S3, Blob, GCS) |
+| `secret-rotate` | secrets stores (Secrets Manager, Key Vault secrets, Secret Manager) |
+| `key-rotate` | KMS keys (KMS, Key Vault keys, Cloud KMS) |
+| `cert-renew` | managed certificates (ACM, App Service certs, Certificate Manager) |
+| `service-scale` | compute that scales (ASG, ECS, AKS, App Service, GKE, Cloud Run) |
+| `region-failover` | resources in two or more regions of the same type |
+| `finding-respond` | always, when Refactor findings are given (later) |
