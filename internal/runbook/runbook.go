@@ -98,7 +98,7 @@ func Plan(env estate.Environment) []Runbook {
 		case p.id == RegionFailover:
 			rb = planFailover(p, resources)
 		case p.recipes != nil:
-			rb = planByType(p, resources)
+			rb = planByType(p, env, resources)
 		}
 		if len(rb.Resources) > 0 {
 			out = append(out, rb)
@@ -107,7 +107,7 @@ func Plan(env estate.Environment) []Runbook {
 	return out
 }
 
-func planByType(p procedure, resources []estate.Resource) Runbook {
+func planByType(p procedure, env estate.Environment, resources []estate.Resource) Runbook {
 	rb := Runbook{ID: p.id, Title: p.title}
 	seen := map[string]bool{}
 	for _, r := range resources {
@@ -117,7 +117,11 @@ func planByType(p procedure, resources []estate.Resource) Runbook {
 		}
 		seen[r.Address] = true
 		rb.Resources = append(rb.Resources, r.Address)
-		rb.Steps = append(rb.Steps, fn(r)...)
+		steps := fn(r)
+		if p.id == DBRestore {
+			steps = withRestoreSettings(r, steps, env, resources)
+		}
+		rb.Steps = append(rb.Steps, steps...)
 	}
 	return rb
 }

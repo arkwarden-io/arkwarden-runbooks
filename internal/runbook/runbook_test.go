@@ -329,3 +329,39 @@ func TestRenderProse(t *testing.T) {
 		t.Errorf("error not wrapped: %v", err)
 	}
 }
+
+func TestRestoreSettingsAreReadFromTheGroupsBesideTheDatabase(t *testing.T) {
+	env := estate.Environment{Name: "prod", Roots: []string{"envs/prod"}, Resources: []estate.Resource{
+		res("aws_db_instance.main", "aws_db_instance", "eu-west-1", "1"),
+		res("aws_db_subnet_group.a", "aws_db_subnet_group", "eu-west-1", "1"),
+		res("aws_db_subnet_group.b", "aws_db_subnet_group", "eu-west-1", "1"),
+		res("module.net.aws_db_parameter_group.other", "aws_db_parameter_group", "eu-west-1", "1"),
+	}}
+	var steps []Step
+	for _, rb := range Plan(env) {
+		if rb.ID == DBRestore {
+			steps = rb.Steps
+		}
+	}
+	var got []string
+	for _, s := range steps {
+		if strings.Contains(s.Text, "<DB_SUBNET_GROUP>") && s.Address != "aws_db_instance.main" && strings.HasPrefix(s.Text, "Read") {
+			got = append(got, s.Address)
+			if !strings.Contains(s.Text, "declares 2 of these") {
+				t.Errorf("an unreferenced group among two is not flagged: %s", s.Text)
+			}
+			if want := "terraform -chdir=envs/prod state show " + s.Address; s.Command != want {
+				t.Errorf("command = %q, want %q", s.Command, want)
+			}
+		}
+		if strings.Contains(s.Text, "<DB_PARAMETER_GROUP>") && strings.HasPrefix(s.Text, "Read") {
+			t.Errorf("a parameter group in another module was offered: %s", s.Address)
+		}
+	}
+	if !reflect.DeepEqual(got, []string{"aws_db_subnet_group.a", "aws_db_subnet_group.b"}) {
+		t.Errorf("subnet group steps = %v", got)
+	}
+	if len(steps) == 0 || steps[0].Command == "" || steps[0].Address != "aws_db_instance.main" {
+		t.Error("the Terraform tracking check no longer comes first")
+	}
+}

@@ -28,6 +28,12 @@ func awsEnv() estate.Environment {
 	return estate.Environment{Name: "prod", Roots: []string{"envs/prod"}, Resources: []estate.Resource{
 		res("module.db.aws_db_instance.main", "aws_db_instance", "eu-west-1", "111122223333"),
 		res("module.db_dr.aws_db_instance.replica", "aws_db_instance", "eu-west-2", "111122223333"),
+		res("module.db.aws_db_subnet_group.main", "aws_db_subnet_group", "eu-west-1", "111122223333"),
+		res("module.db.aws_db_parameter_group.main", "aws_db_parameter_group", "eu-west-1", "111122223333"),
+		res("module.db.aws_security_group.db", "aws_security_group", "eu-west-1", "111122223333"),
+		res("module.db.aws_security_group.client", "aws_security_group", "eu-west-1", "111122223333"),
+		res("aws_db_subnet_group.reports", "aws_db_subnet_group", "eu-west-1", "111122223333"),
+		res("aws_rds_cluster_parameter_group.reports", "aws_rds_cluster_parameter_group", "eu-west-1", "111122223333"),
 		res("aws_rds_cluster.reports", "aws_rds_cluster", "eu-west-1", "111122223333"),
 		res("aws_rds_cluster.reports_dr", "aws_rds_cluster", "eu-west-2", "111122223333"),
 		res("aws_s3_bucket.assets", "aws_s3_bucket", "eu-west-1", "111122223333"),
@@ -38,6 +44,12 @@ func awsEnv() estate.Environment {
 		res("aws_autoscaling_group.web", "aws_autoscaling_group", "eu-west-1", "111122223333"),
 		res("aws_ecs_service.api", "aws_ecs_service", "eu-west-1", "111122223333"),
 		res("aws_vpc.main", "aws_vpc", "eu-west-1", "111122223333"),
+	}, Edges: []estate.Edge{ // the instance names its security group, so the other one is not offered
+		{From: "aws_rds_cluster.reports", To: "aws_db_subnet_group.reports"},
+		{From: "aws_rds_cluster.reports", To: "aws_rds_cluster_parameter_group.reports"},
+		{From: "module.db.aws_db_instance.main", To: "module.db.aws_db_subnet_group.main"},
+		{From: "module.db.aws_db_instance.main", To: "module.db.aws_db_parameter_group.main"},
+		{From: "module.db.aws_db_instance.main", To: "module.db.aws_security_group.db"},
 	}, Modules: []estate.Module{{Address: "module.db", Source: "./modules/db", File: "envs/prod/main.tf", Root: "envs/prod"}}}
 }
 

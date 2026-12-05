@@ -84,7 +84,7 @@ Stable ids, shared by `runbook` and `controls`:
 
 | Id | Applies to |
 | --- | --- |
-| `db-restore` | managed databases (RDS, Aurora, Azure SQL/PostgreSQL/MySQL, Cloud SQL) |
+| `db-restore` | managed databases (RDS, Aurora, Azure SQL/PostgreSQL/MySQL, Cloud SQL); for RDS and Aurora, steps that read the subnet, security and parameter group from the state of the groups the code declares beside the database |
 | `storage-restore` | object storage with versioning or backups (S3, Blob, GCS) |
 | `secret-rotate` | secrets stores (Secrets Manager, Key Vault secrets, Secret Manager) |
 | `key-rotate` | KMS keys (KMS, Key Vault keys, Cloud KMS) |

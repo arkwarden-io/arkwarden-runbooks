@@ -3,7 +3,11 @@
 
 package runbook
 
-import "github.com/arkwarden-io/arkwarden-runbooks/internal/estate"
+import (
+	"strconv"
+
+	"github.com/arkwarden-io/arkwarden-runbooks/internal/estate"
+)
 
 var dbRecipes = map[string]recipe{
 	"aws_db_instance":                    awsDBInstance,
@@ -161,4 +165,88 @@ func googleBucket(r estate.Resource) []Step {
 		cmd(r, "Terraform: expect no changes. A diff on versioning or soft delete means the code and the bucket disagree, and the next recovery may not work.", tfPlanTarget),
 		note(r, "Rollback: a restore only adds a generation. To undo it, copy the previous generation back the same way."),
 	}
+}
+
+// restoreSetting is a setting a restore does not copy from the live database
+// and that the code holds in a resource of its own: the resource type, the
+// placeholder its value fills and the attribute that value is.
+type restoreSetting struct {
+	typ, placeholder, attribute, noun string
+}
+
+var restoreSettings = map[string][]restoreSetting{
+	"aws_db_instance": {
+		{"aws_db_subnet_group", "<DB_SUBNET_GROUP>", "name", "DB subnet group"},
+		{"aws_security_group", "<SECURITY_GROUP_IDS>", "id", "security group"},
+		{"aws_db_parameter_group", "<DB_PARAMETER_GROUP>", "name", "DB parameter group"},
+	},
+	"aws_rds_cluster": {
+		{"aws_db_subnet_group", "<DB_SUBNET_GROUP>", "name", "DB subnet group"},
+		{"aws_security_group", "<SECURITY_GROUP_IDS>", "id", "security group"},
+		{"aws_rds_cluster_parameter_group", "<DB_CLUSTER_PARAMETER_GROUP>", "name", "DB cluster parameter group"},
+	},
+}
+
+// withRestoreSettings adds, after the first step, one step per subnet group,
+// security group and parameter group that the environment's code declares next
+// to the database (in its module, or in its root when it is not in a module),
+// telling the operator to read the value from the state of that resource. A
+// group the database references is preferred over the others in the module.
+// Nothing is added for a database whose groups the code does not declare, or
+// whose type has no such settings.
+func withRestoreSettings(r estate.Resource, steps []Step, env estate.Environment, resources []estate.Resource) []Step {
+	var extra []Step
+	for _, set := range restoreSettings[r.Type] {
+		group := groupsNextTo(r, set.typ, env, resources)
+		for _, g := range group.found {
+			text := "Read the " + set.noun + " the database uses: its " + set.attribute + " is the value of " + set.placeholder + " in the restore commands below."
+			if set.typ == "aws_security_group" {
+				text = "Read the id of this security group; it goes in " + set.placeholder + " in the restore commands below, with the ids of any other security groups the database uses."
+			}
+			switch {
+			case group.referenced:
+			case len(group.found) > 1:
+				text += " Its module or root declares " + strconv.Itoa(len(group.found)) + " of these and the code does not show which the database uses: take the one it is configured with."
+			default:
+				text += " It is the only one declared beside the database, but the code does not show the database using it: check that it is the one in use."
+			}
+			extra = append(extra, Step{Text: text, Address: g.Address, Command: fill(tfStateShow, g)})
+		}
+	}
+	if len(extra) == 0 || len(steps) == 0 {
+		return steps
+	}
+	out := append([]Step(nil), steps[:1]...)
+	out = append(out, extra...)
+	return append(out, steps[1:]...)
+}
+
+type nearbyGroups struct {
+	found      []estate.Resource
+	referenced bool // found holds only the resources the database references
+}
+
+// groupsNextTo returns the resources of type typ in the same module and root
+// as r, sorted by address (resources is), or, when r references some of them,
+// only those.
+func groupsNextTo(r estate.Resource, typ string, env estate.Environment, resources []estate.Resource) nearbyGroups {
+	var near []estate.Resource
+	for _, c := range resources {
+		if c.Type == typ && c.Module == r.Module && c.Root == r.Root {
+			near = append(near, c)
+		}
+	}
+	var referenced []estate.Resource
+	for _, c := range near {
+		for _, e := range env.Edges {
+			if e.From == r.Address && e.To == c.Address {
+				referenced = append(referenced, c)
+				break
+			}
+		}
+	}
+	if len(referenced) > 0 {
+		return nearbyGroups{found: referenced, referenced: true}
+	}
+	return nearbyGroups{found: near}
 }
