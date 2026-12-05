@@ -54,6 +54,7 @@ type Module struct {
 	Source  string // registry source or local path
 	Version string
 	File    string
+	Line    int // line of the module block, 1-based; 0 if unknown
 	Root    string
 }
 
@@ -65,7 +66,8 @@ type Edge struct {
 
 // Omission is a resource Import found but did not bring into code.
 type Omission struct {
-	Type   string
-	ID     string // as inventory/v1 names it (may be hashed by its redaction)
-	Reason string
+	Type    string
+	ID      string // as inventory/v1 names it (may be hashed by its redaction)
+	Reason  string
+	Account string // account, subscription or project the resource is in, as inventory/v1 names it
 }
