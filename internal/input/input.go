@@ -134,27 +134,33 @@ func Load(o Options) (*estate.Estate, error) {
 		}
 		sort.Strings(e.Roots)
 		sortEnv(e)
-		for _, om := range omitted {
-			if envAccounts[n][om.Account] || !accountKnown(envAccounts, om.Account) {
-				e.Omitted = append(e.Omitted, om)
-			}
-		}
-		sort.Slice(e.Omitted, func(i, j int) bool {
-			a, b := e.Omitted[i], e.Omitted[j]
-			if a.Type != b.Type {
-				return a.Type < b.Type
-			}
-			if a.ID != b.ID {
-				return a.ID < b.ID
-			}
-			if a.Reason != b.Reason {
-				return a.Reason < b.Reason
-			}
-			return a.Account < b.Account
-		})
+		attachOmissions(e, omitted, envAccounts, n)
 		out.Environments = append(out.Environments, *e)
 	}
 	return out, nil
+}
+
+// attachOmissions gives e the omissions of the accounts it owns, and those of
+// accounts no environment owns, sorted.
+func attachOmissions(e *estate.Environment, omitted []estate.Omission, envAccounts map[string]map[string]bool, name string) {
+	for _, om := range omitted {
+		if envAccounts[name][om.Account] || !accountKnown(envAccounts, om.Account) {
+			e.Omitted = append(e.Omitted, om)
+		}
+	}
+	sort.Slice(e.Omitted, func(i, j int) bool {
+		a, b := e.Omitted[i], e.Omitted[j]
+		if a.Type != b.Type {
+			return a.Type < b.Type
+		}
+		if a.ID != b.ID {
+			return a.ID < b.ID
+		}
+		if a.Reason != b.Reason {
+			return a.Reason < b.Reason
+		}
+		return a.Account < b.Account
+	})
 }
 
 // accountKnown reports whether any environment's graph resources are in the account.
