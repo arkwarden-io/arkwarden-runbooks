@@ -9,6 +9,8 @@ import (
 	"io"
 	"sort"
 	"strings"
+
+	"github.com/arkwarden-io/arkwarden-runbooks/internal/md"
 )
 
 // Prose writes extra text for a runbook's steps. Expand returns it by step
@@ -42,7 +44,7 @@ func RenderContext(ctx context.Context, w io.Writer, rb Runbook, prose Prose) er
 
 	b.WriteString("## Resources\n\n")
 	for _, a := range rb.Resources {
-		fmt.Fprintf(&b, "- `%s`\n", a)
+		fmt.Fprintf(&b, "- %s\n", md.Code(a))
 	}
 	b.WriteString("\n")
 
@@ -53,7 +55,7 @@ func RenderContext(ctx context.Context, w io.Writer, rb Runbook, prose Prose) er
 			if !ok {
 				meaning = "Fill in the value."
 			}
-			fmt.Fprintf(&b, "| `%s` | %s |\n", p, meaning)
+			fmt.Fprintf(&b, "| %s | %s |\n", md.Code(p), meaning)
 		}
 		b.WriteString("\n")
 	}
@@ -62,13 +64,15 @@ func RenderContext(ctx context.Context, w io.Writer, rb Runbook, prose Prose) er
 	for i, s := range rb.Steps {
 		lead := fmt.Sprintf("%d. ", i+1)
 		pad := strings.Repeat(" ", len(lead))
-		text := placeholderRE.ReplaceAllString(s.Text, "`$0`")
+		text := placeholderRE.ReplaceAllString(md.OneLine(s.Text), "`$0`")
 		if s.Address != "" {
-			text = "`" + s.Address + "`: " + text
+			text = md.Code(s.Address) + ": " + text
 		}
 		b.WriteString(lead + text + "\n")
 		if s.Command != "" {
-			fmt.Fprintf(&b, "\n%s```sh\n%s%s\n%s```\n", pad, pad, s.Command, pad)
+			command := strings.NewReplacer("\r", " ", "\n", " ").Replace(s.Command)
+			fence := md.Fence(command)
+			fmt.Fprintf(&b, "\n%s%ssh\n%s%s\n%s%s\n", pad, fence, pad, command, pad, fence)
 		}
 		if x := strings.TrimSpace(extra[i]); x != "" {
 			b.WriteString("\n")

@@ -21,15 +21,15 @@ Run the commands from the repository root. They use `terraform`; use `tofu` if y
 
 ## Steps
 
-1. google_storage_bucket runs in europe-west1 (`google_storage_bucket.assets_dr`) and europe-west2 (`google_storage_bucket.assets`). Decide which region serves; the other is the failed side.
+1. `google_storage_bucket` runs in `europe-west1` (`google_storage_bucket.assets_dr`) and `europe-west2` (`google_storage_bucket.assets`). Decide which region serves; the other is the failed side.
 
-2. `google_storage_bucket.assets`: If europe-west2 is the copy that survives, plan it and expect no changes. A diff means it does not match the code and may not carry the load.
+2. `google_storage_bucket.assets`: If `europe-west2` is the copy that survives, plan it and expect no changes. A diff means it does not match the code and may not carry the load.
 
    ```sh
    terraform -chdir=envs/prod plan -target=google_storage_bucket.assets
    ```
 
-3. `google_storage_bucket.assets_dr`: If europe-west1 is the copy that survives, plan it and expect no changes. A diff means it does not match the code and may not carry the load.
+3. `google_storage_bucket.assets_dr`: If `europe-west1` is the copy that survives, plan it and expect no changes. A diff means it does not match the code and may not carry the load.
 
    ```sh
    terraform -chdir=envs/prod plan -target=google_storage_bucket.assets_dr

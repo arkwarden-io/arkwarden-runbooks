@@ -10,6 +10,7 @@ import (
 	"strings"
 
 	"github.com/arkwarden-io/arkwarden-runbooks/internal/estate"
+	"github.com/arkwarden-io/arkwarden-runbooks/internal/md"
 )
 
 const omittedHeading = "Not brought into code"
@@ -21,9 +22,9 @@ func Catalogue(w io.Writer, _ *estate.Estate, env estate.Environment) error {
 	var b strings.Builder
 	rs := sortedResources(env)
 	by, areas := groupByArea(rs)
-	fmt.Fprintf(&b, "# Resource catalogue: %s\n\n", inline(env.Name))
+	fmt.Fprintf(&b, "# Resource catalogue: %s\n\n", md.Code(env.Name))
 	if len(rs) == 0 {
-		fmt.Fprintf(&b, "%s declares no resources in code.\n\n", inline(env.Name))
+		fmt.Fprintf(&b, "%s declares no resources in code.\n\n", md.Code(env.Name))
 	} else {
 		fmt.Fprintf(&b, "%s in code, in %s. The file column links to the line that declares each resource.\n\n",
 			plural(len(rs), "resource"), plural(len(areas), "service area"))
@@ -46,11 +47,11 @@ func writeAreaTable(b *strings.Builder, area string, rs []estate.Resource) {
 	for _, r := range rs {
 		module := "-"
 		if r.Module != "" {
-			module = cellCode(r.Module)
+			module = md.CellCode(r.Module)
 		}
 		fmt.Fprintf(b, "| %s | %s | %s | %s | %s | %s | %s |\n",
-			cellCode(r.Address), cellCode(r.Type), fileLink(r.File, r.Line), module,
-			esc(dash(r.Account)), esc(dash(r.Region)), dash(ownerTags(r.Tags)))
+			md.CellCode(r.Address), md.CellCode(r.Type), fileLink(r.File, r.Line), module,
+			md.Text(dash(r.Account)), md.Text(dash(r.Region)), dash(ownerTags(r.Tags)))
 	}
 	b.WriteString("\n")
 }
@@ -61,7 +62,7 @@ func ownerTags(tags map[string]string) string {
 	for k, v := range tags {
 		l := strings.ToLower(k)
 		if strings.Contains(l, "owner") || l == "team" || strings.Contains(l, "contact") {
-			out = append(out, esc(k+"="+v))
+			out = append(out, md.Text(k+"="+v))
 		}
 	}
 	sort.Strings(out)
@@ -91,6 +92,6 @@ func writeOmittedTable(b *strings.Builder, om []estate.Omission) {
 	fmt.Fprintf(b, "%s found by Arkwarden Import and left out of code:\n\n", plural(len(om), "resource"))
 	b.WriteString("| Type | ID | Account | Reason |\n| --- | --- | --- | --- |\n")
 	for _, x := range om {
-		fmt.Fprintf(b, "| %s | %s | %s | %s |\n", cellCode(x.Type), cellCode(dash(x.ID)), esc(dash(x.Account)), esc(dash(x.Reason)))
+		fmt.Fprintf(b, "| %s | %s | %s | %s |\n", md.CellCode(x.Type), md.CellCode(dash(x.ID)), md.Text(dash(x.Account)), md.Text(dash(x.Reason)))
 	}
 }

@@ -11,6 +11,7 @@ import (
 	"unicode"
 
 	"github.com/arkwarden-io/arkwarden-runbooks/internal/estate"
+	"github.com/arkwarden-io/arkwarden-runbooks/internal/md"
 )
 
 // Control is one article or annex reference of a framework.
@@ -96,7 +97,7 @@ func RenderCoverage(w io.Writer, env estate.Environment, coverage map[string][]s
 		}
 	}
 	var b strings.Builder
-	fmt.Fprintf(&b, "# Control mapping: %s\n\n", env.Name)
+	fmt.Fprintf(&b, "# Control mapping: %s\n\n", md.Code(env.Name))
 	b.WriteString("This page maps the runbooks and resources of this environment to the controls " +
 		"they provide evidence for. It maps evidence; it is not a compliance assessment. " +
 		"Whether a control is met depends on how the procedures are run and tested, on the " +
@@ -140,13 +141,13 @@ func RenderCoverage(w io.Writer, env estate.Environment, coverage map[string][]s
 }
 
 func procedureLine(id string, addrs []string, total int) string {
-	link := fmt.Sprintf("- [`%s`](runbooks/%s.md): ", id, id)
+	link := fmt.Sprintf("- [%s](runbooks/%s.md): ", md.Code(id), id)
 	if id == findingRespond && len(addrs) == total {
 		return fmt.Sprintf("%severy resource of the environment (%d)", link, total)
 	}
 	quoted := make([]string, len(addrs))
 	for i, a := range addrs {
-		quoted[i] = "`" + a + "`"
+		quoted[i] = md.Code(a)
 	}
 	return link + strings.Join(quoted, ", ")
 }

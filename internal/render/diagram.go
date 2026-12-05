@@ -10,6 +10,7 @@ import (
 	"strings"
 
 	"github.com/arkwarden-io/arkwarden-runbooks/internal/estate"
+	"github.com/arkwarden-io/arkwarden-runbooks/internal/md"
 )
 
 // maxNodes caps the boxes in the diagram; smaller groups are folded into one.
@@ -35,7 +36,7 @@ func (n node) display() string {
 	case n.key == foldedKey:
 		return "the folded groups"
 	case n.module:
-		return inline(n.key)
+		return md.Code(n.key)
 	}
 	if !n.showRoot {
 		return fmt.Sprintf("the %s resources", n.area)
@@ -209,7 +210,7 @@ var mermaidEscaper = strings.NewReplacer(`"`, "#quot;", "<", "#lt;", ">", "#gt;"
 
 // mermaidLabel escapes a label but keeps its <br/> line breaks.
 func mermaidLabel(s string) string {
-	parts := strings.Split(s, "<br/>")
+	parts := strings.Split(strings.ReplaceAll(s, "\n", " "), "<br/>")
 	for i, p := range parts {
 		parts[i] = mermaidEscaper.Replace(p)
 	}

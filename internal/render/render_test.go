@@ -14,6 +14,7 @@ import (
 	"testing"
 
 	"github.com/arkwarden-io/arkwarden-runbooks/internal/estate"
+	"github.com/arkwarden-io/arkwarden-runbooks/internal/md"
 )
 
 var update = flag.Bool("update", false, "rewrite the golden files")
@@ -122,13 +123,13 @@ func TestAreaOf(t *testing.T) {
 }
 
 func TestEscape(t *testing.T) {
-	if got := cellCode("a|b"); got != "`a\\|b`" {
+	if got := md.CellCode("a|b"); got != "`a\\|b`" {
 		t.Errorf("cellCode pipe: %s", got)
 	}
-	if got := inline("a`b"); got != "`` a`b ``" {
+	if got := md.Code("a`b"); got != "`` a`b ``" {
 		t.Errorf("inline backtick: %s", got)
 	}
-	if got := esc("x|y `z`\n*w*"); strings.ContainsAny(strings.ReplaceAll(got, `\|`, ""), "|\n") || strings.Contains(got, "`z`") {
+	if got := md.Text("x|y `z`\n*w*"); strings.ContainsAny(strings.ReplaceAll(got, `\|`, ""), "|\n") || strings.Contains(got, "`z`") {
 		t.Errorf("esc left raw characters: %q", got)
 	}
 }
@@ -187,5 +188,27 @@ func TestAreaSentence(t *testing.T) {
 				t.Errorf("want %q in:\n%s", tc.want, buf.String())
 			}
 		})
+	}
+}
+
+func TestHostileValuesStayInsideTheirCodeSpans(t *testing.T) {
+	const hostile = "x`\n# injected\n|<b>"
+	e := &estate.Estate{Cloud: "aws"}
+	env := estate.Environment{
+		Name: hostile, Roots: []string{hostile},
+		Resources: []estate.Resource{{Address: hostile + ".aws_s3_bucket.a", Type: "aws_s3_bucket", File: hostile, Line: 3, Account: hostile, Region: hostile, Root: hostile}},
+		Modules:   []estate.Module{{Address: "module." + hostile, Source: hostile, Version: hostile, File: hostile, Root: hostile}},
+		Omitted:   []estate.Omission{{Type: hostile, ID: hostile, Reason: hostile, Account: hostile}},
+	}
+	e.Environments = []estate.Environment{env}
+	for name, out := range map[string][]byte{
+		"overview":  render(t, func(w *bytes.Buffer) error { return Overview(w, e, env) }),
+		"catalogue": render(t, func(w *bytes.Buffer) error { return Catalogue(w, e, env) }),
+	} {
+		for _, line := range strings.Split(string(out), "\n") {
+			if strings.HasPrefix(line, "# injected") {
+				t.Errorf("%s: line %q escaped its value", name, line)
+			}
+		}
 	}
 }

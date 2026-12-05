@@ -25,9 +25,9 @@ Run the commands from the repository root. They use `terraform`; use `tofu` if y
 
 ## Steps
 
-1. aws_db_instance runs in eu-west-1 (`module.db.aws_db_instance.main`) and eu-west-2 (`module.db_dr.aws_db_instance.replica`). Decide which region serves; the other is the failed side.
+1. `aws_db_instance` runs in `eu-west-1` (`module.db.aws_db_instance.main`) and `eu-west-2` (`module.db_dr.aws_db_instance.replica`). Decide which region serves; the other is the failed side.
 
-2. `module.db.aws_db_instance.main`: If eu-west-1 is the copy that survives, plan it and expect no changes. A diff means it does not match the code and may not carry the load.
+2. `module.db.aws_db_instance.main`: If `eu-west-1` is the copy that survives, plan it and expect no changes. A diff means it does not match the code and may not carry the load.
 
    ```sh
    terraform -chdir=envs/prod plan -target=module.db.aws_db_instance.main
@@ -39,7 +39,7 @@ Run the commands from the repository root. They use `terraform`; use `tofu` if y
    aws rds promote-read-replica --region eu-west-1 --db-instance-identifier <DB_INSTANCE_ID>
    ```
 
-4. `module.db_dr.aws_db_instance.replica`: If eu-west-2 is the copy that survives, plan it and expect no changes. A diff means it does not match the code and may not carry the load.
+4. `module.db_dr.aws_db_instance.replica`: If `eu-west-2` is the copy that survives, plan it and expect no changes. A diff means it does not match the code and may not carry the load.
 
    ```sh
    terraform -chdir=envs/prod plan -target=module.db_dr.aws_db_instance.replica
@@ -51,9 +51,9 @@ Run the commands from the repository root. They use `terraform`; use `tofu` if y
    aws rds promote-read-replica --region eu-west-2 --db-instance-identifier <DB_INSTANCE_ID>
    ```
 
-6. aws_rds_cluster runs in eu-west-1 (`aws_rds_cluster.reports`) and eu-west-2 (`aws_rds_cluster.reports_dr`). Decide which region serves; the other is the failed side.
+6. `aws_rds_cluster` runs in `eu-west-1` (`aws_rds_cluster.reports`) and `eu-west-2` (`aws_rds_cluster.reports_dr`). Decide which region serves; the other is the failed side.
 
-7. `aws_rds_cluster.reports`: If eu-west-1 is the copy that survives, plan it and expect no changes. A diff means it does not match the code and may not carry the load.
+7. `aws_rds_cluster.reports`: If `eu-west-1` is the copy that survives, plan it and expect no changes. A diff means it does not match the code and may not carry the load.
 
    ```sh
    terraform -chdir=envs/prod plan -target=aws_rds_cluster.reports
@@ -65,7 +65,7 @@ Run the commands from the repository root. They use `terraform`; use `tofu` if y
    aws rds promote-read-replica-db-cluster --region eu-west-1 --db-cluster-identifier <DB_CLUSTER_ID>
    ```
 
-9. `aws_rds_cluster.reports_dr`: If eu-west-2 is the copy that survives, plan it and expect no changes. A diff means it does not match the code and may not carry the load.
+9. `aws_rds_cluster.reports_dr`: If `eu-west-2` is the copy that survives, plan it and expect no changes. A diff means it does not match the code and may not carry the load.
 
    ```sh
    terraform -chdir=envs/prod plan -target=aws_rds_cluster.reports_dr

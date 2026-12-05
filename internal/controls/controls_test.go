@@ -172,3 +172,17 @@ func TestNaturalLess(t *testing.T) {
 		}
 	}
 }
+
+func TestRenderKeepsHostileValuesInCodeSpans(t *testing.T) {
+	const hostile = "x`\n# injected\n|<b>"
+	env := estate.Environment{Name: hostile, Resources: []estate.Resource{{Address: hostile + "_aws_kms_key.a", Type: "aws_kms_key"}}}
+	var buf bytes.Buffer
+	if err := Render(&buf, env, allIDs()); err != nil {
+		t.Fatal(err)
+	}
+	for _, line := range strings.Split(buf.String(), "\n") {
+		if strings.HasPrefix(line, "# injected") {
+			t.Errorf("line %q escaped its value", line)
+		}
+	}
+}

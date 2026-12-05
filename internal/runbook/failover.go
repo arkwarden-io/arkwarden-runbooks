@@ -9,6 +9,7 @@ import (
 	"strings"
 
 	"github.com/arkwarden-io/arkwarden-runbooks/internal/estate"
+	"github.com/arkwarden-io/arkwarden-runbooks/internal/md"
 )
 
 // planFailover builds the region-failover runbook from every type that has
@@ -41,7 +42,7 @@ func planFailover(p procedure, resources []estate.Resource) Runbook {
 		all = append(all, rs...)
 		rb.Steps = append(rb.Steps, Step{Text: regionSummary(t, rs)})
 		for _, r := range rs {
-			rb.Steps = append(rb.Steps, cmd(r, fmt.Sprintf("If %s is the copy that survives, plan it and expect no changes. A diff means it does not match the code and may not carry the load.", r.Region), tfPlanTarget))
+			rb.Steps = append(rb.Steps, cmd(r, fmt.Sprintf("If %s is the copy that survives, plan it and expect no changes. A diff means it does not match the code and may not carry the load.", md.Code(r.Region)), tfPlanTarget))
 			switch r.Type {
 			case "aws_db_instance":
 				rb.Steps = append(rb.Steps, cmd(r, "If this is the replica and the primary region is down, promote it. Promotion is one way: it leaves replication for good.", awsRDSPromote))
@@ -120,7 +121,7 @@ func global(s Step) Step { s.Address = ""; return s }
 func regionSummary(t string, rs []estate.Resource) string {
 	byRegion := map[string][]string{}
 	for _, r := range rs {
-		byRegion[r.Region] = append(byRegion[r.Region], "`"+r.Address+"`")
+		byRegion[r.Region] = append(byRegion[r.Region], md.Code(r.Address))
 	}
 	var regions []string
 	for k := range byRegion {
@@ -129,7 +130,7 @@ func regionSummary(t string, rs []estate.Resource) string {
 	sort.Strings(regions)
 	var parts []string
 	for _, k := range regions {
-		parts = append(parts, fmt.Sprintf("%s (%s)", k, strings.Join(byRegion[k], ", ")))
+		parts = append(parts, fmt.Sprintf("%s (%s)", md.Code(k), strings.Join(byRegion[k], ", ")))
 	}
-	return fmt.Sprintf("%s runs in %s. Decide which region serves; the other is the failed side.", t, strings.Join(parts, " and "))
+	return fmt.Sprintf("%s runs in %s. Decide which region serves; the other is the failed side.", md.Code(t), strings.Join(parts, " and "))
 }

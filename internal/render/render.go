@@ -11,6 +11,7 @@ import (
 	"strings"
 
 	"github.com/arkwarden-io/arkwarden-runbooks/internal/estate"
+	"github.com/arkwarden-io/arkwarden-runbooks/internal/md"
 )
 
 // codeRoot is the relative path from <out>/<env>/ back to the repository
@@ -31,46 +32,6 @@ func ucfirst(s string) string {
 		return s
 	}
 	return strings.ToUpper(s[:1]) + s[1:]
-}
-
-func oneLine(s string) string {
-	return strings.Join(strings.Fields(s), " ")
-}
-
-// inline formats s as a Markdown code span, widening the fence when s holds
-// backticks.
-func inline(s string) string {
-	s = oneLine(s)
-	longest, run := 0, 0
-	for _, c := range s {
-		if c == '`' {
-			run++
-			if run > longest {
-				longest = run
-			}
-		} else {
-			run = 0
-		}
-	}
-	if longest == 0 {
-		return "`" + s + "`"
-	}
-	fence := strings.Repeat("`", longest+1)
-	return fence + " " + s + " " + fence
-}
-
-// cellCode is inline for a table cell: pipes are escaped.
-func cellCode(s string) string {
-	return inline(strings.ReplaceAll(s, "|", `\|`))
-}
-
-var cellEscaper = strings.NewReplacer(
-	`\`, `\\`, "`", "\\`", "|", `\|`, "<", "&lt;", ">", "&gt;", "*", `\*`, "[", `\[`, "]", `\]`,
-)
-
-// esc escapes s for use as plain text in a table cell.
-func esc(s string) string {
-	return cellEscaper.Replace(oneLine(s))
 }
 
 // dash is the table cell for a missing value.
@@ -100,7 +61,7 @@ func joinList(items []string) string {
 func codes(ss []string) []string {
 	out := make([]string, len(ss))
 	for i, s := range ss {
-		out[i] = inline(s)
+		out[i] = md.Code(s)
 	}
 	return out
 }
@@ -125,7 +86,7 @@ func fileLink(file string, line int) string {
 	if line > 0 {
 		text = fmt.Sprintf("%s:%d", file, line)
 	}
-	return fmt.Sprintf("[%s](%s)", cellCode(text), fileHref(file, line))
+	return fmt.Sprintf("[%s](%s)", md.CellCode(text), fileHref(file, line))
 }
 
 func normRoot(r string) string {
@@ -140,7 +101,7 @@ func rootRef(r string) string {
 	if normRoot(r) == "." {
 		return "the repository root"
 	}
-	return inline(r)
+	return md.Code(r)
 }
 
 func cloudName(cloud string) string {

@@ -10,6 +10,7 @@ import (
 	"strings"
 
 	"github.com/arkwarden-io/arkwarden-runbooks/internal/estate"
+	"github.com/arkwarden-io/arkwarden-runbooks/internal/md"
 )
 
 // overview holds what the overview sections share.
@@ -33,7 +34,7 @@ type overview struct {
 // pieces reference each other, and the dependencies that matter most.
 func Overview(w io.Writer, e *estate.Estate, env estate.Environment) error {
 	o := newOverview(e, env)
-	fmt.Fprintf(&o.b, "# Architecture overview: %s\n\n", inline(env.Name))
+	fmt.Fprintf(&o.b, "# Architecture overview: %s\n\n", md.Code(env.Name))
 	if len(o.res) == 0 && len(o.mods) == 0 {
 		o.writeEmpty()
 	} else {
@@ -84,7 +85,7 @@ func newOverview(e *estate.Estate, env estate.Environment) *overview {
 }
 
 func (o *overview) writeEmpty() {
-	fmt.Fprintf(&o.b, "%s has no resources and no module calls in code.", inline(o.env.Name))
+	fmt.Fprintf(&o.b, "%s has no resources and no module calls in code.", md.Code(o.env.Name))
 	if roots := o.rootNames(); len(roots) > 0 {
 		if len(roots) == 1 {
 			fmt.Fprintf(&o.b, " Its root module (%s) declares nothing yet.", roots[0])
@@ -110,7 +111,7 @@ func (o *overview) writeSummary() {
 		noun = "a" + vowel(c) + " " + c + " environment"
 	}
 	fmt.Fprintf(&o.b, "%s is %s: %s and %s, declared in %s (%s).",
-		inline(o.env.Name), noun, plural(len(o.res), "resource"), plural(len(o.mods), "module call"),
+		md.Code(o.env.Name), noun, plural(len(o.res), "resource"), plural(len(o.mods), "module call"),
 		plural(len(o.roots), "root module"), joinList(o.rootNames()))
 	if len(o.accounts) > 0 {
 		fmt.Fprintf(&o.b, " It spans %s %s.", accountNoun(o.cloud)+plurSuffix(len(o.accounts)), joinList(codes(names(o.accounts))))
@@ -214,7 +215,7 @@ func (o *overview) writeAreas() {
 	for _, a := range o.areas {
 		var types []string
 		for _, t := range tally(typesOf(o.byArea[a])) {
-			types = append(types, fmt.Sprintf("%s (%d)", inline(t.Name), t.Count))
+			types = append(types, fmt.Sprintf("%s (%d)", md.Code(t.Name), t.Count))
 		}
 		fmt.Fprintf(&o.b, "- **%s** (%d): %s\n", a, len(o.byArea[a]), joinList(types))
 	}
@@ -253,7 +254,7 @@ func (o *overview) writeWhere() {
 		}
 		var items []string
 		for _, c := range cs {
-			items = append(items, fmt.Sprintf("%s (%d)", inline(c.Name), c.Count))
+			items = append(items, fmt.Sprintf("%s (%d)", md.Code(c.Name), c.Count))
 		}
 		fmt.Fprintf(&o.b, "- %s: %s\n", label, strings.Join(items, ", "))
 	}
@@ -295,7 +296,7 @@ func (o *overview) writeModules() {
 	o.b.WriteString("| Module | Source | Version | Resources | Declared in |\n| --- | --- | --- | --- | --- |\n")
 	for _, m := range o.mods {
 		fmt.Fprintf(&o.b, "| %s | %s | %s | %d | %s |\n",
-			cellCode(m.Address), cellCode(dash(m.Source)), esc(moduleVersion(m)), size[m.Address], fileLink(m.File, m.Line))
+			md.CellCode(m.Address), md.CellCode(dash(m.Source)), md.Text(moduleVersion(m)), size[m.Address], fileLink(m.File, m.Line))
 	}
 	o.b.WriteString("\n")
 }
@@ -363,7 +364,7 @@ func (o *overview) writeOmitted() {
 	}
 	var kinds []string
 	for _, c := range tally(omittedTypes(o.env.Omitted)) {
-		kinds = append(kinds, fmt.Sprintf("%s (%d)", inline(c.Name), c.Count))
+		kinds = append(kinds, fmt.Sprintf("%s (%d)", md.Code(c.Name), c.Count))
 	}
 	fmt.Fprintf(&o.b, "## Not in code\n\nArkwarden Import found %s it did not bring into code: %s. The [catalogue](catalogue.md#%s) lists each one with its reason.\n",
 		plural(len(o.env.Omitted), "resource"), joinList(kinds), anchor(omittedHeading))
