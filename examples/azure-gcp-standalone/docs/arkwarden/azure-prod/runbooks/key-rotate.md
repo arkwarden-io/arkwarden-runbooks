@@ -23,7 +23,7 @@ Run the commands from the repository root. They use `terraform`; use `tofu` if y
    az keyvault key rotation-policy show --vault-name <KEY_VAULT_NAME> --name <KEY_NAME>
    ```
 
-2. `azurerm_key_vault_key.data`: Record the current versions.
+2. `azurerm_key_vault_key.data`: Record the current versions. The version is the last part of each kid.
 
    ```sh
    az keyvault key list-versions --vault-name <KEY_VAULT_NAME> --name <KEY_NAME> --query "[].{kid:kid,enabled:attributes.enabled,created:attributes.created}" --output table

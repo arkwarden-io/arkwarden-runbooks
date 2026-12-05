@@ -31,7 +31,7 @@ Run the commands from the repository root. They use `terraform`; use `tofu` if y
    gcloud kms keys versions list --key <KEY_NAME> --keyring <KEY_RING> --location <REGION> --project acme-prod-1234
    ```
 
-3. `google_kms_crypto_key.data`: Create a new version and make it primary. --primary only works for encryption keys; for signing keys create the version, then promote it with the rollback command.
+3. `google_kms_crypto_key.data`: Create a new version and make it primary. --primary works for symmetric encryption keys only. An asymmetric key has no primary version: run the command without --primary, then give consumers the new version number.
 
    ```sh
    gcloud kms keys versions create --key <KEY_NAME> --keyring <KEY_RING> --location <REGION> --project acme-prod-1234 --primary
