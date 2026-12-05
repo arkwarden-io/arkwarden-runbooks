@@ -1,0 +1,21 @@
+{
+  "schema": "arkwarden-import/inventory/v1",
+  "run_id": "6f9c1d2e-3b4a-4c5d-8e7f-0a1b2c3d4e5f",
+  "generated_at": "2026-12-01T10:00:00Z",
+  "tool": {"name": "arkwarden-import", "version": "0.1.0"},
+  "cloud": "aws",
+  "scopes": ["111111111111", "222222222222"],
+  "resources": [
+    {"type": "aws_s3_bucket", "id": "b-dev", "account": "111111111111", "status": "managed", "status_basis": "state", "tags": {"owner": "platform"}},
+    {"type": "aws_db_instance", "id": "db-dev", "account": "111111111111", "status": "managed", "status_basis": "state"},
+    {"type": "aws_s3_bucket", "id": "b-prod", "account": "222222222222", "status": "unmanaged", "status_basis": "none", "tags": {"owner": "payments"}},
+    {"type": "aws_sqs_queue", "id": "q-1", "account": "111111111111", "status": "other_iac", "status_basis": "tag", "owner": "cloudformation"},
+    {"type": "aws_instance", "id": "i-0abc", "account": "222222222222", "status": "unmanaged", "status_basis": "none"}
+  ],
+  "redaction": {"tag_keys_dropped": [], "ids_hashed": false, "hash_alg": "hmac-sha256"},
+  "coverage": {
+    "totals": {"discovered": 5, "imported": 3, "left_out": 2, "skipped": 0, "excluded": 0, "failed": 0, "managed": 2, "other_tool": 1, "cloud": 0},
+    "types": [],
+    "scopes": []
+  }
+}
