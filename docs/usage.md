@@ -24,9 +24,9 @@ The identity names the workflow file and the tag it ran for, so a checksums file
 
 ```
 arkwarden-runbooks generate [--repo .] [--inventory FILE] [--graph FILE] [--out docs/arkwarden]
-                            [--runbooks] [--controls] [--prose managed|key|none]
+                            [--runbooks] [--controls] [--prose managed|key|none] [--yes]
 arkwarden-runbooks estimate [same flags]   # tokens and cost of the prose, no calls
-arkwarden-runbooks verify   [--repo .] [--out docs/arkwarden]
+arkwarden-runbooks verify   [--repo .] [--out docs/arkwarden] [--inventory FILE] [--graph FILE]
 arkwarden-runbooks version
 ```
 
@@ -35,12 +35,15 @@ arkwarden-runbooks version
 | `--repo` | The Terraform repository to read. Default `.`. Terraform is read for addresses, types, files, lines, module calls and references, never for attribute values. |
 | `--inventory` | An `inventory/v1` file from Arkwarden Import. |
 | `--graph` | A `graph/v1` file from Arkwarden Import. Its environments are used when present; otherwise environments come from the root directories (`envs/<name>`, `environments/<name>`, `vars/<name>`), else `default`. |
-| `--out` | Where the documents go. Default `docs/arkwarden`. |
+| `--out` | Where the documents go, inside `--repo`. Default `docs/arkwarden`. Documents from an earlier run that this run no longer writes are removed; only files listed in the previous `manifest.json` are ever removed. |
 | `--runbooks` | Also write the runbooks, `<out>/<env>/runbooks/<id>.md`. Without it only the free documents are written. |
-| `--controls` | Also write the control mapping, `<out>/<env>/controls.md` (NIS2, DORA, CRA and ISO 27001 references). |
+| `--controls` | Also write the control mapping, `<out>/<env>/controls.md` (NIS2, DORA, CRA and ISO 27001 references). It links to the runbooks, so it writes them too. |
 | `--prose` | Where extra text for the runbook steps comes from: `none` (the default) writes them from templates alone with no model call, `managed` uses Arkwarden's proxy, `key` uses your own model key from the environment. |
+| `--yes` | `generate` only. With `--prose managed` or `key` it prints the estimate first and makes the calls only with `--yes`, or when `CI=true` is set. |
 
-`estimate` takes the same flags and prints the tokens and cost the prose would use, without calling anything. `verify` fails when a document names a Terraform address or file that does not exist at that commit, or a command the runbook package cannot emit. The output is deterministic: the same inputs give byte-identical files, with no timestamps in the documents (`manifest.json` records the commit).
+The credentials come from the environment: `ARKWARDEN_PROXY_URL` and `ARKWARDEN_PROXY_TOKEN` for `managed`, `ANTHROPIC_API_KEY` for `key`. `generate` writes nothing when the check of its own output fails; it exits 1 and lists each problem as `file:line: message`. It also writes `<out>/manifest.json`: the tool version, the commit of `--repo` (empty when it is not a git repository) and the SHA-256 of every file, sorted by path.
+
+`estimate` takes the same flags and prints the tokens and cost the prose would use, without calling anything. `verify` also fails when a file differs from `manifest.json`. Give it the `--inventory` and `--graph` that `generate` was given when the graph names environments that the directories do not. `verify` fails when a document names a Terraform address or file that does not exist at that commit, or a command the runbook package cannot emit. The output is deterministic: the same inputs give byte-identical files, with no timestamps in the documents (`manifest.json` records the commit).
 
 ## GitHub Action
 

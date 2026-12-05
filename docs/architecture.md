@@ -35,9 +35,9 @@ features, gated by the Cloud plan and the managed proxy, not by this code.
 
 ```
 arkwarden-runbooks generate [--repo .] [--inventory FILE] [--graph FILE] [--out docs/arkwarden]
-                            [--runbooks] [--controls] [--prose managed|key|none]
+                            [--runbooks] [--controls] [--prose managed|key|none] [--yes]
 arkwarden-runbooks estimate [same flags]   # tokens and cost of the prose, no calls
-arkwarden-runbooks verify   [--repo .] [--out docs/arkwarden]
+arkwarden-runbooks verify   [--repo .] [--out docs/arkwarden] [--inventory FILE] [--graph FILE]
 arkwarden-runbooks version
 ```
 
