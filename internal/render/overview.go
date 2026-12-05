@@ -255,7 +255,7 @@ func (o *overview) writeModules() {
 	o.b.WriteString("| Module | Source | Version | Resources | Declared in |\n| --- | --- | --- | --- | --- |\n")
 	for _, m := range o.mods {
 		fmt.Fprintf(&o.b, "| %s | %s | %s | %d | %s |\n",
-			cellCode(m.Address), cellCode(dash(m.Source)), esc(moduleVersion(m)), size[m.Address], fileLink(m.File, 0))
+			cellCode(m.Address), cellCode(dash(m.Source)), esc(moduleVersion(m)), size[m.Address], fileLink(m.File, m.Line))
 	}
 	o.b.WriteString("\n")
 }

@@ -28,9 +28,9 @@ func awsEstate() *estate.Estate {
 			Name:  "prod",
 			Roots: []string{"envs/prod"},
 			Modules: []estate.Module{
-				{Address: "module.network", Source: "terraform-aws-modules/vpc/aws", Version: "5.8.1", File: "envs/prod/main.tf", Root: "envs/prod"},
-				{Address: "module.db", Source: "./modules/db", File: "envs/prod/main.tf", Root: "envs/prod"},
-				{Address: "module.app", Source: "git::https://example.com/org/app.git?ref=v2.3.0", File: "envs/prod/main.tf", Root: "envs/prod"},
+				{Address: "module.network", Source: "terraform-aws-modules/vpc/aws", Version: "5.8.1", File: "envs/prod/main.tf", Line: 4, Root: "envs/prod"},
+				{Address: "module.db", Source: "./modules/db", File: "envs/prod/main.tf", Line: 16, Root: "envs/prod"},
+				{Address: "module.app", Source: "git::https://example.com/org/app.git?ref=v2.3.0", File: "envs/prod/main.tf", Line: 24, Root: "envs/prod"},
 			},
 			Resources: []estate.Resource{
 				res("module.network.aws_vpc.this", "aws_vpc", "module.network", 12, "eu-west-1", nil),
@@ -61,9 +61,9 @@ func awsEstate() *estate.Estate {
 				{From: "aws_cloudwatch_log_group.api", To: "aws_kms_key.data"},
 			},
 			Omitted: []estate.Omission{
-				{Type: "aws_lambda_function", ID: "report-builder", Reason: "managed by a SAM stack"},
-				{Type: "aws_instance", ID: "i-0abc", Reason: "no Terraform provider support for the launch template | skipped"},
-				{Type: "aws_instance", ID: "i-0abd", Reason: "created by an autoscaling group"},
+				{Type: "aws_lambda_function", ID: "report-builder", Reason: "managed by a SAM stack", Account: acct},
+				{Type: "aws_instance", ID: "i-0abc", Reason: "no Terraform provider support for the launch template | skipped", Account: acct},
+				{Type: "aws_instance", ID: "i-0abd", Reason: "created by an autoscaling group", Account: "999988887777"},
 			},
 		}},
 	}
@@ -115,7 +115,7 @@ func manyGroupsEstate(n int) *estate.Estate {
 	env := estate.Environment{Name: "wide", Roots: []string{"."}}
 	for i := 0; i < n; i++ {
 		addr := fmt.Sprintf("module.m%02d", i)
-		env.Modules = append(env.Modules, estate.Module{Address: addr, Source: "./m", File: "main.tf", Root: "."})
+		env.Modules = append(env.Modules, estate.Module{Address: addr, Source: "./m", File: "main.tf", Line: 3 + 5*i, Root: "."})
 		for j := 0; j <= i%3; j++ {
 			env.Resources = append(env.Resources, estate.Resource{
 				Address: fmt.Sprintf("%s.aws_sqs_queue.q%d", addr, j), Type: "aws_sqs_queue",

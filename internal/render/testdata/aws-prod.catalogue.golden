@@ -70,8 +70,8 @@
 
 3 resources found by Arkwarden Import and left out of code:
 
-| Type | ID | Reason |
-| --- | --- | --- |
-| `aws_instance` | `i-0abc` | no Terraform provider support for the launch template \| skipped |
-| `aws_instance` | `i-0abd` | created by an autoscaling group |
-| `aws_lambda_function` | `report-builder` | managed by a SAM stack |
+| Type | ID | Account | Reason |
+| --- | --- | --- | --- |
+| `aws_instance` | `i-0abc` | 111122223333 | no Terraform provider support for the launch template \| skipped |
+| `aws_instance` | `i-0abd` | 999988887777 | created by an autoscaling group |
+| `aws_lambda_function` | `report-builder` | 111122223333 | managed by a SAM stack |
