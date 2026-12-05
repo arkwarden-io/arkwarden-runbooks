@@ -4,7 +4,7 @@ Arkwarden Runbooks reads a Terraform or OpenTofu repository and writes the docum
 
 - an **architecture overview** per environment, with a Mermaid diagram;
 - a **resource catalogue** of every resource and module, with the file and line it is declared on;
-- **runbooks** for the operations that go wrong at 3 a.m.: restore a database, restore objects in storage, rotate a secret or a key, renew a certificate, scale a service, fail over a region, respond to a finding;
+- **runbooks** for the operations that go wrong at 3 a.m.: restore a database, restore objects in storage, rotate a secret or a key, renew a certificate, scale a service, fail over a region;
 - a **control mapping** from those runbooks to NIS2, DORA, the Cyber Resilience Act and ISO/IEC 27001.
 
 Every command, Terraform address and file a document names is checked against the code before anything is written. The output is deterministic, so the documents change in a pull request only when the estate does. AWS, Azure and Google Cloud are covered.
