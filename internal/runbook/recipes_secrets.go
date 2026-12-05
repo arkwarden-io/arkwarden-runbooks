@@ -25,13 +25,13 @@ func awsSecret(r estate.Resource) []Step {
 
 func azureSecret(r estate.Resource) []Step {
 	return []Step{
-		cmd(r, "Record the current version ID.", azSecretVersions),
-		cmd(r, "Write the new value from a file as a new version. Only its ID is printed, never the value.", azSecretSet),
-		cmd(r, "Check the new version is enabled and newest.", azSecretVersions),
+		cmd(r, "Record the current version ID.", azKVVersions),
+		cmd(r, "Write the new value from a file as a new version. Only its ID is printed, never the value.", azKVSet),
+		cmd(r, "Check the new version is enabled and newest.", azKVVersions),
 		note(r, "Consumers that read the secret without a version get the new one on their next read. Restart those that cache it, then check they authenticate."),
 		cmd(r, "Terraform: expect no changes. If the code sets the value, it will overwrite your rotation on the next apply: make the code ignore the value, or change it there instead.", tfPlanTarget),
-		cmd(r, "Rollback: fetch the previous version's value into a file.", azSecretDownload),
-		cmd(r, "Rollback: write it back as the newest version, then delete the file.", azSecretRevert),
+		cmd(r, "Rollback: fetch the previous version's value into a file.", azKVDownload),
+		cmd(r, "Rollback: write it back as the newest version, then delete the file.", azKVRevert),
 	}
 }
 

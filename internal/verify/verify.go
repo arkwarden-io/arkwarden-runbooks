@@ -210,9 +210,10 @@ func stripIndexes(a string) string {
 		ch := a[i]
 		switch {
 		case inQuote:
-			if ch == '\\' {
+			switch ch {
+			case '\\':
 				i++
-			} else if ch == '"' {
+			case '"':
 				inQuote = false
 			}
 		case ch == '"' && depth > 0:

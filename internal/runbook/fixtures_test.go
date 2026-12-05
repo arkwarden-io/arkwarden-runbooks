@@ -10,9 +10,10 @@ import (
 )
 
 func res(address, typ, region, account string) estate.Resource {
+	provider, _, _ := strings.Cut(typ, "_")
 	r := estate.Resource{
 		Address: address, Type: typ, Region: region, Account: account,
-		Provider: typ[:strings.Index(typ, "_")],
+		Provider: provider,
 		Root:     "envs/prod", File: "envs/prod/main.tf", Line: 1,
 	}
 	if i := strings.Index(address, ".aws_"); i > 0 && strings.HasPrefix(address, "module.") {

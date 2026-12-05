@@ -92,10 +92,10 @@ const (
 	awsSecretVersions = `aws secretsmanager list-secret-version-ids --region {region} --secret-id <SECRET_ID>`
 	awsSecretRevert   = `aws secretsmanager update-secret-version-stage --region {region} --secret-id <SECRET_ID> --version-stage AWSCURRENT --move-to-version-id <PREVIOUS_VERSION_ID> --remove-from-version-id <CURRENT_VERSION_ID>`
 
-	azSecretVersions = `az keyvault secret list-versions --vault-name <KEY_VAULT_NAME> --name <SECRET_NAME> --query "[].{id:id,enabled:attributes.enabled,created:attributes.created}" --output table`
-	azSecretSet      = `az keyvault secret set --vault-name <KEY_VAULT_NAME> --name <SECRET_NAME> --file <NEW_SECRET_FILE> --query id --output tsv`
-	azSecretDownload = `az keyvault secret download --vault-name <KEY_VAULT_NAME> --name <SECRET_NAME> --version <PREVIOUS_VERSION_ID> --file <PREVIOUS_SECRET_FILE>`
-	azSecretRevert   = `az keyvault secret set --vault-name <KEY_VAULT_NAME> --name <SECRET_NAME> --file <PREVIOUS_SECRET_FILE> --query id --output tsv`
+	azKVVersions = `az keyvault secret list-versions --vault-name <KEY_VAULT_NAME> --name <SECRET_NAME> --query "[].{id:id,enabled:attributes.enabled,created:attributes.created}" --output table`
+	azKVSet      = `az keyvault secret set --vault-name <KEY_VAULT_NAME> --name <SECRET_NAME> --file <NEW_SECRET_FILE> --query id --output tsv`
+	azKVDownload = `az keyvault secret download --vault-name <KEY_VAULT_NAME> --name <SECRET_NAME> --version <PREVIOUS_VERSION_ID> --file <PREVIOUS_SECRET_FILE>`
+	azKVRevert   = `az keyvault secret set --vault-name <KEY_VAULT_NAME> --name <SECRET_NAME> --file <PREVIOUS_SECRET_FILE> --query id --output tsv`
 
 	gcSecretVersions = `gcloud secrets versions list <SECRET_ID> --project {account}`
 	gcSecretAdd      = `gcloud secrets versions add <SECRET_ID> --data-file <NEW_SECRET_FILE> --project {account}`
@@ -183,7 +183,7 @@ var CommandTemplates = []string{
 	gcsDescribe, gcsVersions, gcsDeleted, gcsRestore, gcsCopyBack, gcsObjectLs,
 
 	awsSecretDescribe, awsSecretRotate, awsSecretPut, awsSecretVersions, awsSecretRevert,
-	azSecretVersions, azSecretSet, azSecretDownload, azSecretRevert,
+	azKVVersions, azKVSet, azKVDownload, azKVRevert,
 	gcSecretVersions, gcSecretAdd, gcSecretAccess, gcSecretRevert, gcSecretDisable,
 
 	awsKMSStatus, awsKMSEnable, awsKMSRotate, awsKMSRotations, awsKMSDisable,
@@ -204,7 +204,7 @@ var CommandTemplates = []string{
 }
 
 // Placeholders explains every <PLACEHOLDER> a command template contains.
-var Placeholders = map[string]string{
+var Placeholders = map[string]string{ //nolint:gosec // G101: CLI placeholder descriptions, not credentials
 	"<IMPORT_ID>":                  "The ID the provider's Import section documents for this resource type.",
 	"<DB_INSTANCE_ID>":             "Identifier of the RDS instance, from the console or `aws rds describe-db-instances`.",
 	"<DB_CLUSTER_ID>":              "Identifier of the Aurora or RDS cluster.",

@@ -166,7 +166,8 @@ func TestLineNumbersAndOrder(t *testing.T) {
 	got := Check(t.TempDir(), env(), files)
 	var order []string
 	for _, p := range got {
-		order = append(order, p.String()[:strings.Index(p.String(), ": ")])
+		position, _, _ := strings.Cut(p.String(), ": ")
+		order = append(order, position)
 	}
 	want := []string{"a.md:1", "a.md:1", "a.md:4", "b.md:2"}
 	if !reflect.DeepEqual(order, want) {
