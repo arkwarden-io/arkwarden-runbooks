@@ -1,0 +1,4 @@
+# Architecture overview: `staging`
+
+`staging` has no resources and no module calls in code. Its root module (`envs/staging`) declares nothing yet.
+

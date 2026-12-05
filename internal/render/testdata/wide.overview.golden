@@ -1,0 +1,104 @@
+# Architecture overview: `wide`
+
+`wide` is an AWS environment: 60 resources and 30 module calls, declared in 1 root module (the repository root). All of it is Messaging.
+
+## What it contains
+
+- **Messaging** (60): `aws_sqs_queue` (60)
+
+## Roots
+
+- The repository root: 60 resources, 30 module calls
+
+## Accounts and regions
+
+Neither the Terraform nor the inventory names an account or region for these resources.
+
+## Module calls
+
+| Module | Source | Version | Resources | Declared in |
+| --- | --- | --- | --- | --- |
+| `module.m00` | `./m` | local | 1 | [`main.tf`](../../../main.tf) |
+| `module.m01` | `./m` | local | 2 | [`main.tf`](../../../main.tf) |
+| `module.m02` | `./m` | local | 3 | [`main.tf`](../../../main.tf) |
+| `module.m03` | `./m` | local | 1 | [`main.tf`](../../../main.tf) |
+| `module.m04` | `./m` | local | 2 | [`main.tf`](../../../main.tf) |
+| `module.m05` | `./m` | local | 3 | [`main.tf`](../../../main.tf) |
+| `module.m06` | `./m` | local | 1 | [`main.tf`](../../../main.tf) |
+| `module.m07` | `./m` | local | 2 | [`main.tf`](../../../main.tf) |
+| `module.m08` | `./m` | local | 3 | [`main.tf`](../../../main.tf) |
+| `module.m09` | `./m` | local | 1 | [`main.tf`](../../../main.tf) |
+| `module.m10` | `./m` | local | 2 | [`main.tf`](../../../main.tf) |
+| `module.m11` | `./m` | local | 3 | [`main.tf`](../../../main.tf) |
+| `module.m12` | `./m` | local | 1 | [`main.tf`](../../../main.tf) |
+| `module.m13` | `./m` | local | 2 | [`main.tf`](../../../main.tf) |
+| `module.m14` | `./m` | local | 3 | [`main.tf`](../../../main.tf) |
+| `module.m15` | `./m` | local | 1 | [`main.tf`](../../../main.tf) |
+| `module.m16` | `./m` | local | 2 | [`main.tf`](../../../main.tf) |
+| `module.m17` | `./m` | local | 3 | [`main.tf`](../../../main.tf) |
+| `module.m18` | `./m` | local | 1 | [`main.tf`](../../../main.tf) |
+| `module.m19` | `./m` | local | 2 | [`main.tf`](../../../main.tf) |
+| `module.m20` | `./m` | local | 3 | [`main.tf`](../../../main.tf) |
+| `module.m21` | `./m` | local | 1 | [`main.tf`](../../../main.tf) |
+| `module.m22` | `./m` | local | 2 | [`main.tf`](../../../main.tf) |
+| `module.m23` | `./m` | local | 3 | [`main.tf`](../../../main.tf) |
+| `module.m24` | `./m` | local | 1 | [`main.tf`](../../../main.tf) |
+| `module.m25` | `./m` | local | 2 | [`main.tf`](../../../main.tf) |
+| `module.m26` | `./m` | local | 3 | [`main.tf`](../../../main.tf) |
+| `module.m27` | `./m` | local | 1 | [`main.tf`](../../../main.tf) |
+| `module.m28` | `./m` | local | 2 | [`main.tf`](../../../main.tf) |
+| `module.m29` | `./m` | local | 3 | [`main.tf`](../../../main.tf) |
+
+## How the pieces connect
+
+Square boxes are module calls. Rounded boxes are the resources a root declares directly, grouped by service area. An arrow means the first references the second.
+
+To keep the diagram readable it shows the 19 largest of 30 groups; the other 11 groups (12 resources) are folded into one box. The dependencies below are counted before folding.
+
+```mermaid
+flowchart LR
+  n1["module.m01<br/>2 resources"]
+  n2["module.m02<br/>3 resources"]
+  n3["module.m04<br/>2 resources"]
+  n4["module.m05<br/>3 resources"]
+  n5["module.m07<br/>2 resources"]
+  n6["module.m08<br/>3 resources"]
+  n7["module.m10<br/>2 resources"]
+  n8["module.m11<br/>3 resources"]
+  n9["module.m13<br/>2 resources"]
+  n10["module.m14<br/>3 resources"]
+  n11["module.m16<br/>2 resources"]
+  n12["module.m17<br/>3 resources"]
+  n13["module.m19<br/>2 resources"]
+  n14["module.m20<br/>3 resources"]
+  n15["module.m22<br/>2 resources"]
+  n16["module.m23<br/>3 resources"]
+  n17["module.m25<br/>2 resources"]
+  n18["module.m26<br/>3 resources"]
+  n19["module.m29<br/>3 resources"]
+  n20(["11 other groups<br/>12 resources"])
+  n1 --> n20
+  n2 --> n20
+  n3 --> n20
+  n4 --> n20
+  n5 --> n20
+  n6 --> n20
+  n7 --> n20
+  n8 --> n20
+  n9 --> n20
+  n10 --> n20
+  n11 --> n20
+  n12 --> n20
+  n13 --> n20
+  n14 --> n20
+  n15 --> n20
+  n16 --> n20
+  n17 --> n20
+  n18 --> n20
+  n19 --> n20
+```
+
+## Main dependencies
+
+- `module.m00` is referenced by `module.m01`, `module.m02`, `module.m03`, `module.m04`, `module.m05` and 24 more.
+
