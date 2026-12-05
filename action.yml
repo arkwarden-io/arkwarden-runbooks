@@ -39,10 +39,10 @@ inputs:
     description: Directory the documents are written to, relative to the workspace.
     default: docs/arkwarden
   runbooks:
-    description: Write the runbooks too (true or false). A paid Cloud feature.
+    description: Write the runbooks too (true or false).
     default: "false"
   controls:
-    description: Write the control mapping too (true or false). A paid Cloud feature.
+    description: Write the control mapping too (true or false).
     default: "false"
   prose:
     description: "Where the runbooks' extra prose comes from: none (templates only, no model call), managed (Arkwarden's proxy) or key (your own model key, from the environment)."

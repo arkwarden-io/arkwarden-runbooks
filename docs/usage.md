@@ -36,7 +36,7 @@ arkwarden-runbooks version
 | `--inventory` | An `inventory/v1` file from Arkwarden Import. |
 | `--graph` | A `graph/v1` file from Arkwarden Import. Its environments are used when present; otherwise environments come from the root directories (`envs/<name>`, `environments/<name>`, `vars/<name>`), else `default`. |
 | `--out` | Where the documents go, inside `--repo`. Default `docs/arkwarden`. Documents from an earlier run that this run no longer writes are removed; only files listed in the previous `manifest.json` are ever removed, and only while they still hold what it recorded: a file you edited is kept and named on stderr. Everything under `--out` is read, written and removed through that directory alone: a path in `manifest.json` that is absolute, uses `\` or has a `..` element is refused, and a symbolic link that leads out of it is never followed. |
-| `--runbooks` | Also write the runbooks, `<out>/<env>/runbooks/<id>.md`. Without it only the free documents are written. |
+| `--runbooks` | Also write the runbooks, `<out>/<env>/runbooks/<id>.md`. Without it only the overview and the catalogue are written. |
 | `--controls` | Also write the control mapping, `<out>/<env>/controls.md` (NIS2, DORA, CRA and ISO 27001 references). It links to the runbooks, so it writes them too. |
 | `--prose` | Where extra text for the runbook steps comes from: `none` (the default) writes them from templates alone with no model call, `managed` uses Arkwarden's proxy, `key` uses your own model key from the environment. |
 | `--yes` | `generate` only. With `--prose managed` or `key` it prints the estimate first and makes the calls only with `--yes`, or when `CI=true` is set. |
@@ -103,7 +103,7 @@ jobs:
           pull-request: "true"
 ```
 
-Pin the action to a commit SHA, as for any third-party action. Run it on the default branch, not on a pull request's content. Add `runbooks: "true"` and `controls: "true"` for the paid documents.
+Pin the action to a commit SHA, as for any third-party action. Run it on the default branch, not on a pull request's content. Add `runbooks: "true"` and `controls: "true"` for the runbooks and the control mapping.
 
 ### Managed prose
 
@@ -118,6 +118,8 @@ permissions:
 
 The step never prints the token or the response. A 403 `runbooks_requires_team` fails the run with "managed prose needs the Arkwarden Team plan or above; set prose: none or key", and any other refusal, such as a 402, fails it with the HTTP status and the error code alone. Set `ARKWARDEN_PROXY_TOKEN` (and `ARKWARDEN_PROXY_URL`) yourself to skip the exchange, or use `prose: none` or `prose: key` to run without Arkwarden Cloud, which needs no `id-token` permission. The OIDC token goes only to `cloud-url`, so its host must be `arkwarden.io` or a subdomain (https; `http` only for localhost).
 
-## Free and paid
+## On its own, or with Arkwarden
 
-The architecture overview, the resource catalogue and `verify` are free, and the CLI and the Action run on your own runner with no account. The runbooks, the control mapping and regeneration on every change are paid Cloud features, gated by the Cloud plan and the managed proxy and not by this code. With `--prose none` the runbooks are written from their templates with no model call; `--prose managed` goes through the managed proxy, and `--prose key` uses a model key you supply.
+The tool works on its own with no account. Everything it writes (overview, catalogue, runbooks, control mapping) and `verify` run against any Terraform repository, with `--prose none` or with your own model key (`--prose key`).
+
+Using it through Arkwarden needs the Team plan or above. That covers the managed prose (`--prose managed`) and runs linked to Arkwarden Cloud, which read the `inventory/v1` and `graph/v1` files from Arkwarden Import. Arkwarden Cloud checks the plan when it mints the managed proxy's token, and the proxy checks the token's product. This code does not check the plan. On a plan below Team the managed call is refused, `generate` exits 1 with a message naming the plan it needs, and writes nothing. Rerun with `--prose none` or `--prose key`.
