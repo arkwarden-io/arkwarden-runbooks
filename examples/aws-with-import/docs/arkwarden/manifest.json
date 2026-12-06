@@ -20,7 +20,7 @@
     },
     {
       "path": "production/runbooks/db-restore.md",
-      "sha256": "04ab9f945f3ef2fac6181d7b3f75dc7dc1c89e898677ba58f1bd59d49b47045f"
+      "sha256": "6d0d72ec47a5454780225b7e1f610648ff80d5771bbf8549211625789da99dfa"
     },
     {
       "path": "production/runbooks/key-rotate.md",
@@ -60,7 +60,7 @@
     },
     {
       "path": "staging/runbooks/db-restore.md",
-      "sha256": "c28cd4d48ffd6b8a04020652bb00faaa1343dca4c68a81cb1024d01618254f7c"
+      "sha256": "2fa61f5034bfc83021081a6a4b9616b1c3448ada9413065afdebce7fa1300374"
     },
     {
       "path": "staging/runbooks/key-rotate.md",

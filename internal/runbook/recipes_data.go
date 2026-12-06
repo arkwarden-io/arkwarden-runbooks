@@ -26,6 +26,7 @@ func swapAddress(r estate.Resource, noun string) []Step {
 		cmd(r, "Import the restored "+noun+" under the same address. <IMPORT_ID> is its identifier.", tfImport),
 		note(r, "Change the name in the code to the restored one, and any setting the restore changed."),
 		cmd(r, "Plan: expect no changes. A diff means the code and the restored "+noun+" disagree: fix the code, not the "+noun+".", tfPlanTarget),
+		cmd(r, "Terraform: plan the whole root module. The targeted plan above hides what depends on the "+noun+", such as cluster instances, replicas and parameter or subnet groups. Exit code 2 means a diff: read every replace or destroy among those dependents, and fix the code or import them, before anything is applied.", tfPlanExitcode),
 	}
 }
 

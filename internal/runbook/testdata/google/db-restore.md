@@ -87,15 +87,21 @@ Run the commands from the repository root. They use `terraform`; use `tofu` if y
     terraform -chdir=envs/prod plan -target=google_sql_database_instance.main
     ```
 
-14. `google_sql_database_instance.main`: Rollback: point the application back at the old instance's endpoint. Do this first; it is the only step that restores service.
+14. `google_sql_database_instance.main`: Terraform: plan the whole root module. The targeted plan above hides what depends on the instance, such as cluster instances, replicas and parameter or subnet groups. Exit code 2 means a diff: read every replace or destroy among those dependents, and fix the code or import them, before anything is applied.
 
-15. `google_sql_database_instance.main`: Rollback: release the address from the restored instance.
+    ```sh
+    terraform -chdir=envs/prod plan -detailed-exitcode
+    ```
+
+15. `google_sql_database_instance.main`: Rollback: point the application back at the old instance's endpoint. Do this first; it is the only step that restores service.
+
+16. `google_sql_database_instance.main`: Rollback: release the address from the restored instance.
 
     ```sh
     terraform -chdir=envs/prod state rm google_sql_database_instance.main
     ```
 
-16. `google_sql_database_instance.main`: Rollback: import the old instance back under the address, and revert the code change. `<IMPORT_ID>` is its identifier.
+17. `google_sql_database_instance.main`: Rollback: import the old instance back under the address, and revert the code change. `<IMPORT_ID>` is its identifier.
 
     ```sh
     terraform -chdir=envs/prod import google_sql_database_instance.main <IMPORT_ID>

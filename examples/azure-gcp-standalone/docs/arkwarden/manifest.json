@@ -16,7 +16,7 @@
     },
     {
       "path": "azure-prod/runbooks/db-restore.md",
-      "sha256": "1a188322d434f44cb539a579279a1a028c2659371812971616c93dbe644449c7"
+      "sha256": "02a0d89222421ba051d6266b1f954b3b120eb74f3edc3911b1154ec84c9ebf04"
     },
     {
       "path": "azure-prod/runbooks/key-rotate.md",
@@ -48,7 +48,7 @@
     },
     {
       "path": "gcp-prod/runbooks/db-restore.md",
-      "sha256": "d24d5d32837de39468afd6ad44732640696ef9d9c7d393fffc0ac764c67b8064"
+      "sha256": "89c0a899adc6ad8b8e8e1a93efd236a285f923f8fee6d3605d59f70440ef4ec4"
     },
     {
       "path": "gcp-prod/runbooks/key-rotate.md",
