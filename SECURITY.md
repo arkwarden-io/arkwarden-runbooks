@@ -19,12 +19,13 @@ Include the affected version or commit, how to reproduce the issue, and its impa
 
 ## Scope
 
-The tool's red lines are security properties, so a break of one is a vulnerability. In scope, for example:
+The tool reads a Terraform repository and writes documents; it calls no cloud. Its red lines are security properties, so a break of one is a vulnerability. In scope, for example:
 
-- A secret value, or an attribute value, reaching a snapshot, the logs or an answer.
-- The tool writing to a cloud, a Terraform state or a backend, or holding, printing or sending anyone's credentials.
-- A read-only query, or an MCP tool, changing a file, running a statement outside the restricted dialect, or exceeding its row cap.
-- A network call to anything but a backend the user named, or any telemetry.
-- The release artifacts: their signatures, checksums or provenance.
+- **Action input handling.** An input of the composite Action (`repo`, `inventory`, `graph`, `out`, `version`, `binary`, `pull-request-branch`, `cloud-url` and the rest) that escapes its checks: a path that leaves the workspace or follows a symbolic link, a value that injects shell or workflow commands, or a `cloud-url` that sends the job's OIDC token anywhere but `arkwarden.io` or a subdomain.
+- **`--prose key|managed` network calls.** A call to anything but `api.anthropic.com` (`key`) or the `ARKWARDEN_PROXY_URL` proxy (`managed`), or with `--prose none` any network call at all or any telemetry. A call that carries more than the runbook text (steps, addresses, commands) it is meant to carry, such as Terraform attribute values or a secret. A credential (`ANTHROPIC_API_KEY`, `ARKWARDEN_PROXY_TOKEN`, the OIDC token) written to the output, a log, an error message or the manifest.
+- **Release signing.** The release artifacts: a checksums file or archive whose cosign signature, SHA-256 checksum or build provenance attestation is missing or wrong, a signature that verifies for an identity other than this repository's `release.yml` at the release tag, or an Action install that accepts an archive it should have rejected.
+- **Generated shell commands run by operators.** A runbook or control document that contains a command which, copied and run as written, does more than it says: a command built from an unquoted or unescaped value taken from the repository (an address, a name or a file path), so that one crafted resource name runs another command, or a destructive command presented without its warning.
+- **Secrets and attribute values** reaching any generated document, the manifest or the logs. Terraform is read for addresses, types, files, lines, module calls and references only.
+- **Writing outside the output.** `generate` writing anything outside the `--out` directory, or `verify` writing anything at all.
 
-Not in scope: vulnerabilities in Terraform, OpenTofu, DuckDB or the clouds themselves (report those to their maintainers), and what someone does with the answers a snapshot gives.
+Not in scope: vulnerabilities in Terraform, OpenTofu, the clouds or the model providers themselves (report those to their maintainers), a runbook step that is correct as written but whose effect the operator did not understand, and what someone does with the documents it writes.
