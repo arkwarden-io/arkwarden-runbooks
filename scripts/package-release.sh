@@ -55,7 +55,7 @@ for dir in "$bindir"/bin-*; do
   root="$stage/$base"
   mkdir -p "$root/LICENSES"
   install -m 0755 "$dir/$bin" "$root/$bin"
-  install -m 0644 LICENSE README.md "$root/"
+  install -m 0644 LICENSE README.md THIRD_PARTY_NOTICES "$root/"
   install -m 0644 LICENSES/AGPL-3.0-only.txt "$root/LICENSES/"
   find "$root" -exec touch -h -d "@$epoch" {} +
 

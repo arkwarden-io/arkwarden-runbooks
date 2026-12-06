@@ -126,309 +126,333 @@ Run the commands from the repository root. They use `terraform`; use `tofu` if y
     terraform -chdir=envs/prod plan -target=aws_rds_cluster.reports
     ```
 
-18. `aws_rds_cluster.reports`: Rollback: point the application back at the old cluster's endpoint. Do this first; it is the only step that restores service.
+18. `aws_rds_cluster.reports`: Terraform: plan the whole root module. The targeted plan above hides what depends on the cluster, such as cluster instances, replicas and parameter or subnet groups. Exit code 2 means a diff: read every replace or destroy among those dependents, and fix the code or import them, before anything is applied.
 
-19. `aws_rds_cluster.reports`: Rollback: release the address from the restored cluster.
+    ```sh
+    terraform -chdir=envs/prod plan -detailed-exitcode
+    ```
+
+19. `aws_rds_cluster.reports`: Rollback: point the application back at the old cluster's endpoint. Do this first; it is the only step that restores service.
+
+20. `aws_rds_cluster.reports`: Rollback: release the address from the restored cluster.
 
     ```sh
     terraform -chdir=envs/prod state rm aws_rds_cluster.reports
     ```
 
-20. `aws_rds_cluster.reports`: Rollback: import the old cluster back under the address, and revert the code change. `<IMPORT_ID>` is its identifier.
+21. `aws_rds_cluster.reports`: Rollback: import the old cluster back under the address, and revert the code change. `<IMPORT_ID>` is its identifier.
 
     ```sh
     terraform -chdir=envs/prod import aws_rds_cluster.reports <IMPORT_ID>
     ```
 
-21. `aws_rds_cluster.reports_dr`: Confirm Terraform tracks the cluster you are about to restore.
+22. `aws_rds_cluster.reports_dr`: Confirm Terraform tracks the cluster you are about to restore.
 
     ```sh
     terraform -chdir=envs/prod state show aws_rds_cluster.reports_dr
     ```
 
-22. `aws_db_subnet_group.reports`: Read the DB subnet group the database uses: its name is the value of `<DB_SUBNET_GROUP>` in the restore commands below. It is the only one declared beside the database, but the code does not show the database using it: check that it is the one in use.
+23. `aws_db_subnet_group.reports`: Read the DB subnet group the database uses: its name is the value of `<DB_SUBNET_GROUP>` in the restore commands below. It is the only one declared beside the database, but the code does not show the database using it: check that it is the one in use.
 
     ```sh
     terraform -chdir=envs/prod state show aws_db_subnet_group.reports
     ```
 
-23. `aws_rds_cluster_parameter_group.reports`: Read the DB cluster parameter group the database uses: its name is the value of `<DB_CLUSTER_PARAMETER_GROUP>` in the restore commands below. It is the only one declared beside the database, but the code does not show the database using it: check that it is the one in use.
+24. `aws_rds_cluster_parameter_group.reports`: Read the DB cluster parameter group the database uses: its name is the value of `<DB_CLUSTER_PARAMETER_GROUP>` in the restore commands below. It is the only one declared beside the database, but the code does not show the database using it: check that it is the one in use.
 
     ```sh
     terraform -chdir=envs/prod state show aws_rds_cluster_parameter_group.reports
     ```
 
-24. `aws_rds_cluster.reports_dr`: Check that backups are on and note the latest restorable time.
+25. `aws_rds_cluster.reports_dr`: Check that backups are on and note the latest restorable time.
 
     ```sh
     aws rds describe-db-clusters --region eu-west-2 --db-cluster-identifier <DB_CLUSTER_ID> --query "DBClusters[0].[Status,BackupRetentionPeriod,LatestRestorableTime]" --output text
     ```
 
-25. `aws_rds_cluster.reports_dr`: Snapshot the live cluster so the restore can be undone.
+26. `aws_rds_cluster.reports_dr`: Snapshot the live cluster so the restore can be undone.
 
     ```sh
     aws rds create-db-cluster-snapshot --region eu-west-2 --db-cluster-identifier <DB_CLUSTER_ID> --db-cluster-snapshot-identifier <BEFORE_RESTORE_SNAPSHOT_ID>
     ```
 
-26. `aws_rds_cluster.reports_dr`: Restore to a new cluster at a time just before the damage. Set the subnet group, security groups and parameter group yourself: a restore otherwise gets the defaults.
+27. `aws_rds_cluster.reports_dr`: Restore to a new cluster at a time just before the damage. Set the subnet group, security groups and parameter group yourself: a restore otherwise gets the defaults.
 
     ```sh
     aws rds restore-db-cluster-to-point-in-time --region eu-west-2 --source-db-cluster-identifier <DB_CLUSTER_ID> --db-cluster-identifier <RESTORED_DB_CLUSTER_ID> --restore-to-time <RESTORE_TIME_UTC> --db-subnet-group-name <DB_SUBNET_GROUP> --vpc-security-group-ids <SECURITY_GROUP_IDS> --db-cluster-parameter-group-name <DB_CLUSTER_PARAMETER_GROUP>
     ```
 
-27. `aws_rds_cluster.reports_dr`: To restore a snapshot instead, list them.
+28. `aws_rds_cluster.reports_dr`: To restore a snapshot instead, list them.
 
     ```sh
     aws rds describe-db-cluster-snapshots --region eu-west-2 --db-cluster-identifier <DB_CLUSTER_ID> --query "DBClusterSnapshots[].[DBClusterSnapshotIdentifier,SnapshotCreateTime,Status]" --output table
     ```
 
-28. `aws_rds_cluster.reports_dr`: Restore the chosen snapshot to a new cluster, with the same three settings.
+29. `aws_rds_cluster.reports_dr`: Restore the chosen snapshot to a new cluster, with the same three settings.
 
     ```sh
     aws rds restore-db-cluster-from-snapshot --region eu-west-2 --db-cluster-identifier <RESTORED_DB_CLUSTER_ID> --snapshot-identifier <SNAPSHOT_ID> --engine <ENGINE> --db-subnet-group-name <DB_SUBNET_GROUP> --vpc-security-group-ids <SECURITY_GROUP_IDS> --db-cluster-parameter-group-name <DB_CLUSTER_PARAMETER_GROUP>
     ```
 
-29. `aws_rds_cluster.reports_dr`: Wait until the new cluster is available.
+30. `aws_rds_cluster.reports_dr`: Wait until the new cluster is available.
 
     ```sh
     aws rds wait db-cluster-available --region eu-west-2 --db-cluster-identifier <RESTORED_DB_CLUSTER_ID>
     ```
 
-30. `aws_rds_cluster.reports_dr`: Add a writer: a restored cluster has no instances.
+31. `aws_rds_cluster.reports_dr`: Add a writer: a restored cluster has no instances.
 
     ```sh
     aws rds create-db-instance --region eu-west-2 --db-instance-identifier <RESTORED_DB_INSTANCE_ID> --db-cluster-identifier <RESTORED_DB_CLUSTER_ID> --db-instance-class <DB_INSTANCE_CLASS> --engine <ENGINE>
     ```
 
-31. `aws_rds_cluster.reports_dr`: Wait until the writer is available.
+32. `aws_rds_cluster.reports_dr`: Wait until the writer is available.
 
     ```sh
     aws rds wait db-instance-available --region eu-west-2 --db-instance-identifier <RESTORED_DB_INSTANCE_ID>
     ```
 
-32. `aws_rds_cluster.reports_dr`: Get the cluster endpoint. Check row counts and the newest rows before anything points at it.
+33. `aws_rds_cluster.reports_dr`: Get the cluster endpoint. Check row counts and the newest rows before anything points at it.
 
     ```sh
     aws rds describe-db-clusters --region eu-west-2 --db-cluster-identifier <RESTORED_DB_CLUSTER_ID> --query "DBClusters[0].Endpoint" --output text
     ```
 
-33. `aws_rds_cluster.reports_dr`: Cut over: repoint the application or the DNS record at the new endpoint, then watch error rates.
+34. `aws_rds_cluster.reports_dr`: Cut over: repoint the application or the DNS record at the new endpoint, then watch error rates.
 
-34. `aws_rds_cluster.reports_dr`: Terraform: release the address from the old cluster. It keeps running; delete it by hand once the new one has carried traffic.
+35. `aws_rds_cluster.reports_dr`: Terraform: release the address from the old cluster. It keeps running; delete it by hand once the new one has carried traffic.
 
     ```sh
     terraform -chdir=envs/prod state rm aws_rds_cluster.reports_dr
     ```
 
-35. `aws_rds_cluster.reports_dr`: Import the restored cluster under the same address. `<IMPORT_ID>` is its identifier.
+36. `aws_rds_cluster.reports_dr`: Import the restored cluster under the same address. `<IMPORT_ID>` is its identifier.
 
     ```sh
     terraform -chdir=envs/prod import aws_rds_cluster.reports_dr <IMPORT_ID>
     ```
 
-36. `aws_rds_cluster.reports_dr`: Change the name in the code to the restored one, and any setting the restore changed.
+37. `aws_rds_cluster.reports_dr`: Change the name in the code to the restored one, and any setting the restore changed.
 
-37. `aws_rds_cluster.reports_dr`: Plan: expect no changes. A diff means the code and the restored cluster disagree: fix the code, not the cluster.
+38. `aws_rds_cluster.reports_dr`: Plan: expect no changes. A diff means the code and the restored cluster disagree: fix the code, not the cluster.
 
     ```sh
     terraform -chdir=envs/prod plan -target=aws_rds_cluster.reports_dr
     ```
 
-38. `aws_rds_cluster.reports_dr`: Rollback: point the application back at the old cluster's endpoint. Do this first; it is the only step that restores service.
+39. `aws_rds_cluster.reports_dr`: Terraform: plan the whole root module. The targeted plan above hides what depends on the cluster, such as cluster instances, replicas and parameter or subnet groups. Exit code 2 means a diff: read every replace or destroy among those dependents, and fix the code or import them, before anything is applied.
 
-39. `aws_rds_cluster.reports_dr`: Rollback: release the address from the restored cluster.
+    ```sh
+    terraform -chdir=envs/prod plan -detailed-exitcode
+    ```
+
+40. `aws_rds_cluster.reports_dr`: Rollback: point the application back at the old cluster's endpoint. Do this first; it is the only step that restores service.
+
+41. `aws_rds_cluster.reports_dr`: Rollback: release the address from the restored cluster.
 
     ```sh
     terraform -chdir=envs/prod state rm aws_rds_cluster.reports_dr
     ```
 
-40. `aws_rds_cluster.reports_dr`: Rollback: import the old cluster back under the address, and revert the code change. `<IMPORT_ID>` is its identifier.
+42. `aws_rds_cluster.reports_dr`: Rollback: import the old cluster back under the address, and revert the code change. `<IMPORT_ID>` is its identifier.
 
     ```sh
     terraform -chdir=envs/prod import aws_rds_cluster.reports_dr <IMPORT_ID>
     ```
 
-41. `module.db.aws_db_instance.main`: Confirm Terraform tracks the instance you are about to restore.
+43. `module.db.aws_db_instance.main`: Confirm Terraform tracks the instance you are about to restore.
 
     ```sh
     terraform -chdir=envs/prod state show module.db.aws_db_instance.main
     ```
 
-42. `module.db.aws_db_subnet_group.main`: Read the DB subnet group the database uses: its name is the value of `<DB_SUBNET_GROUP>` in the restore commands below.
+44. `module.db.aws_db_subnet_group.main`: Read the DB subnet group the database uses: its name is the value of `<DB_SUBNET_GROUP>` in the restore commands below.
 
     ```sh
     terraform -chdir=envs/prod state show module.db.aws_db_subnet_group.main
     ```
 
-43. `module.db.aws_security_group.db`: Read the id of this security group; it goes in `<SECURITY_GROUP_IDS>` in the restore commands below, with the ids of any other security groups the database uses.
+45. `module.db.aws_security_group.db`: Read the id of this security group; it goes in `<SECURITY_GROUP_IDS>` in the restore commands below, with the ids of any other security groups the database uses.
 
     ```sh
     terraform -chdir=envs/prod state show module.db.aws_security_group.db
     ```
 
-44. `module.db.aws_db_parameter_group.main`: Read the DB parameter group the database uses: its name is the value of `<DB_PARAMETER_GROUP>` in the restore commands below.
+46. `module.db.aws_db_parameter_group.main`: Read the DB parameter group the database uses: its name is the value of `<DB_PARAMETER_GROUP>` in the restore commands below.
 
     ```sh
     terraform -chdir=envs/prod state show module.db.aws_db_parameter_group.main
     ```
 
-45. `module.db.aws_db_instance.main`: Check that backups are on and note the latest restorable time.
+47. `module.db.aws_db_instance.main`: Check that backups are on and note the latest restorable time.
 
     ```sh
     aws rds describe-db-instances --region eu-west-1 --db-instance-identifier <DB_INSTANCE_ID> --query "DBInstances[0].[DBInstanceStatus,BackupRetentionPeriod,LatestRestorableTime]" --output text
     ```
 
-46. `module.db.aws_db_instance.main`: Snapshot the live instance so the restore can be undone.
+48. `module.db.aws_db_instance.main`: Snapshot the live instance so the restore can be undone.
 
     ```sh
     aws rds create-db-snapshot --region eu-west-1 --db-instance-identifier <DB_INSTANCE_ID> --db-snapshot-identifier <BEFORE_RESTORE_SNAPSHOT_ID>
     ```
 
-47. `module.db.aws_db_instance.main`: Restore to a new instance at a time just before the damage. Set the subnet group, security groups and parameter group yourself: a restore otherwise gets the defaults.
+49. `module.db.aws_db_instance.main`: Restore to a new instance at a time just before the damage. Set the subnet group, security groups and parameter group yourself: a restore otherwise gets the defaults.
 
     ```sh
     aws rds restore-db-instance-to-point-in-time --region eu-west-1 --source-db-instance-identifier <DB_INSTANCE_ID> --target-db-instance-identifier <RESTORED_DB_INSTANCE_ID> --restore-time <RESTORE_TIME_UTC> --db-subnet-group-name <DB_SUBNET_GROUP> --vpc-security-group-ids <SECURITY_GROUP_IDS> --db-parameter-group-name <DB_PARAMETER_GROUP>
     ```
 
-48. `module.db.aws_db_instance.main`: To restore a snapshot instead, list them.
+50. `module.db.aws_db_instance.main`: To restore a snapshot instead, list them.
 
     ```sh
     aws rds describe-db-snapshots --region eu-west-1 --db-instance-identifier <DB_INSTANCE_ID> --query "DBSnapshots[].[DBSnapshotIdentifier,SnapshotCreateTime,Status]" --output table
     ```
 
-49. `module.db.aws_db_instance.main`: Restore the chosen snapshot to a new instance, with the same three settings.
+51. `module.db.aws_db_instance.main`: Restore the chosen snapshot to a new instance, with the same three settings.
 
     ```sh
     aws rds restore-db-instance-from-db-snapshot --region eu-west-1 --db-instance-identifier <RESTORED_DB_INSTANCE_ID> --db-snapshot-identifier <SNAPSHOT_ID> --db-subnet-group-name <DB_SUBNET_GROUP> --vpc-security-group-ids <SECURITY_GROUP_IDS> --db-parameter-group-name <DB_PARAMETER_GROUP>
     ```
 
-50. `module.db.aws_db_instance.main`: Wait until the new instance is available.
+52. `module.db.aws_db_instance.main`: Wait until the new instance is available.
 
     ```sh
     aws rds wait db-instance-available --region eu-west-1 --db-instance-identifier <RESTORED_DB_INSTANCE_ID>
     ```
 
-51. `module.db.aws_db_instance.main`: Get its endpoint. Check row counts and the newest rows before anything points at it.
+53. `module.db.aws_db_instance.main`: Get its endpoint. Check row counts and the newest rows before anything points at it.
 
     ```sh
     aws rds describe-db-instances --region eu-west-1 --db-instance-identifier <RESTORED_DB_INSTANCE_ID> --query "DBInstances[0].Endpoint.Address" --output text
     ```
 
-52. `module.db.aws_db_instance.main`: Cut over: repoint the application or the DNS record at the new endpoint, then watch error rates.
+54. `module.db.aws_db_instance.main`: Cut over: repoint the application or the DNS record at the new endpoint, then watch error rates.
 
-53. `module.db.aws_db_instance.main`: Terraform: release the address from the old instance. It keeps running; delete it by hand once the new one has carried traffic.
+55. `module.db.aws_db_instance.main`: Terraform: release the address from the old instance. It keeps running; delete it by hand once the new one has carried traffic.
 
     ```sh
     terraform -chdir=envs/prod state rm module.db.aws_db_instance.main
     ```
 
-54. `module.db.aws_db_instance.main`: Import the restored instance under the same address. `<IMPORT_ID>` is its identifier.
+56. `module.db.aws_db_instance.main`: Import the restored instance under the same address. `<IMPORT_ID>` is its identifier.
 
     ```sh
     terraform -chdir=envs/prod import module.db.aws_db_instance.main <IMPORT_ID>
     ```
 
-55. `module.db.aws_db_instance.main`: Change the name in the code to the restored one, and any setting the restore changed.
+57. `module.db.aws_db_instance.main`: Change the name in the code to the restored one, and any setting the restore changed.
 
-56. `module.db.aws_db_instance.main`: Plan: expect no changes. A diff means the code and the restored instance disagree: fix the code, not the instance.
+58. `module.db.aws_db_instance.main`: Plan: expect no changes. A diff means the code and the restored instance disagree: fix the code, not the instance.
 
     ```sh
     terraform -chdir=envs/prod plan -target=module.db.aws_db_instance.main
     ```
 
-57. `module.db.aws_db_instance.main`: Rollback: point the application back at the old instance's endpoint. Do this first; it is the only step that restores service.
+59. `module.db.aws_db_instance.main`: Terraform: plan the whole root module. The targeted plan above hides what depends on the instance, such as cluster instances, replicas and parameter or subnet groups. Exit code 2 means a diff: read every replace or destroy among those dependents, and fix the code or import them, before anything is applied.
 
-58. `module.db.aws_db_instance.main`: Rollback: release the address from the restored instance.
+    ```sh
+    terraform -chdir=envs/prod plan -detailed-exitcode
+    ```
+
+60. `module.db.aws_db_instance.main`: Rollback: point the application back at the old instance's endpoint. Do this first; it is the only step that restores service.
+
+61. `module.db.aws_db_instance.main`: Rollback: release the address from the restored instance.
 
     ```sh
     terraform -chdir=envs/prod state rm module.db.aws_db_instance.main
     ```
 
-59. `module.db.aws_db_instance.main`: Rollback: import the old instance back under the address, and revert the code change. `<IMPORT_ID>` is its identifier.
+62. `module.db.aws_db_instance.main`: Rollback: import the old instance back under the address, and revert the code change. `<IMPORT_ID>` is its identifier.
 
     ```sh
     terraform -chdir=envs/prod import module.db.aws_db_instance.main <IMPORT_ID>
     ```
 
-60. `module.db_dr.aws_db_instance.replica`: Confirm Terraform tracks the instance you are about to restore.
+63. `module.db_dr.aws_db_instance.replica`: Confirm Terraform tracks the instance you are about to restore.
 
     ```sh
     terraform -chdir=envs/prod state show module.db_dr.aws_db_instance.replica
     ```
 
-61. `module.db_dr.aws_db_instance.replica`: Check that backups are on and note the latest restorable time.
+64. `module.db_dr.aws_db_instance.replica`: Check that backups are on and note the latest restorable time.
 
     ```sh
     aws rds describe-db-instances --region eu-west-2 --db-instance-identifier <DB_INSTANCE_ID> --query "DBInstances[0].[DBInstanceStatus,BackupRetentionPeriod,LatestRestorableTime]" --output text
     ```
 
-62. `module.db_dr.aws_db_instance.replica`: Snapshot the live instance so the restore can be undone.
+65. `module.db_dr.aws_db_instance.replica`: Snapshot the live instance so the restore can be undone.
 
     ```sh
     aws rds create-db-snapshot --region eu-west-2 --db-instance-identifier <DB_INSTANCE_ID> --db-snapshot-identifier <BEFORE_RESTORE_SNAPSHOT_ID>
     ```
 
-63. `module.db_dr.aws_db_instance.replica`: Restore to a new instance at a time just before the damage. Set the subnet group, security groups and parameter group yourself: a restore otherwise gets the defaults.
+66. `module.db_dr.aws_db_instance.replica`: Restore to a new instance at a time just before the damage. Set the subnet group, security groups and parameter group yourself: a restore otherwise gets the defaults.
 
     ```sh
     aws rds restore-db-instance-to-point-in-time --region eu-west-2 --source-db-instance-identifier <DB_INSTANCE_ID> --target-db-instance-identifier <RESTORED_DB_INSTANCE_ID> --restore-time <RESTORE_TIME_UTC> --db-subnet-group-name <DB_SUBNET_GROUP> --vpc-security-group-ids <SECURITY_GROUP_IDS> --db-parameter-group-name <DB_PARAMETER_GROUP>
     ```
 
-64. `module.db_dr.aws_db_instance.replica`: To restore a snapshot instead, list them.
+67. `module.db_dr.aws_db_instance.replica`: To restore a snapshot instead, list them.
 
     ```sh
     aws rds describe-db-snapshots --region eu-west-2 --db-instance-identifier <DB_INSTANCE_ID> --query "DBSnapshots[].[DBSnapshotIdentifier,SnapshotCreateTime,Status]" --output table
     ```
 
-65. `module.db_dr.aws_db_instance.replica`: Restore the chosen snapshot to a new instance, with the same three settings.
+68. `module.db_dr.aws_db_instance.replica`: Restore the chosen snapshot to a new instance, with the same three settings.
 
     ```sh
     aws rds restore-db-instance-from-db-snapshot --region eu-west-2 --db-instance-identifier <RESTORED_DB_INSTANCE_ID> --db-snapshot-identifier <SNAPSHOT_ID> --db-subnet-group-name <DB_SUBNET_GROUP> --vpc-security-group-ids <SECURITY_GROUP_IDS> --db-parameter-group-name <DB_PARAMETER_GROUP>
     ```
 
-66. `module.db_dr.aws_db_instance.replica`: Wait until the new instance is available.
+69. `module.db_dr.aws_db_instance.replica`: Wait until the new instance is available.
 
     ```sh
     aws rds wait db-instance-available --region eu-west-2 --db-instance-identifier <RESTORED_DB_INSTANCE_ID>
     ```
 
-67. `module.db_dr.aws_db_instance.replica`: Get its endpoint. Check row counts and the newest rows before anything points at it.
+70. `module.db_dr.aws_db_instance.replica`: Get its endpoint. Check row counts and the newest rows before anything points at it.
 
     ```sh
     aws rds describe-db-instances --region eu-west-2 --db-instance-identifier <RESTORED_DB_INSTANCE_ID> --query "DBInstances[0].Endpoint.Address" --output text
     ```
 
-68. `module.db_dr.aws_db_instance.replica`: Cut over: repoint the application or the DNS record at the new endpoint, then watch error rates.
+71. `module.db_dr.aws_db_instance.replica`: Cut over: repoint the application or the DNS record at the new endpoint, then watch error rates.
 
-69. `module.db_dr.aws_db_instance.replica`: Terraform: release the address from the old instance. It keeps running; delete it by hand once the new one has carried traffic.
+72. `module.db_dr.aws_db_instance.replica`: Terraform: release the address from the old instance. It keeps running; delete it by hand once the new one has carried traffic.
 
     ```sh
     terraform -chdir=envs/prod state rm module.db_dr.aws_db_instance.replica
     ```
 
-70. `module.db_dr.aws_db_instance.replica`: Import the restored instance under the same address. `<IMPORT_ID>` is its identifier.
+73. `module.db_dr.aws_db_instance.replica`: Import the restored instance under the same address. `<IMPORT_ID>` is its identifier.
 
     ```sh
     terraform -chdir=envs/prod import module.db_dr.aws_db_instance.replica <IMPORT_ID>
     ```
 
-71. `module.db_dr.aws_db_instance.replica`: Change the name in the code to the restored one, and any setting the restore changed.
+74. `module.db_dr.aws_db_instance.replica`: Change the name in the code to the restored one, and any setting the restore changed.
 
-72. `module.db_dr.aws_db_instance.replica`: Plan: expect no changes. A diff means the code and the restored instance disagree: fix the code, not the instance.
+75. `module.db_dr.aws_db_instance.replica`: Plan: expect no changes. A diff means the code and the restored instance disagree: fix the code, not the instance.
 
     ```sh
     terraform -chdir=envs/prod plan -target=module.db_dr.aws_db_instance.replica
     ```
 
-73. `module.db_dr.aws_db_instance.replica`: Rollback: point the application back at the old instance's endpoint. Do this first; it is the only step that restores service.
+76. `module.db_dr.aws_db_instance.replica`: Terraform: plan the whole root module. The targeted plan above hides what depends on the instance, such as cluster instances, replicas and parameter or subnet groups. Exit code 2 means a diff: read every replace or destroy among those dependents, and fix the code or import them, before anything is applied.
 
-74. `module.db_dr.aws_db_instance.replica`: Rollback: release the address from the restored instance.
+    ```sh
+    terraform -chdir=envs/prod plan -detailed-exitcode
+    ```
+
+77. `module.db_dr.aws_db_instance.replica`: Rollback: point the application back at the old instance's endpoint. Do this first; it is the only step that restores service.
+
+78. `module.db_dr.aws_db_instance.replica`: Rollback: release the address from the restored instance.
 
     ```sh
     terraform -chdir=envs/prod state rm module.db_dr.aws_db_instance.replica
     ```
 
-75. `module.db_dr.aws_db_instance.replica`: Rollback: import the old instance back under the address, and revert the code change. `<IMPORT_ID>` is its identifier.
+79. `module.db_dr.aws_db_instance.replica`: Rollback: import the old instance back under the address, and revert the code change. `<IMPORT_ID>` is its identifier.
 
     ```sh
     terraform -chdir=envs/prod import module.db_dr.aws_db_instance.replica <IMPORT_ID>

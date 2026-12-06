@@ -20,7 +20,7 @@
     },
     {
       "path": "dev/runbooks/db-restore.md",
-      "sha256": "d3bad3b506ee1cb44c604aaa2e30dd62639bdb29eb2c5335e20e49f3e0baa617"
+      "sha256": "324ab26a102cb3c4747b63a88b1ace76a0732cf723ba7e973fcc8c8102a42317"
     },
     {
       "path": "dev/runbooks/key-rotate.md",
@@ -36,7 +36,7 @@
     },
     {
       "path": "dev/runbooks/storage-restore.md",
-      "sha256": "106bf685255b352f641cff6d8fd6af68056ee6b7d6299c15000f4a1ab9f67426"
+      "sha256": "c412d3955d332846e2fe5703d79d9e51e6ca4173091a58784a815db8e029c798"
     },
     {
       "path": "prod/architecture.md",
@@ -56,7 +56,7 @@
     },
     {
       "path": "prod/runbooks/db-restore.md",
-      "sha256": "b303051375512b60885f6490e0d269f05b857c7ae3ff03fcbe7be59e7e9b9615"
+      "sha256": "a17bb4f2544c3adab0226219e2a2c6096d0747a138a5921a22cb90f95de141dd"
     },
     {
       "path": "prod/runbooks/key-rotate.md",
@@ -72,7 +72,7 @@
     },
     {
       "path": "prod/runbooks/storage-restore.md",
-      "sha256": "e070bde232de95fc3ee956664bfe1d8fd7f068fb76b625a31f5df78712e15ebb"
+      "sha256": "bfb4d585526c9d136c1e992076ad56e7241f60f8e236a9bfa3de6f1a1d4a706d"
     }
   ]
 }

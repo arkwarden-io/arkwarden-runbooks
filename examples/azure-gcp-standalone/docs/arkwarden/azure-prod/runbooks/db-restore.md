@@ -69,15 +69,21 @@ Run the commands from the repository root. They use `terraform`; use `tofu` if y
     terraform -chdir=envs/azure-prod plan -target=module.postgres.azurerm_postgresql_flexible_server.this
     ```
 
-11. `module.postgres.azurerm_postgresql_flexible_server.this`: Rollback: point the application back at the old server's endpoint. Do this first; it is the only step that restores service.
+11. `module.postgres.azurerm_postgresql_flexible_server.this`: Terraform: plan the whole root module. The targeted plan above hides what depends on the server, such as cluster instances, replicas and parameter or subnet groups. Exit code 2 means a diff: read every replace or destroy among those dependents, and fix the code or import them, before anything is applied.
 
-12. `module.postgres.azurerm_postgresql_flexible_server.this`: Rollback: release the address from the restored server.
+    ```sh
+    terraform -chdir=envs/azure-prod plan -detailed-exitcode
+    ```
+
+12. `module.postgres.azurerm_postgresql_flexible_server.this`: Rollback: point the application back at the old server's endpoint. Do this first; it is the only step that restores service.
+
+13. `module.postgres.azurerm_postgresql_flexible_server.this`: Rollback: release the address from the restored server.
 
     ```sh
     terraform -chdir=envs/azure-prod state rm module.postgres.azurerm_postgresql_flexible_server.this
     ```
 
-13. `module.postgres.azurerm_postgresql_flexible_server.this`: Rollback: import the old server back under the address, and revert the code change. `<IMPORT_ID>` is its identifier.
+14. `module.postgres.azurerm_postgresql_flexible_server.this`: Rollback: import the old server back under the address, and revert the code change. `<IMPORT_ID>` is its identifier.
 
     ```sh
     terraform -chdir=envs/azure-prod import module.postgres.azurerm_postgresql_flexible_server.this <IMPORT_ID>

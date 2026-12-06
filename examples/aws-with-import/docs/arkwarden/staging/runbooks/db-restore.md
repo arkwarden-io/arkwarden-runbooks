@@ -112,15 +112,21 @@ Run the commands from the repository root. They use `terraform`; use `tofu` if y
     terraform -chdir=envs/staging plan -target=module.database.aws_db_instance.this
     ```
 
-17. `module.database.aws_db_instance.this`: Rollback: point the application back at the old instance's endpoint. Do this first; it is the only step that restores service.
+17. `module.database.aws_db_instance.this`: Terraform: plan the whole root module. The targeted plan above hides what depends on the instance, such as cluster instances, replicas and parameter or subnet groups. Exit code 2 means a diff: read every replace or destroy among those dependents, and fix the code or import them, before anything is applied.
 
-18. `module.database.aws_db_instance.this`: Rollback: release the address from the restored instance.
+    ```sh
+    terraform -chdir=envs/staging plan -detailed-exitcode
+    ```
+
+18. `module.database.aws_db_instance.this`: Rollback: point the application back at the old instance's endpoint. Do this first; it is the only step that restores service.
+
+19. `module.database.aws_db_instance.this`: Rollback: release the address from the restored instance.
 
     ```sh
     terraform -chdir=envs/staging state rm module.database.aws_db_instance.this
     ```
 
-19. `module.database.aws_db_instance.this`: Rollback: import the old instance back under the address, and revert the code change. `<IMPORT_ID>` is its identifier.
+20. `module.database.aws_db_instance.this`: Rollback: import the old instance back under the address, and revert the code change. `<IMPORT_ID>` is its identifier.
 
     ```sh
     terraform -chdir=envs/staging import module.database.aws_db_instance.this <IMPORT_ID>
