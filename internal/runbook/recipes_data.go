@@ -136,7 +136,8 @@ func awsBucket(r estate.Resource) []Step {
 	return []Step{
 		cmd(r, "Check that versioning is Enabled. If it is not, deleted and overwritten objects cannot be recovered from the bucket.", awsS3Versioning),
 		cmd(r, "List the versions and delete markers of the affected keys.", awsS3Versions),
-		cmd(r, "Deleted object: remove its delete marker, and the previous version is current again.", awsS3Undelete),
+		cmd(r, "Deleted object: list its delete markers. The one to remove has your exact Key and IsLatest true. If the key has no delete marker, the object was overwritten, not deleted: use the copy step instead.", awsS3Markers),
+		cmd(r, "Deleted object: remove its delete marker, and the previous version is current again. WARNING: delete-object with --version-id deletes that version permanently, with no way back. Use only the VersionId of a delete marker from the list above; the ID of an object version destroys that data.", awsS3Undelete),
 		cmd(r, "Overwritten object: copy the good version over the current one. Copies above 5 GiB need a multipart copy.", awsS3CopyBack),
 		cmd(r, "Check the object: size, ETag and last modified.", awsS3Head),
 		cmd(r, "Terraform: expect no changes. A diff on versioning or lifecycle means the code and the bucket disagree, and the next recovery may not work.", tfPlanTarget),

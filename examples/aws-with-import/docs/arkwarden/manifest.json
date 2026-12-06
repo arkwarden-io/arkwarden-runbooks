@@ -40,7 +40,7 @@
     },
     {
       "path": "production/runbooks/storage-restore.md",
-      "sha256": "7fb5caef16a782dc3205836c13903af45a19c7108a8af14f0e9957d48585ff0d"
+      "sha256": "45f413cc4f248604f11236c9b8a203dae75e0c1365a92f2ba8818832f142c47c"
     },
     {
       "path": "staging/architecture.md",
@@ -76,7 +76,7 @@
     },
     {
       "path": "staging/runbooks/storage-restore.md",
-      "sha256": "cc668ffe99445cba21e570ea2f19784efa3a7c69224fbff21ff17acc8432a9ca"
+      "sha256": "ae505414643df06ef9d1114f7784591a03a00800289ff551ec8b4e35abc8b818"
     }
   ]
 }

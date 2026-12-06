@@ -69,6 +69,7 @@ const (
 	// Object storage.
 	awsS3Versioning = `aws s3api get-bucket-versioning --region {region} --bucket <BUCKET_NAME>`
 	awsS3Versions   = `aws s3api list-object-versions --region {region} --bucket <BUCKET_NAME> --prefix <OBJECT_KEY_PREFIX>`
+	awsS3Markers    = `aws s3api list-object-versions --region {region} --bucket <BUCKET_NAME> --prefix <OBJECT_KEY_PREFIX> --query "DeleteMarkers[].[Key,VersionId,IsLatest,LastModified]" --output table`
 	awsS3Undelete   = `aws s3api delete-object --region {region} --bucket <BUCKET_NAME> --key <OBJECT_KEY> --version-id <DELETE_MARKER_VERSION_ID>`
 	awsS3CopyBack   = `aws s3api copy-object --region {region} --bucket <BUCKET_NAME> --key <OBJECT_KEY> --copy-source '<BUCKET_NAME>/<OBJECT_KEY>?versionId=<VERSION_ID>'`
 	awsS3Head       = `aws s3api head-object --region {region} --bucket <BUCKET_NAME> --key <OBJECT_KEY>`
@@ -181,7 +182,7 @@ var CommandTemplates = []string{
 	azSQLEarliest, azSQLRestore, azSQLStatus, azPGBackup, azPGRestore, azPGStatus, azMySQLBackup, azMySQLRestore, azMySQLStatus,
 	gcSQLDescribe, gcSQLBackups, gcSQLClone, gcSQLRestore, gcSQLStatus, gcSQLScratch,
 
-	awsS3Versioning, awsS3Versions, awsS3Undelete, awsS3CopyBack, awsS3Head,
+	awsS3Versioning, awsS3Versions, awsS3Markers, awsS3Undelete, awsS3CopyBack, awsS3Head,
 	azBlobProps, azBlobList, azBlobUndelete, azBlobCopyBack, azBlobShow,
 	gcsDescribe, gcsVersions, gcsDeleted, gcsRestore, gcsCopyBack, gcsObjectLs,
 
@@ -236,7 +237,7 @@ var Placeholders = map[string]string{ //nolint:gosec // G101: CLI placeholder de
 	"<OBJECT_KEY_PREFIX>":          "Key prefix of the objects to look for.",
 	"<OBJECT_KEY>":                 "Key of the object to restore.",
 	"<OBJECT_NAME>":                "Name of the object to restore.",
-	"<DELETE_MARKER_VERSION_ID>":   "Version ID of the delete marker, from the version list.",
+	"<DELETE_MARKER_VERSION_ID>":   "Version ID of the delete marker, from the DeleteMarkers list, never the ID of an object version: delete-object with --version-id deletes that version permanently.",
 	"<VERSION_ID>":                 "Version ID of the object version to bring back, from the version list.",
 	"<STORAGE_ACCOUNT_NAME>":       "Name of the storage account.",
 	"<CONTAINER_NAME>":             "Blob container name.",
