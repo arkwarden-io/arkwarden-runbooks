@@ -67,7 +67,11 @@ The repository root is a composite Action that installs a signed, pinned release
 
 ## Status
 
-In development; the repository is private until the first release.
+Early: the command line and the documents it writes may still change before 1.0. Releases are on the [releases page](https://github.com/arkwarden-io/arkwarden-runbooks/releases).
+
+## Contributing
+
+See the organisation's [contributing guide](https://github.com/arkwarden-io/.github/blob/main/CONTRIBUTING.md). Contributions need a signed [CLA](CLA.md). Report vulnerabilities privately, as [SECURITY.md](SECURITY.md) says.
 
 ## Licence
 
