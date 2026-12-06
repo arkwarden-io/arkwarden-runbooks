@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.1.1](https://github.com/arkwarden-io/arkwarden-runbooks/compare/v0.1.0...v0.1.1) (2026-12-06)
+
+
+### Bug Fixes
+
+* **cli:** read a relative --out inside --repo, wherever the command runs from ([#11](https://github.com/arkwarden-io/arkwarden-runbooks/issues/11)) ([2d3f1c6](https://github.com/arkwarden-io/arkwarden-runbooks/commit/2d3f1c6a8974a4e35fe194cea00a538cf98de0711defb780799c9d6feeac184a))
+
 ## 0.1.0 (2026-12-06)
 
 
