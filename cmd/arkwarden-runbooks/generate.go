@@ -123,6 +123,7 @@ func (c *cli) generate(ctx context.Context, args []string) error {
 	if o.prose != "none" && !o.wantRunbooks() {
 		return usagef("--prose %s needs --runbooks", o.prose)
 	}
+	o.out = inRepo(o.repo, o.out)
 	l, err := newLayout(o.repo, o.out)
 	if err != nil {
 		return err
@@ -191,6 +192,15 @@ func (c *cli) proseFor(o genOptions, p *plan) (runbook.Prose, error) {
 type layout struct {
 	rel    string // out relative to the repository, slash-separated; "" for the root
 	prefix string // path from <out>/<env> back to the repository root
+}
+
+// inRepo resolves --out: a relative one is a path inside --repo, wherever the
+// command runs from, as the usage says; an absolute one is taken as it is.
+func inRepo(repo, out string) string {
+	if filepath.IsAbs(out) {
+		return out
+	}
+	return filepath.Join(repo, out)
 }
 
 func newLayout(repo, out string) (layout, error) {

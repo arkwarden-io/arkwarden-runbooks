@@ -26,6 +26,7 @@ func (c *cli) verify(args []string) error {
 	if err := parse(fs, args); err != nil {
 		return err
 	}
+	out = inRepo(repo, out)
 	l, err := newLayout(repo, out)
 	if err != nil {
 		return err

@@ -240,6 +240,38 @@ func TestOutDirectoryOfAnotherDepthStillLinksToTheCode(t *testing.T) {
 	}
 }
 
+// A relative --out is inside --repo, whichever directory the command runs from.
+func TestRelativeOutIsInsideTheRepository(t *testing.T) {
+	dir := fixture(t)
+	repo := filepath.Join(dir, "repo")
+	t.Chdir(t.TempDir())
+	inputs := []string{"--graph", filepath.Join(dir, "graph.json"), "--inventory", filepath.Join(dir, "inventory.json")}
+	for _, tc := range []struct {
+		name string
+		out  []string // the --out flag, if any
+		want string   // where the manifest should be, inside repo
+	}{
+		{"default", nil, "docs/arkwarden"},
+		{"relative", []string{"--out", "runbooks"}, "runbooks"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			args := append(append([]string{"generate", "--repo", repo}, inputs...), tc.out...)
+			if r := runCLI(t, args...); r.code != 0 {
+				t.Fatalf("generate exited %d: %s", r.code, r.stderr)
+			}
+			if _, err := os.Stat(filepath.Join(repo, filepath.FromSlash(tc.want), manifestName)); err != nil {
+				t.Fatalf("no manifest under %s in the repository: %v", tc.want, err)
+			}
+			if r := runCLI(t, append(append([]string{"verify", "--repo", repo}, inputs...), tc.out...)...); r.code != 0 {
+				t.Errorf("verify exited %d: %s", r.code, r.stderr)
+			}
+		})
+	}
+	if r := runCLI(t, append(append([]string{"generate", "--repo", repo}, inputs...), "--out", "../elsewhere")...); r.code != 2 {
+		t.Errorf("a relative --out that leaves --repo exited %d, want 2", r.code)
+	}
+}
+
 func TestManifestDoesNotChangeWhenOnlyTheCommitDoes(t *testing.T) {
 	if _, err := exec.LookPath("git"); err != nil {
 		t.Skip("git is not installed")
