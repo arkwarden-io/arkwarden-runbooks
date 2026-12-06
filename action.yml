@@ -246,7 +246,9 @@ runs:
       run: |
         bin="${BINARY:-arkwarden-runbooks}"
         "$bin" version
-        args=(generate "--repo=$REPO" "--out=$OUT" "--prose=$PROSE")
+        # --out is the workspace path of the documents; a relative one would be
+        # read inside --repo.
+        args=(generate "--repo=$REPO" "--out=$GITHUB_WORKSPACE/$OUT" "--prose=$PROSE")
         [[ -n "$INVENTORY" ]] && args+=("--inventory=$INVENTORY")
         [[ -n "$GRAPH" ]] && args+=("--graph=$GRAPH")
         [[ "$RUNBOOKS" == true ]] && args+=(--runbooks)
@@ -291,7 +293,7 @@ runs:
         GRAPH: ${{ inputs.graph }}
       # The same inputs as generate: the regions and accounts a document names are checked against them.
       run: |
-        args=("--repo=$REPO" "--out=$OUT")
+        args=("--repo=$REPO" "--out=$GITHUB_WORKSPACE/$OUT")
         [[ -n "$INVENTORY" ]] && args+=("--inventory=$INVENTORY")
         [[ -n "$GRAPH" ]] && args+=("--graph=$GRAPH")
         "${BINARY:-arkwarden-runbooks}" verify "${args[@]}"
