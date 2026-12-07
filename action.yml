@@ -6,7 +6,7 @@ description: Generate the architecture overview, resource catalogue, runbooks an
 author: Gabriel Ignat
 branding:
   icon: book-open
-  color: green
+  color: orange
 
 # The action installs a pinned release of arkwarden-runbooks, checks the
 # release's signature and checksum, runs `generate` and then `verify` on the
