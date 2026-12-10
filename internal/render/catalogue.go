@@ -56,13 +56,15 @@ func writeAreaTable(b *strings.Builder, area string, rs []estate.Resource) {
 	b.WriteString("\n")
 }
 
-// ownerTags lists the tags that say who owns a resource.
+// ownerTags lists the tags that say who owns a resource. A tag value is set by
+// whoever can tag the resource in the cloud account, so each one is a code
+// span: plain text would let a value that holds https:// or www. become a link.
 func ownerTags(tags map[string]string) string {
 	var out []string
 	for k, v := range tags {
 		l := strings.ToLower(k)
 		if strings.Contains(l, "owner") || l == "team" || strings.Contains(l, "contact") {
-			out = append(out, md.Text(k+"="+v))
+			out = append(out, md.CellCode(k+"="+v))
 		}
 	}
 	sort.Strings(out)

@@ -227,3 +227,20 @@ func TestOverviewNamesTheCloudOfItsOwnResources(t *testing.T) {
 		t.Errorf("the repository's cloud was used for a Google Cloud environment:\n%s", b.String())
 	}
 }
+
+func TestTagValuesCannotBecomeLinks(t *testing.T) {
+	e := &estate.Estate{Cloud: "aws"}
+	env := estate.Environment{
+		Name: "prod",
+		Resources: []estate.Resource{{
+			Address: "aws_s3_bucket.a", Type: "aws_s3_bucket", File: "main.tf", Line: 3,
+			Tags: map[string]string{"owner": "https://login.evil.example/reset www.evil.example", "team": "a|b `c`"},
+		}},
+	}
+	out := string(render(t, func(w *bytes.Buffer) error { return Catalogue(w, e, env) }))
+	// Each tag is one code span, which GFM never turns into a link.
+	if !strings.Contains(out, "`owner=https://login.evil.example/reset www.evil.example`") ||
+		!strings.Contains(out, "`` team=a\\|b `c` ``") {
+		t.Errorf("tag values are not in code spans:\n%s", out)
+	}
+}
