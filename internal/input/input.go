@@ -73,7 +73,7 @@ func Load(o Options) (*estate.Estate, error) {
 		warn = os.Stderr
 	}
 	for _, sk := range skipped {
-		fmt.Fprintf(warn, "warning: skipped %s: %s\n", sk.Rel, sk.Reason)
+		fmt.Fprintf(warn, "warning: skipped %s: %s\n", plain(sk.Rel), plain(sk.Reason))
 	}
 	gi := newGraphIndex(&g)
 	gi.roots = roots
@@ -443,11 +443,11 @@ func checkReadable(cfgs map[string]*dirConfig, roots []string, skipped []skipped
 	}
 	if len(dirs) > 0 {
 		sort.Strings(dirs)
-		return fmt.Errorf("local modules call each other in a cycle, with no root module that uses them: %s", strings.Join(dirs, ", "))
+		return fmt.Errorf("local modules call each other in a cycle, with no root module that uses them: %s", plain(strings.Join(dirs, ", ")))
 	}
 	for _, sk := range skipped {
 		if len(roots) == 0 || (sk.Unreadable && used[path.Dir(sk.Rel)]) {
-			return fmt.Errorf("cannot use %s: %s", sk.Rel, sk.Reason)
+			return fmt.Errorf("cannot use %s: %s", plain(sk.Rel), plain(sk.Reason))
 		}
 	}
 	return nil

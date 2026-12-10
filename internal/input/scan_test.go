@@ -182,3 +182,43 @@ func TestModuleCyclesFail(t *testing.T) {
 		t.Errorf("modules with no root: err = %v", err)
 	}
 }
+
+func TestRepositoryTextCannotForgeLogLines(t *testing.T) {
+	const name = "evil\n::warning::forged\x1b[31m.tf"
+	dir := t.TempDir()
+	write(t, dir, "envs/prod/main.tf", "resource \"aws_s3_bucket\" \"b\" {}\n")
+	write(t, dir, name, "resource \"aws_s3_bucket\" \"t\" {}\n")
+	var warn bytes.Buffer
+	if _, err := Load(Options{Repo: dir, Warn: &warn}); err != nil {
+		t.Fatal(err)
+	}
+	checkLines := func(what, text string) {
+		t.Helper()
+		if !strings.Contains(text, `evil\n::warning::forged\x1b[31m.tf`) {
+			t.Errorf("%s should show the escaped name:\n%q", what, text)
+		}
+		for _, line := range strings.Split(strings.TrimRight(text, "\n"), "\n") {
+			if strings.HasPrefix(line, "::") || strings.ContainsAny(line, "\x1b\r") {
+				t.Errorf("%s has a forged or control line %q", what, line)
+			}
+		}
+		if strings.Count(strings.TrimRight(text, "\n"), "\n") != 0 {
+			t.Errorf("%s spans several lines:\n%q", what, text)
+		}
+	}
+	checkLines("the warning", warn.String())
+
+	// With nothing else to read, the same file is an error, and the message is one line too.
+	dir = t.TempDir()
+	write(t, dir, name, "resource \"aws_s3_bucket\" \"t\" {}\n")
+	_, err := Load(Options{Repo: dir, Warn: &bytes.Buffer{}})
+	if err == nil {
+		t.Fatal("want an error")
+	}
+	checkLines("the error", err.Error())
+
+	// A parse message is escaped as well.
+	if got := plain("a\r\nb\u202ec"); got != `a\r\nb\u202ec` {
+		t.Errorf("plain = %q", got)
+	}
+}
