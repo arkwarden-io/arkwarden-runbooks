@@ -11,6 +11,10 @@
 // inventory/v1 keeps) so the redaction those files applied still holds.
 package estate
 
+// InstanceKey stands in for the index of a count or for_each instance in
+// Resource.Instance.
+const InstanceKey = "[<INSTANCE_KEY>]"
+
 // Estate is everything known about one repository, grouped by environment.
 type Estate struct {
 	// Cloud is aws, azure or google.
@@ -46,6 +50,11 @@ type Resource struct {
 	Account  string            // account, subscription or project, as graph/v1 names it
 	Region   string            // "" if global
 	Tags     map[string]string // only the tags inventory/v1 keeps (owner and the like)
+	// Instance is Address with an index placeholder, InstanceKey, after
+	// each segment (the resource or one of its enclosing module calls) that is
+	// declared with count or for_each, so a command can name one instance.
+	// It is empty when no segment is.
+	Instance string
 }
 
 // Module is one module call.
