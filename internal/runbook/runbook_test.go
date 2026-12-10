@@ -552,3 +552,45 @@ func planByID(t *testing.T, env estate.Environment, id string) Runbook {
 	t.Fatalf("no %s runbook in %v", id, ids(Plan(env)))
 	return Runbook{}
 }
+
+func TestStateCommandsNameOneInstanceOfACountOrForEachDatabase(t *testing.T) {
+	many := res("aws_db_instance.main", "aws_db_instance", "eu-west-1", "111122223333")
+	many.Instance = "aws_db_instance.main" + estate.InstanceKey
+	one := res("aws_db_instance.solo", "aws_db_instance", "eu-west-1", "111122223333")
+	env := estate.Environment{Name: "prod", Roots: []string{"envs/prod"}, Resources: []estate.Resource{many, one}}
+
+	var stateCmds = map[string][]string{}
+	for _, s := range planByID(t, env, DBRestore).Steps {
+		for _, verb := range []string{"state rm", "import", "state show"} {
+			if strings.Contains(s.Command, " "+verb+" ") {
+				stateCmds[s.Address] = append(stateCmds[s.Address], s.Command)
+			}
+		}
+	}
+	for _, c := range stateCmds["aws_db_instance.main"] {
+		if !strings.Contains(c, `'aws_db_instance.main[<INSTANCE_KEY>]'`) {
+			t.Errorf("an indexed resource's state command must name an instance: %s", c)
+		}
+		m, ok := MatchCommand(c)
+		if !ok || !reflect.DeepEqual(m.Addresses, []string{"aws_db_instance.main"}) {
+			t.Errorf("MatchCommand(%q) = %+v, %v: verify must read the indexed form as the plain address", c, m, ok)
+		}
+	}
+	for _, c := range stateCmds["aws_db_instance.solo"] {
+		if strings.Contains(c, "INSTANCE_KEY") {
+			t.Errorf("a plain resource has no instance key: %s", c)
+		}
+	}
+	var notes int
+	for _, s := range planByID(t, env, DBRestore).Steps {
+		if s.Command == "" && strings.Contains(s.Text, "count or for_each") {
+			notes++
+			if s.Address != "aws_db_instance.main" {
+				t.Errorf("the warning is for the indexed resource, not %s", s.Address)
+			}
+		}
+	}
+	if notes != 1 {
+		t.Errorf("want one count/for_each warning, got %d", notes)
+	}
+}

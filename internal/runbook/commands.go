@@ -7,12 +7,18 @@ import (
 	"regexp"
 	"strings"
 	"sync"
+
+	"github.com/arkwarden-io/arkwarden-runbooks/internal/estate"
 )
 
 // Command templates. A template is one shell line. It has two kinds of hole:
 //
-//   - {address}, {root}, {region} and {account} are filled from the resource the
-//     step is about, so a rendered command names this estate's resources.
+//   - {address}, {instance}, {root}, {region} and {account} are filled from the
+//     resource the step is about, so a rendered command names this estate's
+//     resources. {instance} is the address of one instance: for a resource
+//     declared with count or for_each, directly or through its module call, it
+//     ends each such segment in [<INSTANCE_KEY>], because state rm, import and
+//     state show on the bare address act on every instance (or none).
 //   - <UPPER_SNAKE> placeholders stay in the output. They stand for values the
 //     model does not carry (cloud identifiers, timestamps, file names) and are
 //     explained in the "Values to fill in" table, see Placeholders.
@@ -25,9 +31,9 @@ const (
 	tfPlanReplace  = `terraform -chdir={root} plan -replace={address}`
 	tfApplyReplace = `terraform -chdir={root} apply -replace={address}`
 	tfPlanExitcode = `terraform -chdir={root} plan -detailed-exitcode`
-	tfStateShow    = `terraform -chdir={root} state show {address}`
-	tfStateRm      = `terraform -chdir={root} state rm {address}`
-	tfImport       = `terraform -chdir={root} import {address} <IMPORT_ID>`
+	tfStateShow    = `terraform -chdir={root} state show {instance}`
+	tfStateRm      = `terraform -chdir={root} state rm {instance}`
+	tfImport       = `terraform -chdir={root} import {instance} <IMPORT_ID>`
 
 	// AWS RDS and Aurora.
 	awsRDSDescribe        = `aws rds describe-db-instances --region {region} --db-instance-identifier <DB_INSTANCE_ID> --query "DBInstances[0].[DBInstanceStatus,BackupRetentionPeriod,LatestRestorableTime]" --output text`
@@ -209,6 +215,7 @@ var CommandTemplates = []string{
 
 // Placeholders explains every <PLACEHOLDER> a command template contains.
 var Placeholders = map[string]string{ //nolint:gosec // G101: CLI placeholder descriptions, not credentials
+	"<INSTANCE_KEY>":               "The index of the instance, inside the brackets: a number for count, such as 0, or a quoted key for for_each, such as \"eu\". The address is in single quotes, so the quotes of a key stay as written.",
 	"<IMPORT_ID>":                  "The ID the provider's Import section documents for this resource type.",
 	"<DB_INSTANCE_ID>":             "Identifier of the RDS instance, from the console or `aws rds describe-db-instances`.",
 	"<DB_CLUSTER_ID>":              "Identifier of the Aurora or RDS cluster.",
@@ -339,7 +346,7 @@ const (
 	placeValueRE = `(?:` + quotedRE + `|` + bareRE + `|` + fallbackRE + `)`
 )
 
-var tokenRE = regexp.MustCompile(`\{(address|root|region|account)\}`)
+var tokenRE = regexp.MustCompile(`\{(address|instance|root|region|account)\}`)
 
 type compiled struct {
 	re    *regexp.Regexp
@@ -403,6 +410,8 @@ func MatchCommand(line string) (Match, bool) {
 			switch kind {
 			case "address":
 				out.Addresses = append(out.Addresses, v)
+			case "instance":
+				out.Addresses = append(out.Addresses, strings.ReplaceAll(v, estate.InstanceKey, ""))
 			case "root":
 				out.Roots = append(out.Roots, v)
 			case "region":

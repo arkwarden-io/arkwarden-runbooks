@@ -142,7 +142,7 @@ func planByType(p procedure, env estate.Environment, resources []estate.Resource
 		}
 		steps := fn(r)
 		if p.id == DBRestore {
-			steps = withRestoreSettings(r, steps, env, resources)
+			steps = append(indexNote(r), withRestoreSettings(r, steps, env, resources)...)
 		}
 		if p.id == ServiceScale && r.Type == "aws_ecs_service" {
 			steps = withECSAutoscaling(r, steps, env, resources)
@@ -172,8 +172,8 @@ func cloud(resourceType string) string {
 	return ""
 }
 
-// fill replaces the {address}, {root}, {region} and {account} holes of a
-// command template with the resource's values.
+// fill replaces the {address}, {instance}, {root}, {region} and {account}
+// holes of a command template with the resource's values.
 func fill(tpl string, r estate.Resource) string {
 	region, account := "<REGION>", "<ACCOUNT>"
 	switch cloud(r.Type) {
@@ -195,8 +195,13 @@ func fill(tpl string, r estate.Resource) string {
 	if root == "" {
 		root = "."
 	}
+	instance := r.Instance
+	if instance == "" {
+		instance = r.Address
+	}
 	return strings.NewReplacer(
 		"{address}", shellWord(r.Address),
+		"{instance}", shellWord(instance),
 		"{root}", shellWord(root),
 		"{region}", orElse(r.Region, region),
 		"{account}", orElse(r.Account, account),
