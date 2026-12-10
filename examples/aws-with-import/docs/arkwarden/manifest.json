@@ -12,7 +12,7 @@
     },
     {
       "path": "production/controls.md",
-      "sha256": "2c98ad741cdd15a52ef23c7a49ebec75f6dea97679c3a51dfd1d429350c4f4a8"
+      "sha256": "c19115e963c8ca5299707acda1c1c2045ca31ec414441730e516e611230ee125"
     },
     {
       "path": "production/runbooks/cert-renew.md",
@@ -52,7 +52,7 @@
     },
     {
       "path": "staging/controls.md",
-      "sha256": "3727c93ddc66a151b4d484e845cae59a6ffde287a62ceafecbb6777d8adbbd3c"
+      "sha256": "53f8ae4665c2f61eebc70904ce66cdfc37b9b85a0c2e56ccebbf5411ef72e7e8"
     },
     {
       "path": "staging/runbooks/cert-renew.md",

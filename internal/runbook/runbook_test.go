@@ -594,3 +594,30 @@ func TestStateCommandsNameOneInstanceOfACountOrForEachDatabase(t *testing.T) {
 		t.Errorf("want one count/for_each warning, got %d", notes)
 	}
 }
+
+func TestUncoveredTypesAreDisjointFromCoveredOnes(t *testing.T) {
+	for id, types := range CoveredTypes() {
+		for _, typ := range types {
+			if uncoveredStateful[typ] {
+				t.Errorf("%s has recipes for %s, which is also listed as uncovered", id, typ)
+			}
+		}
+	}
+}
+
+func TestUncoveredInGroupsByTypeAndIgnoresCoveredAndStatelessTypes(t *testing.T) {
+	env := estate.Environment{Resources: []estate.Resource{
+		res("aws_dynamodb_table.b", "aws_dynamodb_table", "", ""),
+		res("aws_dynamodb_table.a", "aws_dynamodb_table", "", ""),
+		res("aws_db_instance.main", "aws_db_instance", "", ""),
+		res("aws_vpc.main", "aws_vpc", "", ""),
+		res("google_redis_instance.c", "google_redis_instance", "", ""),
+	}}
+	want := []Uncovered{
+		{Type: "aws_dynamodb_table", Addresses: []string{"aws_dynamodb_table.a", "aws_dynamodb_table.b"}},
+		{Type: "google_redis_instance", Addresses: []string{"google_redis_instance.c"}},
+	}
+	if got := UncoveredIn(env); !reflect.DeepEqual(got, want) {
+		t.Errorf("UncoveredIn = %+v, want %+v", got, want)
+	}
+}

@@ -87,3 +87,14 @@ The Regulation binds manufacturers of products with digital elements: these rows
 ### A.8.24: Use of cryptography
 
 - [`key-rotate`](runbooks/key-rotate.md): `azurerm_key_vault_key.data`
+
+## What the runbooks cover
+
+Runbooks exist for these resource types only. region-failover applies to any of them that has resources in two or more regions.
+
+- `db-restore`: `aws_db_instance`, `aws_rds_cluster`, `azurerm_mssql_database`, `azurerm_mysql_flexible_server`, `azurerm_postgresql_flexible_server`, `google_sql_database_instance`
+- `storage-restore`: `aws_s3_bucket`, `azurerm_storage_account`, `google_storage_bucket`
+- `secret-rotate`: `aws_secretsmanager_secret`, `azurerm_key_vault_secret`, `google_secret_manager_secret`
+- `key-rotate`: `aws_kms_key`, `azurerm_key_vault_key`, `google_kms_crypto_key`
+- `cert-renew`: `aws_acm_certificate`, `azurerm_app_service_certificate`, `azurerm_app_service_managed_certificate`, `google_certificate_manager_certificate`, `google_compute_managed_ssl_certificate`
+- `service-scale`: `aws_autoscaling_group`, `aws_ecs_service`, `azurerm_app_service_plan`, `azurerm_kubernetes_cluster`, `azurerm_kubernetes_cluster_node_pool`, `azurerm_service_plan`, `google_cloud_run_service`, `google_cloud_run_v2_service`, `google_container_cluster`, `google_container_node_pool`

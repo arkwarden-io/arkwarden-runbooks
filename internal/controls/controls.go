@@ -8,10 +8,10 @@ import (
 	"io"
 	"slices"
 	"strings"
-	"unicode"
 
 	"github.com/arkwarden-io/arkwarden-runbooks/internal/estate"
 	"github.com/arkwarden-io/arkwarden-runbooks/internal/md"
+	"github.com/arkwarden-io/arkwarden-runbooks/internal/runbook"
 )
 
 // Control is one article or annex reference of a framework.
@@ -21,75 +21,11 @@ type Control struct {
 	Title     string
 }
 
-// For returns the controls a procedure gives evidence for, ordered by
-// framework (NIS2, DORA, CRA, ISO27001) and then by id. An unknown procedure id
-// gives nil.
-func For(procedureID string) []Control {
-	var out []Control
-	for _, en := range table {
-		if slices.Contains(en.procedures, procedureID) {
-			out = append(out, en.Control)
-		}
-	}
-	return out
-}
-
-// Covers returns the addresses of the resources in env that procedureID
-// applies to, sorted. It mirrors when the runbook package emits the
-// procedure: by resource type, for region-failover the types present in two or
-// more regions, and for finding-respond every resource.
-func Covers(procedureID string, env estate.Environment) []string {
-	var out []string
-	switch procedureID {
-	case findingRespond:
-		for _, r := range env.Resources {
-			out = append(out, r.Address)
-		}
-	case regionFailover:
-		regions := map[string]map[string]bool{}
-		for _, r := range env.Resources {
-			if r.Region == "" {
-				continue
-			}
-			if regions[r.Type] == nil {
-				regions[r.Type] = map[string]bool{}
-			}
-			regions[r.Type][r.Region] = true
-		}
-		for _, r := range env.Resources {
-			if len(regions[r.Type]) >= 2 {
-				out = append(out, r.Address)
-			}
-		}
-	default:
-		types := resourceTypes[procedureID]
-		for _, r := range env.Resources {
-			if slices.Contains(types, r.Type) {
-				out = append(out, r.Address)
-			}
-		}
-	}
-	slices.Sort(out)
-	return slices.Compact(out)
-}
-
-// Render writes controls.md for env, covering the procedures in ids.
-// The resources named for each procedure are those Covers finds. A procedure
-// with no resource in env is left out. An unknown procedure id is an error.
-func Render(w io.Writer, env estate.Environment, ids []string) error {
-	coverage := map[string][]string{}
-	for _, id := range ids {
-		if !slices.Contains(procedureIDs, id) {
-			return fmt.Errorf("controls: unknown procedure id %q", id)
-		}
-		coverage[id] = Covers(id, env)
-	}
-	return RenderCoverage(w, env, coverage)
-}
-
-// RenderCoverage is Render with the resources each procedure covers given by
-// the caller, keyed by procedure id (for example from the runbooks'
-// Resources). A procedure with no resources is left out.
+// RenderCoverage writes controls.md for env. coverage gives the resources each
+// procedure covers, keyed by procedure id: the Resources of the runbooks
+// runbook.Plan returned, so the runbook package alone decides what is
+// covered. A procedure with no resources is left out. An unknown procedure id
+// is an error.
 func RenderCoverage(w io.Writer, env estate.Environment, coverage map[string][]string) error {
 	for id := range coverage {
 		if !slices.Contains(procedureIDs, id) {
@@ -136,8 +72,41 @@ func RenderCoverage(w io.Writer, env estate.Environment, coverage map[string][]s
 	if !wrote {
 		b.WriteString("\nNo runbook of this environment maps to a control yet.\n")
 	}
+	writeCoverageNotes(&b, env)
 	_, err := io.WriteString(w, b.String())
 	return err
+}
+
+// writeCoverageNotes says which resource types have runbooks and lists the
+// resources of this environment that hold state but have none, so the mapping
+// above is not read as covering the whole estate.
+func writeCoverageNotes(b *strings.Builder, env estate.Environment) {
+	b.WriteString("\n## What the runbooks cover\n\n")
+	b.WriteString("Runbooks exist for these resource types only. region-failover applies to any of them that has resources in two or more regions.\n\n")
+	covered := runbook.CoveredTypes()
+	for _, id := range procedureIDs {
+		types := covered[id]
+		if len(types) == 0 {
+			continue
+		}
+		quoted := make([]string, len(types))
+		for i, t := range types {
+			quoted[i] = md.Code(t)
+		}
+		fmt.Fprintf(b, "- %s: %s\n", md.Code(id), strings.Join(quoted, ", "))
+	}
+	uncovered := runbook.UncoveredIn(env)
+	if len(uncovered) == 0 {
+		return
+	}
+	b.WriteString("\nThese resources of this environment hold data or state but have no runbook, so nothing above speaks to their backup or recovery:\n\n")
+	for _, u := range uncovered {
+		quoted := make([]string, len(u.Addresses))
+		for i, a := range u.Addresses {
+			quoted[i] = md.Code(a)
+		}
+		fmt.Fprintf(b, "- %s: %s\n", md.Code(u.Type), strings.Join(quoted, ", "))
+	}
 }
 
 func procedureLine(id string, addrs []string, total int) string {
@@ -150,37 +119,4 @@ func procedureLine(id string, addrs []string, total int) string {
 		quoted[i] = md.Code(a)
 	}
 	return link + strings.Join(quoted, ", ")
-}
-
-// naturalLess orders ids such as "A.5.30" before "A.8.6" and "Art. 9(4)(c)"
-// before "Art. 11": runs of digits compare as numbers.
-func naturalLess(a, b string) bool {
-	for a != "" && b != "" {
-		da, db := unicode.IsDigit(rune(a[0])), unicode.IsDigit(rune(b[0]))
-		if da && db {
-			na, ra := leadingRun(a, true)
-			nb, rb := leadingRun(b, true)
-			if len(na) != len(nb) { // no leading zeros in ids, so length orders numbers
-				return len(na) < len(nb)
-			}
-			if na != nb {
-				return na < nb
-			}
-			a, b = ra, rb
-			continue
-		}
-		if a[0] != b[0] {
-			return a[0] < b[0]
-		}
-		a, b = a[1:], b[1:]
-	}
-	return len(a) < len(b)
-}
-
-func leadingRun(s string, digits bool) (run, rest string) {
-	i := 0
-	for i < len(s) && unicode.IsDigit(rune(s[i])) == digits {
-		i++
-	}
-	return s[:i], s[i:]
 }
