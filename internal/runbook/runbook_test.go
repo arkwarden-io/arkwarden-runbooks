@@ -349,6 +349,12 @@ func TestRenderProse(t *testing.T) {
 	if !strings.Contains(withProse.String(), "   The API reads this secret at start-up.\n   Restart it after the change.\n") {
 		t.Errorf("prose not indented under step 1:\n%s", withProse.String())
 	}
+	if !strings.Contains(withProse.String(), "\n   "+ModelNoteMarker+"\n\n   The API reads this secret at start-up.\n") {
+		t.Errorf("model note not labelled as model-written:\n%s", withProse.String())
+	}
+	if strings.Contains(plain.String(), ModelNoteMarker) {
+		t.Errorf("a runbook with no model note carries the marker:\n%s", plain.String())
+	}
 	if plain.String() == withProse.String() {
 		t.Error("prose changed nothing")
 	}

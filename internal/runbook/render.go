@@ -19,6 +19,10 @@ type Prose interface {
 	Expand(ctx context.Context, rb Runbook) (map[int]string, error)
 }
 
+// ModelNoteMarker is the line that introduces a note a model wrote, so a reader
+// knows which text of a runbook is the template's and which is the model's.
+const ModelNoteMarker = "*Model-written note:*"
+
 // Render writes rb as Markdown. It is RenderContext with context.Background.
 func Render(w io.Writer, rb Runbook, prose Prose) error {
 	return RenderContext(context.Background(), w, rb, prose)
@@ -75,7 +79,8 @@ func RenderContext(ctx context.Context, w io.Writer, rb Runbook, prose Prose) er
 			fmt.Fprintf(&b, "\n%s%ssh\n%s%s\n%s%s\n", pad, fence, pad, command, pad, fence)
 		}
 		if x := strings.TrimSpace(extra[i]); x != "" {
-			b.WriteString("\n")
+			// A reader can tell the model's text from the template's.
+			b.WriteString("\n" + pad + ModelNoteMarker + "\n\n")
 			for _, line := range strings.Split(x, "\n") {
 				if line == "" {
 					b.WriteString("\n")
