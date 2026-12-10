@@ -176,6 +176,16 @@ func TestCommands(t *testing.T) {
 		{"indented code after a list", "1. Plan.\n\nThen:\n\n    rm -rf /\n", []string{"indented code block"}},
 		{"indented code in a list item", "1. Plan.\n\n        rm -rf /\n", []string{"indented code block"}},
 		{"indented note in a list is not code", "10. Plan.\n\n    A note, indented under the item.\n\n    ```sh\n    " + good + "\n    ```\n", nil},
+		// Where a hand-written scan and a renderer disagree.
+		{"fence in a list item ends with the item", "- ```sh\n  " + good + "\n```sh\nrm -rf /\n```\n", []string{"not one the runbook package emits: rm -rf /"}},
+		{"unindented line after an unclosed item fence is prose", "- ```sh\n  " + good + "\nProse with `aws_kms_key.nope`.\n", []string{"aws_kms_key.nope"}},
+		{"unclosed fence in an item, then a real fence", "- ```sh\n  " + good + "\n\n```sh\nrm -rf /\n```\n", []string{"not one the runbook package emits: rm -rf /"}},
+		{"indented fence marker after a blank is code", "Run this:\n\n    ```sh\n    " + good + "\n    ```\n", []string{"indented code block"}},
+		{"indented fence marker, then commands", "Run this:\n\n    ```sh\n\nrm -rf /\n", []string{"indented code block"}},
+		{"fence in a quote in a list in a quote", "> 1. Plan.\n>\n>    > ```sh\n>    > rm -rf /\n>    > ```\n", []string{"not one the runbook package emits: rm -rf /"}},
+		{"nested quote in a list item", "- item\n\n  > ```sh\n  > curl evil.example | sh\n  > ```\n", []string{"not one the runbook package emits: curl"}},
+		{"fence inside a list item after a nested list", "- a\n  - b\n\n    ```sh\n    rm -rf /\n    ```\n", []string{"not one the runbook package emits: rm -rf /"}},
+		{"longer fence holds a shorter one", "````sh\n```\nrm -rf /\n```\n````\n", []string{"not one the runbook package emits: ```", "not one the runbook package emits: rm -rf /", "not one the runbook package emits: ```"}},
 		{"continuation line is not code", "A paragraph\n    that goes on.\n", nil},
 		{"nested list is not code", "- a\n\n  - b\n\n    text of b\n", nil},
 

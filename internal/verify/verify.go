@@ -4,6 +4,7 @@
 package verify
 
 import (
+	"bytes"
 	"fmt"
 	"net/url"
 	"os"
@@ -13,6 +14,10 @@ import (
 	"slices"
 	"sort"
 	"strings"
+
+	"github.com/yuin/goldmark"
+	"github.com/yuin/goldmark/ast"
+	"github.com/yuin/goldmark/text"
 
 	"github.com/arkwarden-io/arkwarden-runbooks/internal/estate"
 	"github.com/arkwarden-io/arkwarden-runbooks/internal/runbook"
@@ -88,126 +93,82 @@ func (c checker) problem(line int, format string, args ...any) {
 	c.add(Problem{File: c.name, Line: line, Message: fmt.Sprintf(format, args...)})
 }
 
+// document checks one document. The block structure comes from a CommonMark
+// parser, so what the checks call a code block is what a renderer shows as one,
+// in a list, a block quote or anywhere nested; a hand-written scan of the lines
+// disagrees with a renderer at the edges, and the difference is a command no one
+// checked. Every fenced block not tagged with a data language is checked as
+// shell, an indented code block is a problem, and the other lines are prose.
 func (c checker) document(body string) {
-	var fence string // the opening fence marker while inside a block
-	var shell, quoted bool
-	prevBlank := true // the line before is blank, or this is the first line
-	var lists []int   // content offsets of the list items the line is inside
-	for i, raw := range strings.Split(strings.ReplaceAll(body, "\r\n", "\n"), "\n") {
-		n := i + 1
-		text, depth := stripQuote(raw)
-		trimmed := strings.TrimSpace(text)
-		if fence != "" {
-			if quoted && depth == 0 {
-				fence = "" // the block quote ended, and a fence ends with its container
-			} else {
-				if closesFence(trimmed, fence) {
-					fence = ""
-					prevBlank = false
-				} else if shell {
-					c.command(n, trimmed)
+	src := []byte(strings.ReplaceAll(body, "\r\n", "\n"))
+	lines := bytes.Split(src, []byte("\n"))
+	starts := make([]int, len(lines)) // byte offset of each line
+	for i, off := 0, 0; i < len(lines); i++ {
+		starts[i] = off
+		off += len(lines[i]) + 1
+	}
+	lineOf := func(off int) int { // 1-based
+		return sort.Search(len(starts), func(i int) bool { return starts[i] > off })
+	}
+
+	code := map[int]bool{} // lines that are part of a code block, fences included
+	doc := goldmark.DefaultParser().Parse(text.NewReader(src))
+	_ = ast.Walk(doc, func(n ast.Node, entering bool) (ast.WalkStatus, error) {
+		if !entering {
+			return ast.WalkContinue, nil
+		}
+		switch b := n.(type) {
+		case *ast.FencedCodeBlock:
+			shell := b.Info == nil || isShell(string(b.Info.Segment.Value(src)))
+			first, last := 0, 0
+			for i := 0; i < b.Lines().Len(); i++ {
+				seg := b.Lines().At(i)
+				ln := lineOf(seg.Start)
+				if first == 0 {
+					first = ln
 				}
-				continue
+				last = ln
+				code[ln] = true
+				if shell {
+					c.command(ln, strings.TrimSpace(string(seg.Value(src))))
+				}
+			}
+			if b.Info != nil {
+				code[lineOf(b.Info.Segment.Start)] = true // the opening fence
+			} else if first > 1 {
+				code[first-1] = true
+			}
+			if last > 0 && last < len(lines) && isFenceLine(string(lines[last])) { // the closing fence; none if the container ended the block
+				code[last+1] = true
+			}
+		case *ast.CodeBlock:
+			reported := false
+			for i := 0; i < b.Lines().Len(); i++ {
+				seg := b.Lines().At(i)
+				ln := lineOf(seg.Start)
+				code[ln] = true
+				if t := strings.TrimSpace(string(seg.Value(src))); t != "" && !reported {
+					reported = true
+					c.problem(ln, "indented code block is not one the runbook package emits: %s", t)
+				}
 			}
 		}
-		if marker, info, ok := opensFence(stripListMarkers(trimmed)); ok {
-			fence, shell, quoted = marker, isShell(info), depth > 0
-			continue
+		return ast.WalkContinue, nil
+	})
+
+	for i, raw := range lines {
+		if !code[i+1] {
+			c.prose(i+1, string(raw))
 		}
-		if trimmed == "" {
-			prevBlank = true
-			continue
-		}
-		if c.indentedCode(n, text, prevBlank, &lists) {
-			prevBlank = false
-			continue
-		}
-		prevBlank = false
-		c.prose(n, raw)
 	}
 }
 
-// indentedCode keeps track of the list items a line is inside and reports
-// whether the line is an indented code block, which CommonMark renders as code
-// but which the checks above never see: the runbook package emits none, so one
-// is a problem.
-func (c checker) indentedCode(line int, text string, prevBlank bool, lists *[]int) bool {
-	ind := indentOf(text)
-	if prevBlank { // a blank line ends the list items the line is not indented into
-		for len(*lists) > 0 && ind < (*lists)[len(*lists)-1] {
-			*lists = (*lists)[:len(*lists)-1]
-		}
-	}
-	if m := listItemRE.FindStringSubmatch(text); m != nil {
-		for len(*lists) > 0 && ind < (*lists)[len(*lists)-1] {
-			*lists = (*lists)[:len(*lists)-1]
-		}
-		spaces := len(m[3])
-		if spaces == 0 || spaces > 4 {
-			spaces = 1
-		}
-		*lists = append(*lists, ind+len(m[2])+spaces)
-		return false
-	}
-	base := 0
-	if len(*lists) > 0 {
-		base = (*lists)[len(*lists)-1]
-	}
-	if prevBlank && ind >= base+4 {
-		c.problem(line, "indented code block is not one the runbook package emits: %s", strings.TrimSpace(text))
-		return true
-	}
-	return false
-}
-
-// indentOf is the width of the leading white space of s, a tab counting as four.
-func indentOf(s string) int {
-	n := 0
-	for _, r := range s {
-		switch r {
-		case ' ':
-			n++
-		case '\t':
-			n += 4
-		default:
-			return n
-		}
-	}
-	return n
-}
-
-// listItemRE matches the start of a list item: the indent, the marker, and the
-// spaces after it.
-var listItemRE = regexp.MustCompile(`^(\s*)([-+*]|\d{1,9}[.)])( *)(?:\S|$)`)
-
-// stripQuote removes the block quote markers at the start of a line and returns
-// the rest with the number of levels.
-func stripQuote(s string) (string, int) {
-	depth := 0
-	for {
-		t := strings.TrimLeft(s, " \t")
-		if !strings.HasPrefix(t, ">") {
-			return s, depth
-		}
-		s = strings.TrimPrefix(strings.TrimPrefix(t, ">"), " ")
-		depth++
-	}
-}
-
-// stripListMarkers removes the list item markers at the start of a trimmed line
-// ("- ", "1. ", and a block quote inside one), so a fence that opens inside a
-// list item is seen as the fence it is.
-func stripListMarkers(s string) string {
-	for {
-		m := listItemRE.FindStringSubmatch(s)
-		if m == nil || m[3] == "" && s != m[2] {
-			return s
-		}
-		s = strings.TrimLeft(strings.TrimPrefix(strings.TrimLeft(s, " \t"), m[2]), " \t")
-		if t, d := stripQuote(s); d > 0 {
-			s = strings.TrimSpace(t)
-		}
-	}
+// isFenceLine reports whether a line is nothing but a code fence, which is what
+// closes a fenced block, once the white space and block quote markers are gone.
+func isFenceLine(line string) bool {
+	t := strings.TrimLeft(line, " \t>")
+	t = strings.TrimRight(t, " \t")
+	return len(t) >= 3 && (strings.Trim(t, "`") == "" || strings.Trim(t, "~") == "")
 }
 
 // command checks one line of a shell block.
@@ -460,29 +421,6 @@ func templateStart(span string) bool {
 		}
 	}
 	return false
-}
-
-// opensFence reports whether a trimmed line opens a fenced block, with the
-// marker and the info string.
-func opensFence(trimmed string) (marker, info string, ok bool) {
-	for _, ch := range []string{"`", "~"} {
-		n := 0
-		for n < len(trimmed) && trimmed[n:n+1] == ch {
-			n++
-		}
-		if n >= 3 {
-			info = strings.TrimSpace(trimmed[n:])
-			if ch == "`" && strings.Contains(info, "`") {
-				return "", "", false // inline code, not a fence
-			}
-			return strings.Repeat(ch, n), info, true
-		}
-	}
-	return "", "", false
-}
-
-func closesFence(trimmed, marker string) bool {
-	return strings.HasPrefix(trimmed, marker) && strings.Trim(trimmed, marker[:1]) == ""
 }
 
 // isShell is true for every fence except one tagged with a language that is
