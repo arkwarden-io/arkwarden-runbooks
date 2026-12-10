@@ -109,6 +109,13 @@
       "status_basis": "state"
     },
     {
+      "type": "aws_iam_role_policy",
+      "id": "ledger-prod-assets-replication:replicate-assets",
+      "account": "123456789012",
+      "status": "managed",
+      "status_basis": "state"
+    },
+    {
       "type": "aws_iam_role",
       "id": "ledger-prod-execution",
       "account": "123456789012",
@@ -470,13 +477,13 @@
   },
   "coverage": {
     "totals": {
-      "discovered": 51,
-      "imported": 45,
+      "discovered": 52,
+      "imported": 46,
       "left_out": 6,
       "skipped": 0,
       "excluded": 0,
       "failed": 0,
-      "managed": 45,
+      "managed": 46,
       "other_tool": 2,
       "cloud": 0
     },
@@ -485,13 +492,13 @@
       {
         "scope": "123456789012",
         "counts": {
-          "discovered": 29,
-          "imported": 25,
+          "discovered": 30,
+          "imported": 26,
           "left_out": 4,
           "skipped": 0,
           "excluded": 0,
           "failed": 0,
-          "managed": 25,
+          "managed": 26,
           "other_tool": 1,
           "cloud": 0
         }
