@@ -1,0 +1,70 @@
+# Copyright 2026 Gabriel Ignat
+# SPDX-License-Identifier: AGPL-3.0-only
+
+name: Action
+
+# Runs the composite Action of this repository (action.yml) on a freshly built
+# binary, on Linux and Windows, against an example estate. The install path,
+# which downloads a release and checks its signature, needs a published
+# release; action-release.yml runs it after each one.
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  smoke:
+    name: run the Action (${{ matrix.os }})
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
+    steps:
+      - name: Check out the code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Install Go
+        uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: go.mod
+      - name: Build the binary
+        shell: bash
+        run: go build -o "$RUNNER_TEMP/arkwarden-runbooks" ./cmd/arkwarden-runbooks
+      # generate and verify, with the inventory and graph, the runbooks and the
+      # controls: the committed documents of the example are what this
+      # produces, so on Linux nothing may change. (A Windows checkout may
+      # convert line endings, so there only the run itself is checked.)
+      - name: Run the Action
+        id: action
+        uses: ./
+        with:
+          binary: ${{ runner.temp }}/arkwarden-runbooks
+          repo: examples/aws-with-import
+          inventory: examples/aws-with-import/inventory.json
+          graph: examples/aws-with-import/graph.json
+          out: examples/aws-with-import/docs/arkwarden
+          runbooks: "true"
+          controls: "true"
+      - name: Check the Action found nothing to change
+        if: runner.os == 'Linux'
+        shell: bash
+        env:
+          CHANGED: ${{ steps.action.outputs.changed }}
+          FILES: ${{ steps.action.outputs.changed-files }}
+        run: |
+          if [[ "$CHANGED" != false ]]; then
+            echo "::error::the Action reported changes to the committed example documents"
+            echo "$FILES"
+            exit 1
+          fi
