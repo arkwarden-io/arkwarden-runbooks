@@ -16,10 +16,14 @@ var (
 	// expired (a token the Cloud mints lives at most an hour).
 	ErrManagedToken = errors.New("llm: the ArkWarden proxy token was refused (missing, invalid or expired); " +
 		"set a fresh ARKWARDEN_PROXY_TOKEN, or use --prose none or --prose key to run without ArkWarden")
-	// ErrManagedPlan is the proxy's 402 or 403: the plan, the budget or the
-	// token's allowance does not cover the call.
+	// ErrManagedPlan is the proxy's 403: the token's plan does not cover
+	// managed prose.
 	ErrManagedPlan = errors.New("llm: managed prose needs an ArkWarden Cloud plan of Team or above; " +
 		"use --prose none or --prose key to run without ArkWarden")
+	// ErrManagedBudget is the proxy's 402: the plan covers managed prose, but
+	// its budget or prepaid balance is used up.
+	ErrManagedBudget = errors.New("llm: the managed-AI budget or balance is used up; " +
+		"top it up in ArkWarden Cloud, or use --prose none or --prose key to run without it")
 )
 
 // Managed is the ArkWarden managed proxy backend.
@@ -35,8 +39,8 @@ var (
 // by default, meters the call against the token's plan and budget, and never
 // returns the upstream credential. output_config is left out too, because the
 // proxy does not translate it. Its refusals map as follows: 401 to
-// ErrManagedToken, 402 and 403 to ErrManagedPlan; any other status is a
-// *StatusError.
+// ErrManagedToken, 402 to ErrManagedBudget and 403 to ErrManagedPlan; any other
+// status is a *StatusError.
 type Managed struct{ c *client }
 
 // NewManaged returns the managed backend. The bearer token is cfg.Token or
@@ -52,27 +56,28 @@ func NewManaged(cfg Config) (*Managed, error) {
 	return &Managed{c: c}, nil
 }
 
-// Expand implements Prose.
+// Expand implements Prose. A long runbook goes in several calls; on an error
+// the notes of the calls that succeeded are returned with it.
 func (m *Managed) Expand(ctx context.Context, rb Runbook) (map[int]string, error) {
-	if len(rb.Steps) == 0 {
-		return map[int]string{}, nil
-	}
-	system, prompt := buildPrompt(rb)
-	req := messagesRequest{
-		MaxTokens: maxOutputTokens,
-		System:    system,
-		Messages:  []message{{Role: "user", Content: prompt}},
-	}
-	notes, err := m.c.expandMessages(ctx, rb, req, func(h http.Header) {
+	notes, err := m.c.expand(ctx, rb, func(part Runbook) messagesRequest {
+		system, prompt := buildPrompt(part)
+		return messagesRequest{
+			MaxTokens: maxOutputTokens,
+			System:    system,
+			Messages:  []message{{Role: "user", Content: prompt}},
+		}
+	}, func(h http.Header) {
 		h.Set("Authorization", "Bearer "+m.c.token)
 	})
 	var se *StatusError
 	if errors.As(err, &se) {
 		switch se.Status {
 		case http.StatusUnauthorized:
-			return nil, ErrManagedToken
-		case http.StatusPaymentRequired, http.StatusForbidden:
-			return nil, ErrManagedPlan
+			return notes, ErrManagedToken
+		case http.StatusPaymentRequired:
+			return notes, ErrManagedBudget
+		case http.StatusForbidden:
+			return notes, ErrManagedPlan
 		}
 	}
 	return notes, err

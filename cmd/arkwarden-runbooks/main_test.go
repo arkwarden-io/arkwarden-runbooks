@@ -324,7 +324,7 @@ func TestProseNeedsConsentAfterTheEstimate(t *testing.T) {
 		stdout.Reset()
 		stderr.Reset()
 		c := newCLI(&stdout, &stderr, func(k string) string { return env[k] })
-		c.newProse = func(string) (llm.Prose, error) { return fake, nil }
+		c.newProse = func(string, proseLimits) (llm.Prose, error) { return fake, nil }
 		return c.run(t.Context(), generateArgs(dir, append([]string{"--runbooks", "--prose", "key"}, extra...)...))
 	}
 

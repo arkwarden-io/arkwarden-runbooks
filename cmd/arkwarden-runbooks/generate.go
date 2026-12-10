@@ -25,6 +25,7 @@ import (
 type genOptions struct {
 	repo, inventory, graph, out, prose string
 	runbooks, controls, yes            bool
+	maxCalls, maxTokens                int
 }
 
 func (o *genOptions) flags(fs *flag.FlagSet) {
@@ -35,6 +36,8 @@ func (o *genOptions) flags(fs *flag.FlagSet) {
 	fs.BoolVar(&o.runbooks, "runbooks", false, "also write the runbooks")
 	fs.BoolVar(&o.controls, "controls", false, "also write the control mapping, which links to the runbooks and so writes them too")
 	fs.StringVar(&o.prose, "prose", "none", "where extra step text comes from: none, managed or key")
+	fs.IntVar(&o.maxCalls, "max-calls", llm.DefaultMaxCalls, "the most model calls a run may make, retries included; a larger estimate is refused, even with --yes or CI=true")
+	fs.IntVar(&o.maxTokens, "max-tokens", llm.DefaultMaxTokens, "the most input plus output tokens a run may use; a larger estimate is refused, even with --yes or CI=true")
 }
 
 func (o *genOptions) validate() error {
@@ -42,6 +45,9 @@ func (o *genOptions) validate() error {
 	case "none", "managed", "key":
 	default:
 		return usagef("--prose must be none, managed or key, not %q", o.prose)
+	}
+	if o.maxCalls < 1 || o.maxTokens < 1 {
+		return usagef("--max-calls and --max-tokens must be at least 1")
 	}
 	return nil
 }
@@ -87,6 +93,12 @@ func (p *plan) llmRunbooks() []llm.Runbook {
 	return out
 }
 
+// overCeiling reports whether the estimated prose is more than the run may
+// spend.
+func (o *genOptions) overCeiling(cost llm.Cost) bool {
+	return cost.Calls > o.maxCalls || cost.InputTokens+cost.OutputTokens > o.maxTokens
+}
+
 func (c *cli) estimate(ctx context.Context, args []string) error {
 	var o genOptions
 	fs := c.flagSet("estimate")
@@ -105,7 +117,11 @@ func (c *cli) estimate(ctx context.Context, args []string) error {
 	if err != nil {
 		return err
 	}
-	fmt.Fprintln(c.stdout, llm.Estimate(p.llmRunbooks(), ""))
+	cost := llm.Estimate(p.llmRunbooks(), "")
+	fmt.Fprintln(c.stdout, cost)
+	if o.overCeiling(cost) {
+		fmt.Fprintf(c.stdout, "over the ceiling of %d call(s) and %d tokens: generate would refuse; raise --max-calls or --max-tokens\n", o.maxCalls, o.maxTokens)
+	}
 	return ctx.Err()
 }
 
@@ -177,14 +193,18 @@ func (c *cli) proseFor(o genOptions, p *plan) (runbook.Prose, error) {
 		return nil, nil
 	}
 	fmt.Fprintln(c.stdout, "prose estimate:", cost)
+	if o.overCeiling(cost) {
+		return nil, fmt.Errorf("--prose %s would exceed the ceiling of %d call(s) and %d tokens; "+
+			"raise --max-calls or --max-tokens, or use --prose none", o.prose, o.maxCalls, o.maxTokens)
+	}
 	if !o.yes && c.getenv("CI") != "true" {
 		return nil, usagef("--prose %s would make %d call(s); add --yes to proceed", o.prose, cost.Calls)
 	}
-	backend, err := c.newProse(o.prose)
+	backend, err := c.newProse(o.prose, proseLimits{calls: o.maxCalls, tokens: o.maxTokens})
 	if err != nil {
 		return nil, err
 	}
-	return proseAdapter{backend}, nil
+	return &proseAdapter{backend: backend, warn: c.stderr}, nil
 }
 
 // layout says where the output directory sits in the repository: the documents

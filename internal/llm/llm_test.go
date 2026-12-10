@@ -94,7 +94,7 @@ func TestManagedRefusals(t *testing.T) {
 		want   error
 	}{
 		{401, `{"error":{"type":"authentication_error","message":"invalid proxy token ` + secret + `"}}`, ErrManagedToken},
-		{402, `{"error":{"type":"billing_error","code":"budget_spent","message":"spent ` + secret + `"}}`, ErrManagedPlan},
+		{402, `{"error":{"type":"billing_error","code":"budget_spent","message":"spent ` + secret + `"}}`, ErrManagedBudget},
 		{403, `{"error":{"type":"permission_error","message":"not entitled ` + secret + `"}}`, ErrManagedPlan},
 	}
 	for _, tc := range cases {
@@ -102,7 +102,7 @@ func TestManagedRefusals(t *testing.T) {
 			w.WriteHeader(tc.status)
 			_, _ = w.Write([]byte(tc.body))
 		}))
-		m, err := NewManaged(Config{BaseURL: srv.URL, Token: secret})
+		m, err := NewManaged(Config{BaseURL: srv.URL, Token: secret, Backoff: time.Millisecond})
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -120,6 +120,10 @@ func TestManagedRefusals(t *testing.T) {
 		!strings.Contains(msg, "--prose none or --prose key") {
 		t.Errorf("plan message: %s", msg)
 	}
+	// A spent budget is not a missing plan: the two say different things to do.
+	if msg := ErrManagedBudget.Error(); strings.Contains(msg, "plan of Team") || !strings.Contains(msg, "top it up") {
+		t.Errorf("budget message: %s", msg)
+	}
 	if msg := ErrManagedToken.Error(); !strings.Contains(msg, "missing, invalid or expired") {
 		t.Errorf("token message: %s", msg)
 	}
@@ -131,7 +135,7 @@ func TestManagedOtherStatusesStayStatusErrors(t *testing.T) {
 			w.WriteHeader(status)
 			_, _ = w.Write([]byte(`{"error":{"type":"rate_limit_error","message":"` + secret + `"}}`))
 		}))
-		m, _ := NewManaged(Config{BaseURL: srv.URL, Token: secret})
+		m, _ := NewManaged(Config{BaseURL: srv.URL, Token: secret, Backoff: time.Millisecond})
 		_, err := m.Expand(context.Background(), sampleRunbook())
 		srv.Close()
 		var se *StatusError
@@ -257,7 +261,7 @@ func TestErrorsLeakNothing(t *testing.T) {
 	}
 	// A transport error must not embed the URL or the token either.
 	srv.Close()
-	m, _ := NewManaged(Config{BaseURL: srv.URL, Token: secret})
+	m, _ := NewManaged(Config{BaseURL: srv.URL, Token: secret, Backoff: time.Millisecond})
 	if _, err := m.Expand(context.Background(), sampleRunbook()); err == nil || strings.Contains(err.Error(), secret) {
 		t.Errorf("transport error: %v", err)
 	}
@@ -273,7 +277,7 @@ func TestTimeoutAndCancel(t *testing.T) {
 	}))
 	defer srv.Close()
 	defer close(release)
-	m, _ := NewManaged(Config{BaseURL: srv.URL, Token: secret, Timeout: 50 * time.Millisecond})
+	m, _ := NewManaged(Config{BaseURL: srv.URL, Token: secret, Timeout: 50 * time.Millisecond, Backoff: time.Millisecond})
 	start := time.Now()
 	_, err := m.Expand(context.Background(), sampleRunbook())
 	if err == nil || !strings.Contains(err.Error(), "timed out") || time.Since(start) > 5*time.Second {

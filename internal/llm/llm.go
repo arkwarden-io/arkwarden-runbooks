@@ -17,6 +17,7 @@ import (
 	"regexp"
 	"strconv"
 	"strings"
+	"sync"
 	"time"
 	"unicode"
 )
@@ -57,6 +58,16 @@ const (
 	maxNoteRunes     = 600
 )
 
+// Defaults for the retry and the ceiling on one run.
+const (
+	defaultRetries = 2
+	defaultBackoff = time.Second
+	// DefaultMaxCalls and DefaultMaxTokens bound what one run may spend: calls
+	// (retries included) and the input plus output tokens the API reports.
+	DefaultMaxCalls  = 100
+	DefaultMaxTokens = 2_000_000
+)
+
 // Config configures either backend.
 type Config struct {
 	// BaseURL is the proxy's base URL (required for the managed backend) or
@@ -75,15 +86,34 @@ type Config struct {
 	// HTTPClient replaces the default client. Its redirects are still not
 	// followed, and its Timeout is replaced by Config.Timeout when unset.
 	HTTPClient *http.Client
+	// Retries is how many times a call that failed for a reason that may pass
+	// (a timeout, a connection error, HTTP 429, 5xx or 529) is repeated, with
+	// a growing pause (default 2; negative for none).
+	Retries int
+	// Backoff is the first pause between attempts; it doubles each time
+	// (default 1s).
+	Backoff time.Duration
+	// MaxCalls and MaxTokens end a run that would spend more: the calls made,
+	// retries included, and the input plus output tokens the API reported
+	// (defaults DefaultMaxCalls and DefaultMaxTokens). One value covers the
+	// backend, which a run builds once.
+	MaxCalls  int
+	MaxTokens int
 }
 
 // client is the part both backends share: a credential, a base URL and one
 // request path with strict limits.
 type client struct {
-	base  *url.URL
-	token string
-	model string
-	http  *http.Client
+	base    *url.URL
+	token   string
+	model   string
+	http    *http.Client
+	retries int
+	backoff time.Duration
+
+	mu                sync.Mutex
+	calls, tokens     int
+	maxCalls, maxToks int
 }
 
 func newClient(cfg Config, envVar, defaultBase string) (*client, error) {
@@ -123,7 +153,23 @@ func newClient(cfg Config, envVar, defaultBase string) (*client, error) {
 	}
 	// A redirect would carry the credential header to another host.
 	hc.CheckRedirect = func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }
-	return &client{base: base, token: token, model: cfg.Model, http: hc}, nil
+	c := &client{base: base, token: token, model: cfg.Model, http: hc,
+		retries: cfg.Retries, backoff: cfg.Backoff, maxCalls: cfg.MaxCalls, maxToks: cfg.MaxTokens}
+	if c.retries == 0 {
+		c.retries = defaultRetries
+	} else if c.retries < 0 {
+		c.retries = 0
+	}
+	if c.backoff <= 0 {
+		c.backoff = defaultBackoff
+	}
+	if c.maxCalls <= 0 {
+		c.maxCalls = DefaultMaxCalls
+	}
+	if c.maxToks <= 0 {
+		c.maxToks = DefaultMaxTokens
+	}
+	return c, nil
 }
 
 func isLoopback(host string) bool {
@@ -219,11 +265,18 @@ func transportError(ctx context.Context, host string, err error) error {
 	switch {
 	case errors.Is(ctx.Err(), context.Canceled):
 		return fmt.Errorf("llm: request to %s canceled: %w", host, context.Canceled)
-	case errors.Is(ctx.Err(), context.DeadlineExceeded), isTimeout(err):
-		return fmt.Errorf("llm: request to %s timed out", host)
+	case errors.Is(ctx.Err(), context.DeadlineExceeded):
+		return fmt.Errorf("llm: request to %s timed out: %w", host, context.DeadlineExceeded)
+	case isTimeout(err):
+		return &transportErr{fmt.Sprintf("llm: request to %s timed out", host)}
 	}
-	return fmt.Errorf("llm: request to %s failed", host) // the cause can embed the URL
+	return &transportErr{fmt.Sprintf("llm: request to %s failed", host)} // the cause can embed the URL
 }
+
+// transportErr is a request that got no answer, for a reason that may pass.
+type transportErr struct{ msg string }
+
+func (e *transportErr) Error() string { return e.msg }
 
 func isTimeout(err error) bool {
 	var ne net.Error

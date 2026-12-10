@@ -55,7 +55,7 @@ type cli struct {
 	stdout, stderr io.Writer
 	getenv         func(string) string
 	// newProse builds the model backend for --prose managed or key.
-	newProse func(kind string) (llm.Prose, error)
+	newProse func(kind string, limits proseLimits) (llm.Prose, error)
 }
 
 func main() {
