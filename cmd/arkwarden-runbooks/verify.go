@@ -5,7 +5,9 @@ package main
 
 import (
 	"fmt"
+	"io/fs"
 	"os"
+	"path"
 	"sort"
 	"strings"
 
@@ -57,16 +59,21 @@ func (c *cli) verify(args []string) error {
 		}
 		return fmt.Errorf("%d problem(s) in the documents under %s", len(lines), out)
 	}
-	fmt.Fprintf(c.stdout, "%d documents under %s check out\n", len(m.Files), out)
+	fmt.Fprintf(c.stdout, "%d documents under %s check out\n", len(docs), out)
 	return nil
 }
 
 // readListed reads the files the manifest lists and reports the ones that are
-// missing or whose hash differs.
+// missing or whose hash differs. It then reads every other Markdown file under
+// the output directory, which it reports as not listed: manifest.json lives in
+// the repository, so a pull request can edit it, and a document it leaves out
+// must not skip the checks.
 func readListed(root *os.Root, m *manifest) (map[string][]byte, []string) {
 	docs := map[string][]byte{}
 	var lines []string
+	listed := map[string]bool{}
 	for _, f := range m.Files {
+		listed[f.Path] = true
 		body, err := root.ReadFile(f.Path)
 		if err != nil {
 			lines = append(lines, fmt.Sprintf("%s: listed in %s but cannot be read", f.Path, manifestName))
@@ -77,7 +84,33 @@ func readListed(root *os.Root, m *manifest) (map[string][]byte, []string) {
 		}
 		docs[f.Path] = body
 	}
+	err := fs.WalkDir(root.FS(), ".", func(p string, d fs.DirEntry, err error) error {
+		if err != nil {
+			lines = append(lines, fmt.Sprintf("%s: cannot be read", p))
+			return nil //nolint:nilerr // reported as a problem; the walk goes on to the other files
+		}
+		if d.IsDir() || !isMarkdown(p) || listed[p] {
+			return nil
+		}
+		lines = append(lines, fmt.Sprintf("%s: not listed in %s; generate did not write it, so remove it or run generate", p, manifestName))
+		if body, err := root.ReadFile(p); err == nil {
+			docs[p] = body // checked all the same
+		}
+		return nil
+	})
+	if err != nil {
+		lines = append(lines, fmt.Sprintf("the output directory cannot be walked: %v", err))
+	}
 	return docs, lines
+}
+
+// isMarkdown reports whether a file is a document the checks read.
+func isMarkdown(name string) bool {
+	switch strings.ToLower(path.Ext(name)) {
+	case ".md", ".markdown":
+		return true
+	}
+	return false
 }
 
 // checkDocs is checkAll for documents read back from disk. Their environment
@@ -91,7 +124,7 @@ func checkDocs(repo string, l layout, est *estate.Estate, docs map[string][]byte
 		if byDir[dir] == nil {
 			byDir[dir] = map[string][]byte{}
 		}
-		if strings.HasSuffix(name, ".md") {
+		if isMarkdown(name) {
 			byDir[dir][l.repoPath(name)] = docs[name]
 		}
 	}

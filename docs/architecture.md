@@ -45,6 +45,7 @@ managed proxy check it, not this code.
 ```
 arkwarden-runbooks generate [--repo .] [--inventory FILE] [--graph FILE] [--out docs/arkwarden]
                             [--runbooks] [--controls] [--prose managed|key|none] [--yes]
+                            [--max-calls N] [--max-tokens N]
 arkwarden-runbooks estimate [same flags, no --yes]   # tokens and cost of the prose, no calls
 arkwarden-runbooks verify   [--repo .] [--out docs/arkwarden] [--inventory FILE] [--graph FILE]
 arkwarden-runbooks version

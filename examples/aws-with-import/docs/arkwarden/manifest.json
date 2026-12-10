@@ -8,7 +8,7 @@
     },
     {
       "path": "production/catalogue.md",
-      "sha256": "63b6bbb4318a7be8ce3b00637b2782857583f432a0e6deb579abceb6a32b9cc9"
+      "sha256": "71e9268a4798045cae925014c0caa536c3b270f78aa4b478b7ed02f78df9d01f"
     },
     {
       "path": "production/controls.md",
@@ -48,7 +48,7 @@
     },
     {
       "path": "staging/catalogue.md",
-      "sha256": "25e04d79ebf84e3e14ca2c9f3082287804890ee3e00f093a433e261be13334b3"
+      "sha256": "3cf06b0d22f754339a75d0fdf605ff5b39d6481b29cf683ba3c292768e1ae68e"
     },
     {
       "path": "staging/controls.md",

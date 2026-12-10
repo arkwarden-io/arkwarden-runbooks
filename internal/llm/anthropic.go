@@ -62,28 +62,34 @@ type messagesResponse struct {
 		Text string `json:"text"`
 	} `json:"content"`
 	StopReason string `json:"stop_reason"`
+	Usage      struct {
+		InputTokens  int `json:"input_tokens"`
+		OutputTokens int `json:"output_tokens"`
+	} `json:"usage"`
 }
 
-// Expand implements Prose.
+// Expand implements Prose. A long runbook goes in several calls, so each reply
+// fits maxOutputTokens; on an error the notes of the calls that succeeded are
+// returned with it.
 func (a *Anthropic) Expand(ctx context.Context, rb Runbook) (map[int]string, error) {
-	if len(rb.Steps) == 0 {
-		return map[int]string{}, nil
-	}
-	system, prompt := buildPrompt(rb)
-	req := messagesRequest{
-		Model:     a.c.model,
-		MaxTokens: maxOutputTokens,
-		System:    system,
-		Messages:  []message{{Role: "user", Content: prompt}},
-	}
-	// Short notes need little reasoning. effort is accepted by the 5.x models
-	// only, so it is sent for those and left out for any other model id.
-	for _, p := range []string{"claude-sonnet-5", "claude-opus-5", "claude-haiku-5", "claude-fable-5"} {
-		if strings.HasPrefix(a.c.model, p) {
-			req.OutputConfig = &outputConfig{Effort: "low"}
+	return a.c.expand(ctx, rb, func(part Runbook) messagesRequest {
+		system, prompt := buildPrompt(part)
+		req := messagesRequest{
+			Model:     a.c.model,
+			MaxTokens: maxOutputTokens,
+			System:    system,
+			Messages:  []message{{Role: "user", Content: prompt}},
 		}
-	}
-	return a.c.expandMessages(ctx, rb, req, func(h http.Header) {
+		// Short notes need little reasoning. effort is accepted by the 5.x
+		// models only, so it is sent for those and left out for any other
+		// model id.
+		for _, p := range []string{"claude-sonnet-5", "claude-opus-5", "claude-haiku-5", "claude-fable-5"} {
+			if strings.HasPrefix(a.c.model, p) {
+				req.OutputConfig = &outputConfig{Effort: "low"}
+			}
+		}
+		return req
+	}, func(h http.Header) {
 		h.Set("x-api-key", a.c.token)
 		h.Set("anthropic-version", anthropicVersion)
 	})
@@ -94,11 +100,17 @@ func (a *Anthropic) Expand(ctx context.Context, rb Runbook) (map[int]string, err
 // credential header and in what the request carries.
 func (c *client) expandMessages(ctx context.Context, rb Runbook, req messagesRequest, setAuth func(http.Header)) (map[int]string, error) {
 	var resp messagesResponse
-	if err := c.post(ctx, "/v1/messages", setAuth, req, &resp); err != nil {
+	if err := c.postRetry(ctx, "/v1/messages", setAuth, req, &resp); err != nil {
 		return nil, err
 	}
-	if resp.StopReason == "refusal" {
+	c.spend(resp.Usage.InputTokens + resp.Usage.OutputTokens)
+	switch resp.StopReason {
+	case "refusal":
 		return nil, errors.New("llm: the model declined the request")
+	case "max_tokens", "model_context_window_exceeded":
+		// The JSON is cut off, and a note that happens to end in a brace must
+		// not be taken for a whole reply.
+		return nil, ErrTruncated
 	}
 	var text strings.Builder
 	for _, b := range resp.Content {
