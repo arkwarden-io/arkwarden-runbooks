@@ -56,24 +56,9 @@ func Load(o Options) (*estate.Estate, error) {
 	if g.Cloud != "" && inv.Cloud != "" && g.Cloud != inv.Cloud {
 		return nil, fmt.Errorf("graph is for %s but inventory is for %s", g.Cloud, inv.Cloud)
 	}
-	exclude, err := cleanExcludes(o.Exclude)
+	cfgs, roots, err := readTerraform(o)
 	if err != nil {
 		return nil, err
-	}
-	cfgs, skipped, err := scan(o.Repo, exclude)
-	if err != nil {
-		return nil, err
-	}
-	roots := findRoots(cfgs)
-	if err := checkReadable(cfgs, roots, skipped); err != nil {
-		return nil, err
-	}
-	warn := o.Warn
-	if warn == nil {
-		warn = os.Stderr
-	}
-	for _, sk := range skipped {
-		fmt.Fprintf(warn, "warning: skipped %s: %s\n", plain(sk.Rel), plain(sk.Reason))
 	}
 	gi := newGraphIndex(&g)
 	gi.roots = roots
@@ -167,6 +152,32 @@ func Load(o Options) (*estate.Estate, error) {
 		out.Environments = append(out.Environments, *e)
 	}
 	return out, nil
+}
+
+// readTerraform scans the repository and returns the configuration of each
+// directory and the root module directories. Files it skipped are warned about
+// (Options.Warn); a skipped file that matters is an error.
+func readTerraform(o Options) (map[string]*dirConfig, []string, error) {
+	exclude, err := cleanExcludes(o.Exclude)
+	if err != nil {
+		return nil, nil, err
+	}
+	cfgs, skipped, err := scan(o.Repo, exclude)
+	if err != nil {
+		return nil, nil, err
+	}
+	roots := findRoots(cfgs)
+	if err := checkReadable(cfgs, roots, skipped); err != nil {
+		return nil, nil, err
+	}
+	warn := o.Warn
+	if warn == nil {
+		warn = os.Stderr
+	}
+	for _, sk := range skipped {
+		fmt.Fprintf(warn, "warning: skipped %s: %s\n", plain(sk.Rel), plain(sk.Reason))
+	}
+	return cfgs, roots, nil
 }
 
 // attachOmissions gives e the omissions of the accounts it owns, and those of

@@ -515,7 +515,7 @@ func TestSameAddressInTwoRootsGetsStepsInEach(t *testing.T) {
 	other := res("aws_db_instance.solo", "aws_db_instance", "eu-west-1", "111122223333")
 	env := estate.Environment{Name: "prod", Roots: []string{"envs/prod/eu", "envs/prod/us"}, Resources: []estate.Resource{eu, us, other}}
 
-	rb := planByID(t, env, DBRestore)
+	rb := planDBRestore(t, env)
 	if want := []string{"aws_db_instance.solo", "module.db.aws_db_instance.main"}; !reflect.DeepEqual(rb.Resources, want) {
 		t.Errorf("resources = %v, want %v (an address is listed once)", rb.Resources, want)
 	}
@@ -537,12 +537,13 @@ func TestSameAddressInTwoRootsGetsStepsInEach(t *testing.T) {
 	if len(notes) != 2 || !strings.Contains(notes[0], "envs/prod/eu") || !strings.Contains(notes[1], "envs/prod/us") {
 		t.Errorf("each copy should say its root, got %q", notes)
 	}
-	if !reflect.DeepEqual(rb, planByID(t, env, DBRestore)) {
+	if !reflect.DeepEqual(rb, planDBRestore(t, env)) {
 		t.Error("plan is not deterministic")
 	}
 }
 
-func planByID(t *testing.T, env estate.Environment, id string) Runbook {
+func planDBRestore(t *testing.T, env estate.Environment) Runbook {
+	const id = DBRestore
 	t.Helper()
 	for _, rb := range Plan(env) {
 		if rb.ID == id {
@@ -560,7 +561,7 @@ func TestStateCommandsNameOneInstanceOfACountOrForEachDatabase(t *testing.T) {
 	env := estate.Environment{Name: "prod", Roots: []string{"envs/prod"}, Resources: []estate.Resource{many, one}}
 
 	var stateCmds = map[string][]string{}
-	for _, s := range planByID(t, env, DBRestore).Steps {
+	for _, s := range planDBRestore(t, env).Steps {
 		for _, verb := range []string{"state rm", "import", "state show"} {
 			if strings.Contains(s.Command, " "+verb+" ") {
 				stateCmds[s.Address] = append(stateCmds[s.Address], s.Command)
@@ -582,7 +583,7 @@ func TestStateCommandsNameOneInstanceOfACountOrForEachDatabase(t *testing.T) {
 		}
 	}
 	var notes int
-	for _, s := range planByID(t, env, DBRestore).Steps {
+	for _, s := range planDBRestore(t, env).Steps {
 		if s.Command == "" && strings.Contains(s.Text, "count or for_each") {
 			notes++
 			if s.Address != "aws_db_instance.main" {
