@@ -43,11 +43,11 @@ managed proxy check it, not this code.
 ## Commands
 
 ```
-arkwarden-runbooks generate [--repo .] [--inventory FILE] [--graph FILE] [--out docs/arkwarden]
+arkwarden-runbooks generate [--repo .] [--inventory FILE] [--graph FILE] [--exclude GLOB]... [--out docs/arkwarden]
                             [--runbooks] [--controls] [--prose managed|key|none] [--yes]
                             [--max-calls N] [--max-tokens N]
 arkwarden-runbooks estimate [same flags, no --yes]   # tokens and cost of the prose, no calls
-arkwarden-runbooks verify   [--repo .] [--out docs/arkwarden] [--inventory FILE] [--graph FILE]
+arkwarden-runbooks verify   [--repo .] [--out docs/arkwarden] [--inventory FILE] [--graph FILE] [--exclude GLOB]...
 arkwarden-runbooks version
 ```
 

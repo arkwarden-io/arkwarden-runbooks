@@ -35,6 +35,9 @@ inputs:
   graph:
     description: Path of a graph/v1 file ArkWarden Import exported. Empty reads the Terraform alone.
     required: false
+  exclude:
+    description: Paths or globs, relative to repo, whose Terraform is not read, one per line, such as templates or */fixtures. Passed to generate and to verify.
+    required: false
   out:
     description: Directory the documents are written to, relative to the workspace.
     default: docs/arkwarden
@@ -47,6 +50,12 @@ inputs:
   prose:
     description: "Where the runbooks' extra prose comes from: none (templates only, no model call), managed (ArkWarden's proxy) or key (your own model key, from the environment)."
     default: none
+  max-calls:
+    description: The most model calls a run may make, retries included. Empty uses the tool's default (100). Only matters with prose set to managed or key.
+    required: false
+  max-tokens:
+    description: The most input plus output tokens a run may use. Empty uses the tool's default (2,000,000). Only matters with prose set to managed or key.
+    required: false
   cloud-url:
     description: "ArkWarden Cloud URL. With prose: managed and no ARKWARDEN_PROXY_TOKEN in the environment, the job's GitHub OIDC token is traded with it for a short-lived proxy token, which needs id-token: write on the job. The host must be arkwarden.io or a subdomain."
     default: https://arkwarden.io
@@ -89,6 +98,8 @@ runs:
         RUNBOOKS: ${{ inputs.runbooks }}
         CONTROLS: ${{ inputs.controls }}
         PROSE: ${{ inputs.prose }}
+        MAX_CALLS: ${{ inputs.max-calls }}
+        MAX_TOKENS: ${{ inputs.max-tokens }}
         VERIFY: ${{ inputs.verify }}
         PULL_REQUEST: ${{ inputs.pull-request }}
         BRANCH: ${{ inputs.pull-request-branch }}
@@ -105,6 +116,9 @@ runs:
           none | managed | key) ;;
           *) fail "prose must be none, managed or key, got '$PROSE'" ;;
         esac
+        for input in "max-calls=$MAX_CALLS" "max-tokens=$MAX_TOKENS"; do
+          [[ -z "${input#*=}" || "${input#*=}" =~ ^[1-9][0-9]{0,8}$ ]] || fail "${input%%=*} must be a whole number of at least 1, got '${input#*=}'"
+        done
         # Paths stay inside the workspace: what the run writes, and what a
         # pull request carries, never leaves the repository.
         for input in "repo=$REPO" "inventory=$INVENTORY" "graph=$GRAPH" "out=$OUT"; do
@@ -243,6 +257,9 @@ runs:
         RUNBOOKS: ${{ inputs.runbooks }}
         CONTROLS: ${{ inputs.controls }}
         PROSE: ${{ inputs.prose }}
+        EXCLUDE: ${{ inputs.exclude }}
+        MAX_CALLS: ${{ inputs.max-calls }}
+        MAX_TOKENS: ${{ inputs.max-tokens }}
       run: |
         bin="${BINARY:-arkwarden-runbooks}"
         "$bin" version
@@ -253,6 +270,11 @@ runs:
         [[ -n "$GRAPH" ]] && args+=("--graph=$GRAPH")
         [[ "$RUNBOOKS" == true ]] && args+=(--runbooks)
         [[ "$CONTROLS" == true ]] && args+=(--controls)
+        [[ -n "$MAX_CALLS" ]] && args+=("--max-calls=$MAX_CALLS")
+        [[ -n "$MAX_TOKENS" ]] && args+=("--max-tokens=$MAX_TOKENS")
+        while IFS= read -r pattern; do
+          [[ -n "${pattern//[[:space:]]/}" ]] && args+=("--exclude=$pattern")
+        done <<< "$EXCLUDE"
         "$bin" "${args[@]}"
     - name: List the changed files
       id: changed
@@ -291,11 +313,15 @@ runs:
         OUT: ${{ inputs.out }}
         INVENTORY: ${{ inputs.inventory }}
         GRAPH: ${{ inputs.graph }}
+        EXCLUDE: ${{ inputs.exclude }}
       # The same inputs as generate: the regions and accounts a document names are checked against them.
       run: |
         args=("--repo=$REPO" "--out=$GITHUB_WORKSPACE/$OUT")
         [[ -n "$INVENTORY" ]] && args+=("--inventory=$INVENTORY")
         [[ -n "$GRAPH" ]] && args+=("--graph=$GRAPH")
+        while IFS= read -r pattern; do
+          [[ -n "${pattern//[[:space:]]/}" ]] && args+=("--exclude=$pattern")
+        done <<< "$EXCLUDE"
         "${BINARY:-arkwarden-runbooks}" verify "${args[@]}"
     - name: Open the pull request
       id: pull-request

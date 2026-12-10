@@ -23,11 +23,11 @@ The identity names the workflow file and the tag it ran for, so a checksums file
 ## Commands
 
 ```
-arkwarden-runbooks generate [--repo .] [--inventory FILE] [--graph FILE] [--out docs/arkwarden]
+arkwarden-runbooks generate [--repo .] [--inventory FILE] [--graph FILE] [--exclude GLOB]... [--out docs/arkwarden]
                             [--runbooks] [--controls] [--prose managed|key|none] [--yes]
                             [--max-calls N] [--max-tokens N]
 arkwarden-runbooks estimate [same flags, no --yes]   # tokens and cost of the prose, no calls
-arkwarden-runbooks verify   [--repo .] [--out docs/arkwarden] [--inventory FILE] [--graph FILE]
+arkwarden-runbooks verify   [--repo .] [--out docs/arkwarden] [--inventory FILE] [--graph FILE] [--exclude GLOB]...
 arkwarden-runbooks version
 ```
 
@@ -36,6 +36,7 @@ arkwarden-runbooks version
 | `--repo` | The Terraform repository to read. Default `.`. Terraform is read for addresses, types, files, lines, module calls and references, never for attribute values. It reads `*.tf`, `*.tofu` and the JSON forms `*.tf.json` and `*.tofu.json` (a `.tofu` file replaces the `.tf` file of the same name), and skips hidden and `node_modules` directories. A file whose path or syntax it cannot read is skipped with a warning on stderr, unless it is in a root module or a module a root calls, or nothing else could be read: then the run fails. Local modules may nest 32 levels deep and a root may expand to 50,000 resources and module calls. |
 | `--inventory` | An `inventory/v1` file from ArkWarden Import. |
 | `--graph` | A `graph/v1` file from ArkWarden Import. Its environments are used when present; otherwise environments come from the root directories (`envs/<name>`, `environments/<name>`, `vars/<name>`), else `default`. |
+| `--exclude` | A path or glob, relative to `--repo`, whose Terraform is not read, such as `templates` or `*/fixtures`; a directory excludes everything under it. Repeat the flag for more. `verify` rebuilds the estate to check the documents, so give it the same `--exclude` flags `generate` was given. |
 | `--out` | Where the documents go, inside `--repo`: a relative path is read from `--repo`, wherever the command runs from. Default `docs/arkwarden`. Documents from an earlier run that this run no longer writes are removed; only files listed in the previous `manifest.json` are ever removed, and only while they still hold what it recorded: a file you edited is kept and named on stderr. Everything under `--out` is read, written and removed through that directory alone: a path in `manifest.json` that is absolute, uses `\` or has a `..` element is refused, and a symbolic link that leads out of it is never followed. |
 | `--runbooks` | Also write the runbooks, `<out>/<env>/runbooks/<id>.md`. Without it only the overview and the catalogue are written. |
 | `--controls` | Also write the control mapping, `<out>/<env>/controls.md` (NIS2, DORA, CRA and ISO 27001 references). It links to the runbooks, so it writes them too. It also lists the resource types that have runbooks, and the resources of the environment that hold data or state (DynamoDB tables, EFS file systems, Redis caches and the like) but have none, so the mapping is not read as covering the whole estate. |
@@ -59,10 +60,13 @@ The repository root is a composite Action. It installs a pinned release, verifie
 | `repo` | `.` | The Terraform repository to read, relative to the workspace. |
 | `inventory` | | Path of an `inventory/v1` file. |
 | `graph` | | Path of a `graph/v1` file. |
+| `exclude` | | Paths or globs, relative to `repo`, whose Terraform is not read, one per line. Passed to both `generate` and `verify`. |
 | `out` | `docs/arkwarden` | Where the documents go, relative to the workspace. It must be inside `repo`, so set it too when `repo` is not `.`. |
 | `runbooks` | `false` | Write the runbooks. |
 | `controls` | `false` | Write the control mapping. |
 | `prose` | `none` | `none`, `managed` or `key`. Credentials for the last two come from the environment of the step, never from an input. They also need `runbooks` or `controls` to be `true`. |
+| `max-calls` | | The most model calls a run may make; empty keeps the tool's default of 100. Passed as `--max-calls`. |
+| `max-tokens` | | The most input plus output tokens a run may use; empty keeps the default of 2,000,000. Passed as `--max-tokens`. |
 | `cloud-url` | `https://arkwarden.io` | ArkWarden Cloud, used only with `prose: managed` to get a proxy token. The host must be `arkwarden.io` or a subdomain. |
 | `verify` | `true` | Run `verify` after `generate`. |
 | `pull-request` | `false` | Open or update a pull request when the documents changed. |

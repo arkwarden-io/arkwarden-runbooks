@@ -29,6 +29,17 @@ type genOptions struct {
 	repo, inventory, graph, out, prose string
 	runbooks, controls, yes            bool
 	maxCalls, maxTokens                int
+	exclude                            stringList
+}
+
+// stringList is a flag that may be given more than once.
+type stringList []string
+
+func (l *stringList) String() string { return strings.Join(*l, ",") }
+
+func (l *stringList) Set(v string) error {
+	*l = append(*l, v)
+	return nil
 }
 
 func (o *genOptions) flags(fs *flag.FlagSet) {
@@ -36,6 +47,7 @@ func (o *genOptions) flags(fs *flag.FlagSet) {
 	fs.StringVar(&o.inventory, "inventory", "", "an inventory/v1 file from ArkWarden Import")
 	fs.StringVar(&o.graph, "graph", "", "a graph/v1 file from ArkWarden Import")
 	fs.StringVar(&o.out, "out", "docs/arkwarden", "where the documents go; inside --repo")
+	fs.Var(&o.exclude, "exclude", "a path or glob, relative to --repo, whose Terraform is not read; repeat for more (verify needs the same ones)")
 	fs.BoolVar(&o.runbooks, "runbooks", false, "also write the runbooks")
 	fs.BoolVar(&o.controls, "controls", false, "also write the control mapping, which links to the runbooks and so writes them too")
 	fs.StringVar(&o.prose, "prose", "none", "where extra step text comes from: none, managed or key")
@@ -66,7 +78,7 @@ type plan struct {
 }
 
 func (o *genOptions) load(wantRunbooks bool) (*plan, error) {
-	est, err := input.Load(input.Options{Repo: o.repo, Inventory: o.inventory, Graph: o.graph})
+	est, err := input.Load(input.Options{Repo: o.repo, Inventory: o.inventory, Graph: o.graph, Exclude: o.exclude})
 	if err != nil {
 		return nil, err
 	}

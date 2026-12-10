@@ -25,6 +25,8 @@ func (c *cli) verify(args []string) error {
 	fs.StringVar(&out, "out", "docs/arkwarden", "where the documents are; inside --repo")
 	fs.StringVar(&inventory, "inventory", "", "the inventory/v1 file generate was given, if any")
 	fs.StringVar(&graph, "graph", "", "the graph/v1 file generate was given, if any")
+	var exclude stringList
+	fs.Var(&exclude, "exclude", "the --exclude paths generate was given, if any; repeat for more")
 	if err := parse(fs, args); err != nil {
 		return err
 	}
@@ -48,7 +50,7 @@ func (c *cli) verify(args []string) error {
 		return fmt.Errorf("no %s in %s; run generate first", manifestName, out)
 	}
 	docs, lines := readListed(root, m)
-	est, err := input.Load(input.Options{Repo: repo, Inventory: inventory, Graph: graph})
+	est, err := input.Load(input.Options{Repo: repo, Inventory: inventory, Graph: graph, Exclude: exclude})
 	if err != nil {
 		return err
 	}
