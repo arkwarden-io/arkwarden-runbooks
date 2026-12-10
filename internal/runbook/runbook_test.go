@@ -506,3 +506,49 @@ func TestFailoverLeavesOutSettingsOfAResource(t *testing.T) {
 	}
 	t.Error("no failover runbook")
 }
+
+func TestSameAddressInTwoRootsGetsStepsInEach(t *testing.T) {
+	us := res("module.db.aws_db_instance.main", "aws_db_instance", "us-east-1", "111122223333")
+	us.Root = "envs/prod/us"
+	eu := us
+	eu.Root, eu.Region = "envs/prod/eu", "eu-west-1"
+	other := res("aws_db_instance.solo", "aws_db_instance", "eu-west-1", "111122223333")
+	env := estate.Environment{Name: "prod", Roots: []string{"envs/prod/eu", "envs/prod/us"}, Resources: []estate.Resource{eu, us, other}}
+
+	rb := planByID(t, env, DBRestore)
+	if want := []string{"aws_db_instance.solo", "module.db.aws_db_instance.main"}; !reflect.DeepEqual(rb.Resources, want) {
+		t.Errorf("resources = %v, want %v (an address is listed once)", rb.Resources, want)
+	}
+	count := map[string]int{}
+	var notes []string
+	for _, s := range rb.Steps {
+		for _, root := range []string{"envs/prod/us", "envs/prod/eu"} {
+			if strings.Contains(s.Command, "-chdir="+root+" ") {
+				count[root]++
+			}
+		}
+		if strings.Contains(s.Text, "more than one root module") {
+			notes = append(notes, s.Text)
+		}
+	}
+	if count["envs/prod/us"] == 0 || count["envs/prod/us"] != count["envs/prod/eu"] {
+		t.Errorf("commands per root = %v, want the same non-zero number in each", count)
+	}
+	if len(notes) != 2 || !strings.Contains(notes[0], "envs/prod/eu") || !strings.Contains(notes[1], "envs/prod/us") {
+		t.Errorf("each copy should say its root, got %q", notes)
+	}
+	if !reflect.DeepEqual(rb, planByID(t, env, DBRestore)) {
+		t.Error("plan is not deterministic")
+	}
+}
+
+func planByID(t *testing.T, env estate.Environment, id string) Runbook {
+	t.Helper()
+	for _, rb := range Plan(env) {
+		if rb.ID == id {
+			return rb
+		}
+	}
+	t.Fatalf("no %s runbook in %v", id, ids(Plan(env)))
+	return Runbook{}
+}
