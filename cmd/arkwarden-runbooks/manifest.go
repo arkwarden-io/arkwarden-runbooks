@@ -17,7 +17,10 @@ import (
 	"strings"
 )
 
-const manifestName = "manifest.json"
+const (
+	manifestName = "manifest.json"
+	manifestTool = "arkwarden-runbooks"
+)
 
 // manifest records what a run wrote: the tool version and the SHA-256 of every
 // file, sorted by path. It holds nothing that differs from run to run, so it
@@ -34,7 +37,7 @@ type manifestFile struct {
 }
 
 func newManifest(docs map[string][]byte) manifest {
-	m := manifest{Tool: "arkwarden-runbooks", Version: version, Files: []manifestFile{}}
+	m := manifest{Tool: manifestTool, Version: version, Files: []manifestFile{}}
 	for p, body := range docs {
 		m.Files = append(m.Files, manifestFile{Path: p, SHA256: hashOf(body)})
 	}
@@ -88,6 +91,9 @@ func readManifest(root *os.Root) (*manifest, error) {
 	var m manifest
 	if err := json.Unmarshal(raw, &m); err != nil {
 		return nil, fmt.Errorf("%s is not a manifest: %w", manifestName, err)
+	}
+	if m.Tool != manifestTool {
+		return nil, fmt.Errorf("%s was not written by %s (its tool is %q); refusing to replace or trust it", manifestName, manifestTool, m.Tool)
 	}
 	for _, f := range m.Files {
 		if !validManifestPath(f.Path) {

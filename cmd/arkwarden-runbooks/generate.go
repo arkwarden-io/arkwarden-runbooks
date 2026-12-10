@@ -6,8 +6,11 @@ package main
 import (
 	"bytes"
 	"context"
+	"errors"
 	"flag"
 	"fmt"
+	"io/fs"
+	"os"
 	"path"
 	"path/filepath"
 	"regexp"
@@ -236,11 +239,36 @@ func newLayout(repo, out string) (layout, error) {
 	if err != nil || rel == ".." || strings.HasPrefix(rel, ".."+string(filepath.Separator)) {
 		return layout{}, usagef("--out %s must be inside --repo %s so the documents can link to the code", out, repo)
 	}
-	rel = filepath.ToSlash(rel)
 	if rel == "." {
-		return layout{prefix: "../"}, nil
+		return layout{}, usagef("--out %s is the repository itself; give a directory of its own below --repo, such as docs/arkwarden", out)
 	}
+	if err := refuseSymlinks(absRepo, rel); err != nil {
+		return layout{}, err
+	}
+	rel = filepath.ToSlash(rel)
 	return layout{rel: rel, prefix: strings.Repeat("../", strings.Count(rel, "/")+2)}, nil
+}
+
+// refuseSymlinks fails when --out, or a directory on the way to it from the
+// repository, is a symbolic link: the documents would be written to wherever it
+// points, which may be outside the repository. A part that does not exist yet is
+// made as a plain directory.
+func refuseSymlinks(absRepo, rel string) error {
+	cur := absRepo
+	for _, part := range strings.Split(rel, string(filepath.Separator)) {
+		cur = filepath.Join(cur, part)
+		fi, err := os.Lstat(cur)
+		if errors.Is(err, fs.ErrNotExist) {
+			return nil
+		}
+		if err != nil {
+			return err
+		}
+		if fi.Mode()&fs.ModeSymlink != 0 {
+			return usagef("--out %s goes through the symbolic link %s; give the real directory", rel, cur)
+		}
+	}
+	return nil
 }
 
 // repoPath is the path of a document relative to the repository.
