@@ -23,11 +23,15 @@ func res(address, typ, region, account string) estate.Resource {
 }
 
 // awsEnv has every AWS type a procedure applies to, two regions of RDS for
-// the failover runbook, and a type that no procedure applies to.
+// the failover runbook, a database that is one of several instances, and a
+// type that no procedure applies to.
 func awsEnv() estate.Environment {
+	// module.db_dr is called with for_each, so its resources have instances.
+	replica := res("module.db_dr.aws_db_instance.replica", "aws_db_instance", "eu-west-2", "111122223333")
+	replica.Instance = "module.db_dr" + estate.InstanceKey + ".aws_db_instance.replica"
 	return estate.Environment{Name: "prod", Roots: []string{"envs/prod"}, Resources: []estate.Resource{
 		res("module.db.aws_db_instance.main", "aws_db_instance", "eu-west-1", "111122223333"),
-		res("module.db_dr.aws_db_instance.replica", "aws_db_instance", "eu-west-2", "111122223333"),
+		replica,
 		res("module.db.aws_db_subnet_group.main", "aws_db_subnet_group", "eu-west-1", "111122223333"),
 		res("module.db.aws_db_parameter_group.main", "aws_db_parameter_group", "eu-west-1", "111122223333"),
 		res("module.db.aws_security_group.db", "aws_security_group", "eu-west-1", "111122223333"),

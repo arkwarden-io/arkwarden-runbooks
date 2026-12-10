@@ -324,7 +324,7 @@ func TestProseNeedsConsentAfterTheEstimate(t *testing.T) {
 		stdout.Reset()
 		stderr.Reset()
 		c := newCLI(&stdout, &stderr, func(k string) string { return env[k] })
-		c.newProse = func(string) (llm.Prose, error) { return fake, nil }
+		c.newProse = func(string, proseLimits) (llm.Prose, error) { return fake, nil }
 		return c.run(t.Context(), generateArgs(dir, append([]string{"--runbooks", "--prose", "key"}, extra...)...))
 	}
 
@@ -366,5 +366,44 @@ func TestUsageErrors(t *testing.T) {
 func TestVersion(t *testing.T) {
 	if r := runCLI(t, "version"); r.code != 0 || r.stdout != "arkwarden-runbooks dev\n" {
 		t.Errorf("exit %d, output %q", r.code, r.stdout)
+	}
+}
+
+func TestExcludeReachesGenerateEstimateAndVerify(t *testing.T) {
+	dir := fixture(t)
+	repo := filepath.Join(dir, "repo")
+	out := filepath.Join(repo, "docs", "arkwarden")
+	base := generateArgs(dir, "--runbooks")
+
+	if r := runCLI(t, base...); r.code != 0 {
+		t.Fatalf("generate exited %d: %s", r.code, r.stderr)
+	}
+	all := snapshot(t, out)
+
+	// A repeated flag: both are read; a second pattern changes nothing it does not match.
+	excluded := append(append([]string{}, base...), "--exclude", "envs/dev", "--exclude", "nothing/here")
+	if r := runCLI(t, excluded...); r.code != 0 {
+		t.Fatalf("generate with --exclude exited %d: %s", r.code, r.stderr)
+	}
+	less := snapshot(t, out)
+	same := true
+	for name, body := range all {
+		if less[name] != body {
+			same = false
+		}
+	}
+	if same && len(all) == len(less) {
+		t.Fatal("--exclude envs/dev changed no document")
+	}
+
+	verify := []string{"verify", "--repo", repo, "--out", out, "--graph", filepath.Join(dir, "graph.json"), "--inventory", filepath.Join(dir, "inventory.json")}
+	if r := runCLI(t, append(append([]string{}, verify...), "--exclude", "envs/dev", "--exclude", "nothing/here")...); r.code != 0 {
+		t.Errorf("verify with the same --exclude exited %d: %s", r.code, r.stderr)
+	}
+	if r := runCLI(t, verify...); r.code == 0 {
+		t.Error("verify without the --exclude generate was given passed")
+	}
+	if r := runCLI(t, "generate", "--repo", repo, "--out", out, "--exclude", "["); r.code == 0 || !strings.Contains(r.stderr, "exclude pattern") {
+		t.Errorf("a malformed --exclude exited %d: %s", r.code, r.stderr)
 	}
 }

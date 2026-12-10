@@ -8,11 +8,11 @@
     },
     {
       "path": "production/catalogue.md",
-      "sha256": "9df179a2b98e3ad51777ba17c23c2fd35d8f1f0d0249d1e28578896e5d95f16a"
+      "sha256": "63e628cbdf7c34f8ef57b0a3fc0abb505cd4c3fd37885dbe2f5a8abd32c8b946"
     },
     {
       "path": "production/controls.md",
-      "sha256": "2c98ad741cdd15a52ef23c7a49ebec75f6dea97679c3a51dfd1d429350c4f4a8"
+      "sha256": "c19115e963c8ca5299707acda1c1c2045ca31ec414441730e516e611230ee125"
     },
     {
       "path": "production/runbooks/cert-renew.md",
@@ -48,11 +48,11 @@
     },
     {
       "path": "staging/catalogue.md",
-      "sha256": "25e04d79ebf84e3e14ca2c9f3082287804890ee3e00f093a433e261be13334b3"
+      "sha256": "3cf06b0d22f754339a75d0fdf605ff5b39d6481b29cf683ba3c292768e1ae68e"
     },
     {
       "path": "staging/controls.md",
-      "sha256": "3727c93ddc66a151b4d484e845cae59a6ffde287a62ceafecbb6777d8adbbd3c"
+      "sha256": "53f8ae4665c2f61eebc70904ce66cdfc37b9b85a0c2e56ccebbf5411ef72e7e8"
     },
     {
       "path": "staging/runbooks/cert-renew.md",

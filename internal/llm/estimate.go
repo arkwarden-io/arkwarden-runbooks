@@ -34,7 +34,7 @@ const (
 // Cost is the estimate for expanding a set of runbooks.
 type Cost struct {
 	Model        string
-	Calls        int // one per runbook that has steps
+	Calls        int // one per chunk of up to maxStepsPerCall steps of each runbook that has steps
 	InputTokens  int
 	OutputTokens int
 	// USD is the list price of those tokens. It is meaningful only if Known.
@@ -53,22 +53,22 @@ func (c Cost) String() string {
 		c.Calls, c.Model, c.InputTokens, c.OutputTokens, usd)
 }
 
-// Estimate counts the tokens Expand would send and receive for rbs and prices
-// them for model (DefaultModel if empty). It makes no network call. The
-// managed proxy chooses its own model, so for it the figure is a guide.
+// Estimate counts the tokens Expand would send and receive for rbs, one call
+// per chunk, and prices them for model (DefaultModel if empty). It makes no
+// network call. The managed proxy chooses its own model, so for it the figure
+// is a guide.
 func Estimate(rbs []Runbook, model string) Cost {
 	if model == "" {
 		model = DefaultModel
 	}
 	c := Cost{Model: model}
 	for _, rb := range rbs {
-		if len(rb.Steps) == 0 {
-			continue
+		for _, part := range chunks(rb) {
+			system, user := buildPrompt(part)
+			c.Calls++
+			c.InputTokens += approxTokens(system) + approxTokens(user) + 8 // message framing
+			c.OutputTokens += outputOverhead + outputPerStep*len(part.Steps) + reasoningAllowance
 		}
-		system, user := buildPrompt(rb)
-		c.Calls++
-		c.InputTokens += approxTokens(system) + approxTokens(user) + 8 // message framing
-		c.OutputTokens += outputOverhead + outputPerStep*len(rb.Steps) + reasoningAllowance
 	}
 	if p, ok := prices[strings.TrimSpace(model)]; ok {
 		c.Known = true

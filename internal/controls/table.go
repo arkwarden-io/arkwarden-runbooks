@@ -154,26 +154,3 @@ var table = []entry{
 	e(ISO27001, "A.8.24", "Use of cryptography",
 		keyRotate, certRenew),
 }
-
-// resourceTypes lists the Terraform resource types each procedure applies to.
-// region-failover is not here: it applies to a type present in two or more
-// regions, and finding-respond applies to the whole environment.
-var resourceTypes = map[string][]string{
-	dbRestore: {
-		"aws_db_instance", "aws_rds_cluster",
-		"azurerm_mssql_database", "azurerm_postgresql_flexible_server", "azurerm_mysql_flexible_server",
-		"google_sql_database_instance",
-	},
-	storageRestore: {"aws_s3_bucket", "azurerm_storage_account", "google_storage_bucket"},
-	secretRotate:   {"aws_secretsmanager_secret", "azurerm_key_vault_secret", "google_secret_manager_secret"},
-	keyRotate:      {"aws_kms_key", "azurerm_key_vault_key", "google_kms_crypto_key"},
-	certRenew: {
-		"aws_acm_certificate", "azurerm_app_service_certificate",
-		"azurerm_app_service_managed_certificate", "google_certificate_manager_certificate",
-	},
-	serviceScale: {
-		"aws_autoscaling_group", "aws_ecs_service",
-		"azurerm_kubernetes_cluster", "azurerm_service_plan", "azurerm_linux_web_app", "azurerm_windows_web_app",
-		"google_container_cluster", "google_cloud_run_v2_service", "google_cloud_run_service",
-	},
-}

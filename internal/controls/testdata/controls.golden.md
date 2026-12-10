@@ -11,14 +11,6 @@ This page maps the runbooks and resources of this environment to the controls th
 - [`service-scale`](runbooks/service-scale.md): `aws_autoscaling_group.web`
 - [`region-failover`](runbooks/region-failover.md): `module.db.aws_db_instance.main`, `module.db.aws_db_instance.replica`
 
-### Art. 21(2)(e): Security in network and information systems acquisition, development and maintenance, including vulnerability handling and disclosure
-
-- [`finding-respond`](runbooks/finding-respond.md): every resource of the environment (8)
-
-### Art. 21(2)(f): Policies and procedures to assess the effectiveness of cybersecurity risk-management measures
-
-- [`finding-respond`](runbooks/finding-respond.md): every resource of the environment (8)
-
 ### Art. 21(2)(h): Policies and procedures regarding the use of cryptography and, where appropriate, encryption
 
 - [`key-rotate`](runbooks/key-rotate.md): `aws_kms_key.data`
@@ -34,10 +26,6 @@ This page maps the runbooks and resources of this environment to the controls th
 
 - [`service-scale`](runbooks/service-scale.md): `aws_autoscaling_group.web`
 
-### Art. 9(1): Protection and prevention (continuously monitor and control the security and functioning of ICT systems)
-
-- [`finding-respond`](runbooks/finding-respond.md): every resource of the environment (8)
-
 ### Art. 9(3)(a): Protection and prevention (ensure the security of the means of transfer of data)
 
 - [`cert-renew`](runbooks/cert-renew.md): `aws_acm_certificate.site`
@@ -51,10 +39,6 @@ This page maps the runbooks and resources of this environment to the controls th
 - [`secret-rotate`](runbooks/secret-rotate.md): `aws_secretsmanager_secret.api`
 - [`key-rotate`](runbooks/key-rotate.md): `aws_kms_key.data`
 - [`cert-renew`](runbooks/cert-renew.md): `aws_acm_certificate.site`
-
-### Art. 9(4)(e): Protection and prevention (ICT change management)
-
-- [`finding-respond`](runbooks/finding-respond.md): every resource of the environment (8)
 
 ### Art. 11: Response and recovery
 
@@ -94,14 +78,6 @@ The Regulation binds manufacturers of products with digital elements: these rows
 - [`service-scale`](runbooks/service-scale.md): `aws_autoscaling_group.web`
 - [`region-failover`](runbooks/region-failover.md): `module.db.aws_db_instance.main`, `module.db.aws_db_instance.replica`
 
-### Annex I, Part II, (2): Address and remediate vulnerabilities without delay
-
-- [`finding-respond`](runbooks/finding-respond.md): every resource of the environment (8)
-
-### Annex I, Part II, (3): Apply effective and regular tests and reviews of the security of the product
-
-- [`finding-respond`](runbooks/finding-respond.md): every resource of the environment (8)
-
 ## ISO/IEC 27001:2022, Annex A
 
 ### A.5.17: Authentication information
@@ -118,14 +94,6 @@ The Regulation binds manufacturers of products with digital elements: these rows
 
 - [`service-scale`](runbooks/service-scale.md): `aws_autoscaling_group.web`
 
-### A.8.8: Management of technical vulnerabilities
-
-- [`finding-respond`](runbooks/finding-respond.md): every resource of the environment (8)
-
-### A.8.9: Configuration management
-
-- [`finding-respond`](runbooks/finding-respond.md): every resource of the environment (8)
-
 ### A.8.13: Information backup
 
 - [`db-restore`](runbooks/db-restore.md): `module.db.aws_db_instance.main`, `module.db.aws_db_instance.replica`
@@ -139,3 +107,19 @@ The Regulation binds manufacturers of products with digital elements: these rows
 
 - [`key-rotate`](runbooks/key-rotate.md): `aws_kms_key.data`
 - [`cert-renew`](runbooks/cert-renew.md): `aws_acm_certificate.site`
+
+## What the runbooks cover
+
+Runbooks exist for these resource types only. region-failover applies to any of them that has resources in two or more regions.
+
+- `db-restore`: `aws_db_instance`, `aws_rds_cluster`, `azurerm_mssql_database`, `azurerm_mysql_flexible_server`, `azurerm_postgresql_flexible_server`, `google_sql_database_instance`
+- `storage-restore`: `aws_s3_bucket`, `azurerm_storage_account`, `google_storage_bucket`
+- `secret-rotate`: `aws_secretsmanager_secret`, `azurerm_key_vault_secret`, `google_secret_manager_secret`
+- `key-rotate`: `aws_kms_key`, `azurerm_key_vault_key`, `google_kms_crypto_key`
+- `cert-renew`: `aws_acm_certificate`, `azurerm_app_service_certificate`, `azurerm_app_service_managed_certificate`, `google_certificate_manager_certificate`, `google_compute_managed_ssl_certificate`
+- `service-scale`: `aws_autoscaling_group`, `aws_ecs_service`, `azurerm_app_service_plan`, `azurerm_kubernetes_cluster`, `azurerm_kubernetes_cluster_node_pool`, `azurerm_service_plan`, `google_cloud_run_service`, `google_cloud_run_v2_service`, `google_container_cluster`, `google_container_node_pool`
+
+These resources of this environment hold data or state but have no runbook, so nothing above speaks to their backup or recovery:
+
+- `aws_dynamodb_table`: `aws_dynamodb_table.carts`, `aws_dynamodb_table.orders`
+- `aws_efs_file_system`: `aws_efs_file_system.shared`

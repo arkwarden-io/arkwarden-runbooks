@@ -6,8 +6,11 @@ package main
 import (
 	"bytes"
 	"context"
+	"errors"
 	"flag"
 	"fmt"
+	"io/fs"
+	"os"
 	"path"
 	"path/filepath"
 	"regexp"
@@ -25,6 +28,18 @@ import (
 type genOptions struct {
 	repo, inventory, graph, out, prose string
 	runbooks, controls, yes            bool
+	maxCalls, maxTokens                int
+	exclude                            stringList
+}
+
+// stringList is a flag that may be given more than once.
+type stringList []string
+
+func (l *stringList) String() string { return strings.Join(*l, ",") }
+
+func (l *stringList) Set(v string) error {
+	*l = append(*l, v)
+	return nil
 }
 
 func (o *genOptions) flags(fs *flag.FlagSet) {
@@ -32,9 +47,12 @@ func (o *genOptions) flags(fs *flag.FlagSet) {
 	fs.StringVar(&o.inventory, "inventory", "", "an inventory/v1 file from ArkWarden Import")
 	fs.StringVar(&o.graph, "graph", "", "a graph/v1 file from ArkWarden Import")
 	fs.StringVar(&o.out, "out", "docs/arkwarden", "where the documents go; inside --repo")
+	fs.Var(&o.exclude, "exclude", "a path or glob, relative to --repo, whose Terraform is not read; repeat for more (verify needs the same ones)")
 	fs.BoolVar(&o.runbooks, "runbooks", false, "also write the runbooks")
 	fs.BoolVar(&o.controls, "controls", false, "also write the control mapping, which links to the runbooks and so writes them too")
 	fs.StringVar(&o.prose, "prose", "none", "where extra step text comes from: none, managed or key")
+	fs.IntVar(&o.maxCalls, "max-calls", llm.DefaultMaxCalls, "the most model calls a run may make, retries included; a larger estimate is refused, even with --yes or CI=true")
+	fs.IntVar(&o.maxTokens, "max-tokens", llm.DefaultMaxTokens, "the most input plus output tokens a run may use; a larger estimate is refused, even with --yes or CI=true")
 }
 
 func (o *genOptions) validate() error {
@@ -42,6 +60,9 @@ func (o *genOptions) validate() error {
 	case "none", "managed", "key":
 	default:
 		return usagef("--prose must be none, managed or key, not %q", o.prose)
+	}
+	if o.maxCalls < 1 || o.maxTokens < 1 {
+		return usagef("--max-calls and --max-tokens must be at least 1")
 	}
 	return nil
 }
@@ -57,7 +78,7 @@ type plan struct {
 }
 
 func (o *genOptions) load(wantRunbooks bool) (*plan, error) {
-	est, err := input.Load(input.Options{Repo: o.repo, Inventory: o.inventory, Graph: o.graph})
+	est, err := input.Load(input.Options{Repo: o.repo, Inventory: o.inventory, Graph: o.graph, Exclude: o.exclude})
 	if err != nil {
 		return nil, err
 	}
@@ -87,6 +108,12 @@ func (p *plan) llmRunbooks() []llm.Runbook {
 	return out
 }
 
+// overCeiling reports whether the estimated prose is more than the run may
+// spend.
+func (o *genOptions) overCeiling(cost llm.Cost) bool {
+	return cost.Calls > o.maxCalls || cost.InputTokens+cost.OutputTokens > o.maxTokens
+}
+
 func (c *cli) estimate(ctx context.Context, args []string) error {
 	var o genOptions
 	fs := c.flagSet("estimate")
@@ -105,7 +132,11 @@ func (c *cli) estimate(ctx context.Context, args []string) error {
 	if err != nil {
 		return err
 	}
-	fmt.Fprintln(c.stdout, llm.Estimate(p.llmRunbooks(), ""))
+	cost := llm.Estimate(p.llmRunbooks(), "")
+	fmt.Fprintln(c.stdout, cost)
+	if o.overCeiling(cost) {
+		fmt.Fprintf(c.stdout, "over the ceiling of %d call(s) and %d tokens: generate would refuse; raise --max-calls or --max-tokens\n", o.maxCalls, o.maxTokens)
+	}
 	return ctx.Err()
 }
 
@@ -177,14 +208,18 @@ func (c *cli) proseFor(o genOptions, p *plan) (runbook.Prose, error) {
 		return nil, nil
 	}
 	fmt.Fprintln(c.stdout, "prose estimate:", cost)
+	if o.overCeiling(cost) {
+		return nil, fmt.Errorf("--prose %s would exceed the ceiling of %d call(s) and %d tokens; "+
+			"raise --max-calls or --max-tokens, or use --prose none", o.prose, o.maxCalls, o.maxTokens)
+	}
 	if !o.yes && c.getenv("CI") != "true" {
 		return nil, usagef("--prose %s would make %d call(s); add --yes to proceed", o.prose, cost.Calls)
 	}
-	backend, err := c.newProse(o.prose)
+	backend, err := c.newProse(o.prose, proseLimits{calls: o.maxCalls, tokens: o.maxTokens})
 	if err != nil {
 		return nil, err
 	}
-	return proseAdapter{backend}, nil
+	return &proseAdapter{backend: backend, warn: c.stderr}, nil
 }
 
 // layout says where the output directory sits in the repository: the documents
@@ -216,11 +251,36 @@ func newLayout(repo, out string) (layout, error) {
 	if err != nil || rel == ".." || strings.HasPrefix(rel, ".."+string(filepath.Separator)) {
 		return layout{}, usagef("--out %s must be inside --repo %s so the documents can link to the code", out, repo)
 	}
-	rel = filepath.ToSlash(rel)
 	if rel == "." {
-		return layout{prefix: "../"}, nil
+		return layout{}, usagef("--out %s is the repository itself; give a directory of its own below --repo, such as docs/arkwarden", out)
 	}
+	if err := refuseSymlinks(absRepo, rel); err != nil {
+		return layout{}, err
+	}
+	rel = filepath.ToSlash(rel)
 	return layout{rel: rel, prefix: strings.Repeat("../", strings.Count(rel, "/")+2)}, nil
+}
+
+// refuseSymlinks fails when --out, or a directory on the way to it from the
+// repository, is a symbolic link: the documents would be written to wherever it
+// points, which may be outside the repository. A part that does not exist yet is
+// made as a plain directory.
+func refuseSymlinks(absRepo, rel string) error {
+	cur := absRepo
+	for _, part := range strings.Split(rel, string(filepath.Separator)) {
+		cur = filepath.Join(cur, part)
+		fi, err := os.Lstat(cur)
+		if errors.Is(err, fs.ErrNotExist) {
+			return nil
+		}
+		if err != nil {
+			return err
+		}
+		if fi.Mode()&fs.ModeSymlink != 0 {
+			return usagef("--out %s goes through the symbolic link %s; give the real directory", rel, cur)
+		}
+	}
+	return nil
 }
 
 // repoPath is the path of a document relative to the repository.

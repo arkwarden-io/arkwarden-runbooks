@@ -45,10 +45,11 @@ managed proxy check it, not this code.
 ## Commands
 
 ```
-arkwarden-runbooks generate [--repo .] [--inventory FILE] [--graph FILE] [--out docs/arkwarden]
+arkwarden-runbooks generate [--repo .] [--inventory FILE] [--graph FILE] [--exclude GLOB]... [--out docs/arkwarden]
                             [--runbooks] [--controls] [--prose managed|key|none] [--yes]
+                            [--max-calls N] [--max-tokens N]
 arkwarden-runbooks estimate [same flags, no --yes]   # tokens and cost of the prose, no calls
-arkwarden-runbooks verify   [--repo .] [--out docs/arkwarden] [--inventory FILE] [--graph FILE]
+arkwarden-runbooks verify   [--repo .] [--out docs/arkwarden] [--inventory FILE] [--graph FILE] [--exclude GLOB]...
 arkwarden-runbooks version
 ```
 
@@ -75,9 +76,11 @@ default) writes runbooks from their templates alone, with no model call.
   `Runbook{ID, Title string; Resources []string; Steps []Step}`,
   `Step{Text, Address, Command string}`.
 - `internal/verify`: `Check(repo string, env estate.Environment, files map[string][]byte) []Problem`.
-- `internal/controls`: `For(procedureID string) []Control` and
-  `Render(w io.Writer, env estate.Environment, procedureIDs []string) error`.
-  `Control{Framework, ID, Title string}`; frameworks `NIS2`, `DORA`, `CRA`,
+- `internal/controls`: `RenderCoverage(w io.Writer, env estate.Environment, coverage map[string][]string) error`,
+  where `coverage` is each procedure id's `Runbook.Resources` from `runbook.Plan`:
+  the runbook package alone decides what is covered, and `runbook.CoveredTypes`
+  and `runbook.UncoveredIn` give the types that have recipes and the stateful
+  resources that have none, which controls.md states. Frameworks `NIS2`, `DORA`, `CRA`,
   `ISO27001`. Control ids are the article or annex reference, never invented.
 - `internal/llm`: implements `runbook.Prose` for the managed proxy and for a
   customer key, plus `Estimate(runbooks, model) Cost` with no network call. Both

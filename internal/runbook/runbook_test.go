@@ -349,6 +349,12 @@ func TestRenderProse(t *testing.T) {
 	if !strings.Contains(withProse.String(), "   The API reads this secret at start-up.\n   Restart it after the change.\n") {
 		t.Errorf("prose not indented under step 1:\n%s", withProse.String())
 	}
+	if !strings.Contains(withProse.String(), "\n   "+ModelNoteMarker+"\n\n   The API reads this secret at start-up.\n") {
+		t.Errorf("model note not labelled as model-written:\n%s", withProse.String())
+	}
+	if strings.Contains(plain.String(), ModelNoteMarker) {
+		t.Errorf("a runbook with no model note carries the marker:\n%s", plain.String())
+	}
 	if plain.String() == withProse.String() {
 		t.Error("prose changed nothing")
 	}
@@ -505,4 +511,120 @@ func TestFailoverLeavesOutSettingsOfAResource(t *testing.T) {
 		return
 	}
 	t.Error("no failover runbook")
+}
+
+func TestSameAddressInTwoRootsGetsStepsInEach(t *testing.T) {
+	us := res("module.db.aws_db_instance.main", "aws_db_instance", "us-east-1", "111122223333")
+	us.Root = "envs/prod/us"
+	eu := us
+	eu.Root, eu.Region = "envs/prod/eu", "eu-west-1"
+	other := res("aws_db_instance.solo", "aws_db_instance", "eu-west-1", "111122223333")
+	env := estate.Environment{Name: "prod", Roots: []string{"envs/prod/eu", "envs/prod/us"}, Resources: []estate.Resource{eu, us, other}}
+
+	rb := planDBRestore(t, env)
+	if want := []string{"aws_db_instance.solo", "module.db.aws_db_instance.main"}; !reflect.DeepEqual(rb.Resources, want) {
+		t.Errorf("resources = %v, want %v (an address is listed once)", rb.Resources, want)
+	}
+	count := map[string]int{}
+	var notes []string
+	for _, s := range rb.Steps {
+		for _, root := range []string{"envs/prod/us", "envs/prod/eu"} {
+			if strings.Contains(s.Command, "-chdir="+root+" ") {
+				count[root]++
+			}
+		}
+		if strings.Contains(s.Text, "more than one root module") {
+			notes = append(notes, s.Text)
+		}
+	}
+	if count["envs/prod/us"] == 0 || count["envs/prod/us"] != count["envs/prod/eu"] {
+		t.Errorf("commands per root = %v, want the same non-zero number in each", count)
+	}
+	if len(notes) != 2 || !strings.Contains(notes[0], "envs/prod/eu") || !strings.Contains(notes[1], "envs/prod/us") {
+		t.Errorf("each copy should say its root, got %q", notes)
+	}
+	if !reflect.DeepEqual(rb, planDBRestore(t, env)) {
+		t.Error("plan is not deterministic")
+	}
+}
+
+func planDBRestore(t *testing.T, env estate.Environment) Runbook {
+	const id = DBRestore
+	t.Helper()
+	for _, rb := range Plan(env) {
+		if rb.ID == id {
+			return rb
+		}
+	}
+	t.Fatalf("no %s runbook in %v", id, ids(Plan(env)))
+	return Runbook{}
+}
+
+func TestStateCommandsNameOneInstanceOfACountOrForEachDatabase(t *testing.T) {
+	many := res("aws_db_instance.main", "aws_db_instance", "eu-west-1", "111122223333")
+	many.Instance = "aws_db_instance.main" + estate.InstanceKey
+	one := res("aws_db_instance.solo", "aws_db_instance", "eu-west-1", "111122223333")
+	env := estate.Environment{Name: "prod", Roots: []string{"envs/prod"}, Resources: []estate.Resource{many, one}}
+
+	var stateCmds = map[string][]string{}
+	for _, s := range planDBRestore(t, env).Steps {
+		for _, verb := range []string{"state rm", "import", "state show"} {
+			if strings.Contains(s.Command, " "+verb+" ") {
+				stateCmds[s.Address] = append(stateCmds[s.Address], s.Command)
+			}
+		}
+	}
+	for _, c := range stateCmds["aws_db_instance.main"] {
+		if !strings.Contains(c, `'aws_db_instance.main[<INSTANCE_KEY>]'`) {
+			t.Errorf("an indexed resource's state command must name an instance: %s", c)
+		}
+		m, ok := MatchCommand(c)
+		if !ok || !reflect.DeepEqual(m.Addresses, []string{"aws_db_instance.main"}) {
+			t.Errorf("MatchCommand(%q) = %+v, %v: verify must read the indexed form as the plain address", c, m, ok)
+		}
+	}
+	for _, c := range stateCmds["aws_db_instance.solo"] {
+		if strings.Contains(c, "INSTANCE_KEY") {
+			t.Errorf("a plain resource has no instance key: %s", c)
+		}
+	}
+	var notes int
+	for _, s := range planDBRestore(t, env).Steps {
+		if s.Command == "" && strings.Contains(s.Text, "count or for_each") {
+			notes++
+			if s.Address != "aws_db_instance.main" {
+				t.Errorf("the warning is for the indexed resource, not %s", s.Address)
+			}
+		}
+	}
+	if notes != 1 {
+		t.Errorf("want one count/for_each warning, got %d", notes)
+	}
+}
+
+func TestUncoveredTypesAreDisjointFromCoveredOnes(t *testing.T) {
+	for id, types := range CoveredTypes() {
+		for _, typ := range types {
+			if uncoveredStateful[typ] {
+				t.Errorf("%s has recipes for %s, which is also listed as uncovered", id, typ)
+			}
+		}
+	}
+}
+
+func TestUncoveredInGroupsByTypeAndIgnoresCoveredAndStatelessTypes(t *testing.T) {
+	env := estate.Environment{Resources: []estate.Resource{
+		res("aws_dynamodb_table.b", "aws_dynamodb_table", "", ""),
+		res("aws_dynamodb_table.a", "aws_dynamodb_table", "", ""),
+		res("aws_db_instance.main", "aws_db_instance", "", ""),
+		res("aws_vpc.main", "aws_vpc", "", ""),
+		res("google_redis_instance.c", "google_redis_instance", "", ""),
+	}}
+	want := []Uncovered{
+		{Type: "aws_dynamodb_table", Addresses: []string{"aws_dynamodb_table.a", "aws_dynamodb_table.b"}},
+		{Type: "google_redis_instance", Addresses: []string{"google_redis_instance.c"}},
+	}
+	if got := UncoveredIn(env); !reflect.DeepEqual(got, want) {
+		t.Errorf("UncoveredIn = %+v, want %+v", got, want)
+	}
 }

@@ -17,7 +17,10 @@ import (
 	"strings"
 )
 
-const manifestName = "manifest.json"
+const (
+	manifestName = "manifest.json"
+	manifestTool = "arkwarden-runbooks"
+)
 
 // manifest records what a run wrote: the tool version and the SHA-256 of every
 // file, sorted by path. It holds nothing that differs from run to run, so it
@@ -34,7 +37,7 @@ type manifestFile struct {
 }
 
 func newManifest(docs map[string][]byte) manifest {
-	m := manifest{Tool: "arkwarden-runbooks", Version: version, Files: []manifestFile{}}
+	m := manifest{Tool: manifestTool, Version: version, Files: []manifestFile{}}
 	for p, body := range docs {
 		m.Files = append(m.Files, manifestFile{Path: p, SHA256: hashOf(body)})
 	}
@@ -89,6 +92,9 @@ func readManifest(root *os.Root) (*manifest, error) {
 	if err := json.Unmarshal(raw, &m); err != nil {
 		return nil, fmt.Errorf("%s is not a manifest: %w", manifestName, err)
 	}
+	if m.Tool != manifestTool {
+		return nil, fmt.Errorf("%s was not written by %s (its tool is %q); refusing to replace or trust it", manifestName, manifestTool, m.Tool)
+	}
 	for _, f := range m.Files {
 		if !validManifestPath(f.Path) {
 			return nil, fmt.Errorf("%s lists the path %q, which is not a clean relative path of a file under the output directory", manifestName, f.Path)
@@ -140,13 +146,16 @@ func writeOutput(root *os.Root, docs map[string][]byte, m manifest, prev *manife
 	return kept, nil
 }
 
+// hashOf is the SHA-256 of a document with its line ends as LF. Git on Windows
+// may check the documents out with CRLF; the generated text has LF, and the
+// hash must not depend on how the file was checked out.
 func hashOf(body []byte) string {
-	sum := sha256.Sum256(body)
+	sum := sha256.Sum256(bytes.ReplaceAll(body, []byte("\r\n"), []byte("\n")))
 	return hex.EncodeToString(sum[:])
 }
 
 func writeFile(root *os.Root, name string, body []byte) error {
-	if old, err := root.ReadFile(name); err == nil && bytes.Equal(old, body) {
+	if old, err := root.ReadFile(name); err == nil && hashOf(old) == hashOf(body) {
 		return nil
 	}
 	if err := root.MkdirAll(path.Dir(name), 0o750); err != nil {

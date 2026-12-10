@@ -23,10 +23,12 @@ check=0
 # module path -> SPDX identifier, checked against the module's LICENSE file
 declare -A spdx=(
   [github.com/agext/levenshtein]=Apache-2.0
+  [github.com/apparentlymart/go-textseg/v15]=MIT
   [github.com/apparentlymart/go-textseg/v17]=MIT
   [github.com/hashicorp/hcl/v2]=MPL-2.0
   [github.com/mitchellh/go-wordwrap]=MIT
   [github.com/santhosh-tekuri/jsonschema/v6]=Apache-2.0
+  [github.com/yuin/goldmark]=MIT
   [github.com/zclconf/go-cty]=MIT
   [golang.org/x/text]=BSD-3-Clause
 )

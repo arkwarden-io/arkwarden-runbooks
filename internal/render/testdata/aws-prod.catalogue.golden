@@ -16,20 +16,20 @@
 | Address | Type | Declared in | Module | Account | Region | Owner |
 | --- | --- | --- | --- | --- | --- | --- |
 | `module.app.aws_ecs_cluster.main` | `aws_ecs_cluster` | [`modules/app/main.tf:9`](../../../modules/app/main.tf#L9) | `module.app` | 111122223333 | eu-west-1 | - |
-| `module.app.aws_ecs_service.api` | `aws_ecs_service` | [`modules/app/main.tf:22`](../../../modules/app/main.tf#L22) | `module.app` | 111122223333 | eu-west-1 | owner=payments-team |
+| `module.app.aws_ecs_service.api` | `aws_ecs_service` | [`modules/app/main.tf:22`](../../../modules/app/main.tf#L22) | `module.app` | 111122223333 | eu-west-1 | `owner=payments-team` |
 
 ## Databases
 
 | Address | Type | Declared in | Module | Account | Region | Owner |
 | --- | --- | --- | --- | --- | --- | --- |
-| `module.db.aws_db_instance.main` | `aws_db_instance` | [`modules/db/main.tf:5`](../../../modules/db/main.tf#L5) | `module.db` | 111122223333 | eu-west-1 | owner=payments-team |
+| `module.db.aws_db_instance.main` | `aws_db_instance` | [`modules/db/main.tf:5`](../../../modules/db/main.tf#L5) | `module.db` | 111122223333 | eu-west-1 | `owner=payments-team` |
 | `module.db.aws_db_subnet_group.main` | `aws_db_subnet_group` | [`modules/db/main.tf:40`](../../../modules/db/main.tf#L40) | `module.db` | 111122223333 | eu-west-1 | - |
 
 ## Storage
 
 | Address | Type | Declared in | Module | Account | Region | Owner |
 | --- | --- | --- | --- | --- | --- | --- |
-| `aws_s3_bucket.assets` | `aws_s3_bucket` | [`envs/prod/main.tf:18`](../../../envs/prod/main.tf#L18) | - | 111122223333 | eu-west-1 | Owner=web\|team |
+| `aws_s3_bucket.assets` | `aws_s3_bucket` | [`envs/prod/main.tf:18`](../../../envs/prod/main.tf#L18) | - | 111122223333 | eu-west-1 | `Owner=web\|team` |
 | `aws_s3_bucket_versioning.assets` | `aws_s3_bucket_versioning` | [`envs/prod/main.tf:27`](../../../envs/prod/main.tf#L27) | - | 111122223333 | eu-west-1 | - |
 
 ## Networking
@@ -46,7 +46,7 @@
 | Address | Type | Declared in | Module | Account | Region | Owner |
 | --- | --- | --- | --- | --- | --- | --- |
 | `aws_iam_role.deploy` | `aws_iam_role` | [`envs/prod/main.tf:52`](../../../envs/prod/main.tf#L52) | - | 111122223333 | - | - |
-| `aws_kms_key.data` | `aws_kms_key` | [`envs/prod/main.tf:40`](../../../envs/prod/main.tf#L40) | - | 111122223333 | eu-west-1 | owner=payments-team |
+| `aws_kms_key.data` | `aws_kms_key` | [`envs/prod/main.tf:40`](../../../envs/prod/main.tf#L40) | - | 111122223333 | eu-west-1 | `owner=payments-team` |
 
 ## Messaging
 

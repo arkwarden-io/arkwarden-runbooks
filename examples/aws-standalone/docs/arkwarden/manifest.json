@@ -12,7 +12,7 @@
     },
     {
       "path": "dev/controls.md",
-      "sha256": "e9a74184e0f59291111b88224d889d796553c22492a65f493006dc7d14b0c1dd"
+      "sha256": "79eda6c65d8e2021d7d2be206808a22a5c23330964dd6315556a0708529fb252"
     },
     {
       "path": "dev/runbooks/cert-renew.md",
@@ -48,7 +48,7 @@
     },
     {
       "path": "prod/controls.md",
-      "sha256": "b8f943ba5f5e857ccf2a26c60d904be3d62814cfec89d34c2a23f4c2f992cd48"
+      "sha256": "fb9f1f6b2552d75bc92a162cf44932af9a510eb3f5861f226d490d6c606db309"
     },
     {
       "path": "prod/runbooks/cert-renew.md",

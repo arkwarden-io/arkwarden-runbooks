@@ -9,6 +9,7 @@ import (
 	"path"
 	"regexp"
 	"slices"
+	"strconv"
 	"strings"
 	"unicode"
 	"unicode/utf8"
@@ -150,4 +151,22 @@ func validateInventory(file string, inv *inventoryDoc) error {
 		}
 	}
 	return c.err
+}
+
+// plain returns s with every control or non-printable rune written as an
+// escape (\n, \x1b, \u202e). Paths and parse messages come from the scanned
+// repository and end up in logs, where a newline could forge a line, such as a
+// GitHub Actions "::" workflow command, and a control character could rewrite
+// the terminal. Ordinary spaces and printable text are kept.
+func plain(s string) string {
+	var b strings.Builder
+	for _, r := range s {
+		if r == ' ' || unicode.IsPrint(r) {
+			b.WriteRune(r)
+			continue
+		}
+		q := strconv.QuoteRune(r)
+		b.WriteString(q[1 : len(q)-1])
+	}
+	return b.String()
 }

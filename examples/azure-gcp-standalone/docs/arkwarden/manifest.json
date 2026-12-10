@@ -12,7 +12,7 @@
     },
     {
       "path": "azure-prod/controls.md",
-      "sha256": "37714d187763dfbd373c2e71403ce46bf14b284c87aa8f489cd8e6f64a375ed5"
+      "sha256": "2b72e2103fb903aa51eff8711f378f56c200ac57b8e0c2d36759b8a14ea6b512"
     },
     {
       "path": "azure-prod/runbooks/db-restore.md",
@@ -44,7 +44,7 @@
     },
     {
       "path": "gcp-prod/controls.md",
-      "sha256": "35b1a05fa03b013725a18d2e10b53fa491b7f4f015b1703d2048451ed8e39e35"
+      "sha256": "cbe733c0ecd970abc4578fe4e4f1efff0a6cac53877482e56866c89cbd9058c5"
     },
     {
       "path": "gcp-prod/runbooks/db-restore.md",

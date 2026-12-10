@@ -15,15 +15,15 @@
 | Address | Type | Declared in | Module | Account | Region | Owner |
 | --- | --- | --- | --- | --- | --- | --- |
 | `aws_ecs_cluster.main` | `aws_ecs_cluster` | [`envs/prod/main.tf:83`](../../../envs/prod/main.tf#L83) | - | 123456789012 | eu-west-2 | - |
-| `aws_ecs_service.api` | `aws_ecs_service` | [`envs/prod/main.tf:141`](../../../envs/prod/main.tf#L141) | - | 123456789012 | eu-west-2 | owner=payments |
+| `aws_ecs_service.api` | `aws_ecs_service` | [`envs/prod/main.tf:141`](../../../envs/prod/main.tf#L141) | - | 123456789012 | eu-west-2 | `owner=payments` |
 | `aws_ecs_task_definition.api` | `aws_ecs_task_definition` | [`envs/prod/main.tf:115`](../../../envs/prod/main.tf#L115) | - | 123456789012 | eu-west-2 | - |
 
 ## Databases
 
 | Address | Type | Declared in | Module | Account | Region | Owner |
 | --- | --- | --- | --- | --- | --- | --- |
-| `aws_db_instance.replica` | `aws_db_instance` | [`envs/prod/main.tf:173`](../../../envs/prod/main.tf#L173) | - | 123456789012 | eu-west-1 | owner=payments |
-| `module.database.aws_db_instance.this` | `aws_db_instance` | [`modules/database/main.tf:51`](../../../modules/database/main.tf#L51) | `module.database` | 123456789012 | eu-west-2 | owner=payments |
+| `aws_db_instance.replica` | `aws_db_instance` | [`envs/prod/main.tf:173`](../../../envs/prod/main.tf#L173) | - | 123456789012 | eu-west-1 | `owner=payments` |
+| `module.database.aws_db_instance.this` | `aws_db_instance` | [`modules/database/main.tf:51`](../../../modules/database/main.tf#L51) | `module.database` | 123456789012 | eu-west-2 | `owner=payments` |
 | `module.database.aws_db_parameter_group.this` | `aws_db_parameter_group` | [`modules/database/main.tf:7`](../../../modules/database/main.tf#L7) | `module.database` | 123456789012 | eu-west-2 | - |
 | `module.database.aws_db_subnet_group.this` | `aws_db_subnet_group` | [`modules/database/main.tf:1`](../../../modules/database/main.tf#L1) | `module.database` | 123456789012 | eu-west-2 | - |
 
@@ -31,8 +31,8 @@
 
 | Address | Type | Declared in | Module | Account | Region | Owner |
 | --- | --- | --- | --- | --- | --- | --- |
-| `aws_s3_bucket.assets` | `aws_s3_bucket` | [`envs/prod/main.tf:30`](../../../envs/prod/main.tf#L30) | - | 123456789012 | eu-west-2 | owner=payments |
-| `aws_s3_bucket.assets_dr` | `aws_s3_bucket` | [`envs/prod/main.tf:185`](../../../envs/prod/main.tf#L185) | - | 123456789012 | eu-west-1 | owner=payments |
+| `aws_s3_bucket.assets` | `aws_s3_bucket` | [`envs/prod/main.tf:30`](../../../envs/prod/main.tf#L30) | - | 123456789012 | eu-west-2 | `owner=payments` |
+| `aws_s3_bucket.assets_dr` | `aws_s3_bucket` | [`envs/prod/main.tf:185`](../../../envs/prod/main.tf#L185) | - | 123456789012 | eu-west-1 | `owner=payments` |
 | `aws_s3_bucket_public_access_block.assets` | `aws_s3_bucket_public_access_block` | [`envs/prod/main.tf:46`](../../../envs/prod/main.tf#L46) | - | 123456789012 | eu-west-2 | - |
 | `aws_s3_bucket_public_access_block.assets_dr` | `aws_s3_bucket_public_access_block` | [`envs/prod/main.tf:201`](../../../envs/prod/main.tf#L201) | - | 123456789012 | eu-west-1 | - |
 | `aws_s3_bucket_replication_configuration.assets` | `aws_s3_bucket_replication_configuration` | [`envs/prod/main.tf:294`](../../../envs/prod/main.tf#L294) | - | 123456789012 | eu-west-2 | - |
@@ -58,8 +58,8 @@
 | `aws_iam_role_policy.replication` | `aws_iam_role_policy` | [`envs/prod/main.tf:288`](../../../envs/prod/main.tf#L288) | - | 123456789012 | - | - |
 | `aws_iam_role_policy_attachment.execution` | `aws_iam_role_policy_attachment` | [`envs/prod/main.tf:110`](../../../envs/prod/main.tf#L110) | - | 123456789012 | - | - |
 | `aws_kms_alias.main` | `aws_kms_alias` | [`envs/prod/main.tf:11`](../../../envs/prod/main.tf#L11) | - | 123456789012 | eu-west-2 | - |
-| `aws_kms_key.main` | `aws_kms_key` | [`envs/prod/main.tf:5`](../../../envs/prod/main.tf#L5) | - | 123456789012 | eu-west-2 | owner=payments |
-| `aws_secretsmanager_secret.api_key` | `aws_secretsmanager_secret` | [`envs/prod/main.tf:68`](../../../envs/prod/main.tf#L68) | - | 123456789012 | eu-west-2 | owner=payments |
+| `aws_kms_key.main` | `aws_kms_key` | [`envs/prod/main.tf:5`](../../../envs/prod/main.tf#L5) | - | 123456789012 | eu-west-2 | `owner=payments` |
+| `aws_secretsmanager_secret.api_key` | `aws_secretsmanager_secret` | [`envs/prod/main.tf:68`](../../../envs/prod/main.tf#L68) | - | 123456789012 | eu-west-2 | `owner=payments` |
 
 ## Monitoring
 

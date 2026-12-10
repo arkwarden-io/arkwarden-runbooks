@@ -30,6 +30,16 @@ func swapAddress(r estate.Resource, noun string) []Step {
 	}
 }
 
+// indexNote warns, for a database declared with count or for_each, that the
+// state commands name one instance: the address without an index covers every
+// instance, so state rm would release them all.
+func indexNote(r estate.Resource) []Step {
+	if r.Instance == "" {
+		return nil
+	}
+	return []Step{note(r, "This address is declared with count or for_each, directly or through its module call, so it stands for several databases. The Terraform state commands name one instance: replace <INSTANCE_KEY> with the index of the one you are restoring, and restore one at a time. The address without an index would release every instance from the state.")}
+}
+
 // rollbackSwap undoes swapAddress.
 func rollbackSwap(r estate.Resource, noun string) []Step {
 	return []Step{

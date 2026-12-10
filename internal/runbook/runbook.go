@@ -8,6 +8,7 @@ import (
 	"strings"
 
 	"github.com/arkwarden-io/arkwarden-runbooks/internal/estate"
+	"github.com/arkwarden-io/arkwarden-runbooks/internal/md"
 )
 
 // Procedure ids. They are shared with package controls.
@@ -89,7 +90,12 @@ func procedureByID(id string) (procedure, bool) {
 // It is deterministic.
 func Plan(env estate.Environment) []Runbook {
 	resources := append([]estate.Resource(nil), env.Resources...)
-	sort.SliceStable(resources, func(i, j int) bool { return resources[i].Address < resources[j].Address })
+	sort.SliceStable(resources, func(i, j int) bool {
+		if resources[i].Address != resources[j].Address {
+			return resources[i].Address < resources[j].Address
+		}
+		return resources[i].Root < resources[j].Root
+	})
 
 	var out []Runbook
 	for _, p := range procedures {
@@ -109,20 +115,44 @@ func Plan(env estate.Environment) []Runbook {
 
 func planByType(p procedure, env estate.Environment, resources []estate.Resource) Runbook {
 	rb := Runbook{ID: p.id, Title: p.title}
-	seen := map[string]bool{}
+	// An address is unique only within a root module: two roots of one
+	// environment can call the same module. Each (root, address) gets its own
+	// steps, and a resource whose address is in several roots says which one
+	// its steps are about.
+	rootsOf := map[string]map[string]bool{}
+	for _, r := range resources {
+		if rootsOf[r.Address] == nil {
+			rootsOf[r.Address] = map[string]bool{}
+		}
+		rootsOf[r.Address][r.Root] = true
+	}
+	type key struct{ root, address string }
+	seen := map[key]bool{}
+	listed := map[string]bool{}
 	for _, r := range resources {
 		fn, ok := p.recipes[r.Type]
-		if !ok || seen[r.Address] {
+		k := key{r.Root, r.Address}
+		if !ok || seen[k] {
 			continue
 		}
-		seen[r.Address] = true
-		rb.Resources = append(rb.Resources, r.Address)
+		seen[k] = true
+		if !listed[r.Address] {
+			listed[r.Address] = true
+			rb.Resources = append(rb.Resources, r.Address)
+		}
 		steps := fn(r)
 		if p.id == DBRestore {
-			steps = withRestoreSettings(r, steps, env, resources)
+			steps = append(indexNote(r), withRestoreSettings(r, steps, env, resources)...)
 		}
 		if p.id == ServiceScale && r.Type == "aws_ecs_service" {
 			steps = withECSAutoscaling(r, steps, env, resources)
+		}
+		if len(rootsOf[r.Address]) > 1 {
+			root := r.Root
+			if root == "" {
+				root = "."
+			}
+			steps = append([]Step{note(r, "This address is in more than one root module of this environment. The steps for the copy in the root module "+md.Code(root)+" follow; every command for it runs there.")}, steps...)
 		}
 		rb.Steps = append(rb.Steps, steps...)
 	}
@@ -142,8 +172,8 @@ func cloud(resourceType string) string {
 	return ""
 }
 
-// fill replaces the {address}, {root}, {region} and {account} holes of a
-// command template with the resource's values.
+// fill replaces the {address}, {instance}, {root}, {region} and {account}
+// holes of a command template with the resource's values.
 func fill(tpl string, r estate.Resource) string {
 	region, account := "<REGION>", "<ACCOUNT>"
 	switch cloud(r.Type) {
@@ -165,8 +195,13 @@ func fill(tpl string, r estate.Resource) string {
 	if root == "" {
 		root = "."
 	}
+	instance := r.Instance
+	if instance == "" {
+		instance = r.Address
+	}
 	return strings.NewReplacer(
 		"{address}", shellWord(r.Address),
+		"{instance}", shellWord(instance),
 		"{root}", shellWord(root),
 		"{region}", orElse(r.Region, region),
 		"{account}", orElse(r.Account, account),

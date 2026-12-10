@@ -4,14 +4,20 @@
 package verify
 
 import (
+	"bytes"
 	"fmt"
 	"net/url"
 	"os"
 	"path"
 	"path/filepath"
 	"regexp"
+	"slices"
 	"sort"
 	"strings"
+
+	"github.com/yuin/goldmark"
+	"github.com/yuin/goldmark/ast"
+	"github.com/yuin/goldmark/text"
 
 	"github.com/arkwarden-io/arkwarden-runbooks/internal/estate"
 	"github.com/arkwarden-io/arkwarden-runbooks/internal/runbook"
@@ -87,28 +93,82 @@ func (c checker) problem(line int, format string, args ...any) {
 	c.add(Problem{File: c.name, Line: line, Message: fmt.Sprintf(format, args...)})
 }
 
+// document checks one document. The block structure comes from a CommonMark
+// parser, so what the checks call a code block is what a renderer shows as one,
+// in a list, a block quote or anywhere nested; a hand-written scan of the lines
+// disagrees with a renderer at the edges, and the difference is a command no one
+// checked. Every fenced block not tagged with a data language is checked as
+// shell, an indented code block is a problem, and the other lines are prose.
 func (c checker) document(body string) {
-	var fence string // the opening fence marker while inside a block
-	var shell bool
-	for i, raw := range strings.Split(strings.ReplaceAll(body, "\r\n", "\n"), "\n") {
-		n := i + 1
-		trimmed := strings.TrimSpace(raw)
-		if fence != "" {
-			if closesFence(trimmed, fence) {
-				fence = ""
-				continue
-			}
-			if shell {
-				c.command(n, trimmed)
-			}
-			continue
-		}
-		if marker, info, ok := opensFence(trimmed); ok {
-			fence, shell = marker, isShell(info)
-			continue
-		}
-		c.prose(n, raw)
+	src := []byte(strings.ReplaceAll(body, "\r\n", "\n"))
+	lines := bytes.Split(src, []byte("\n"))
+	starts := make([]int, len(lines)) // byte offset of each line
+	for i, off := 0, 0; i < len(lines); i++ {
+		starts[i] = off
+		off += len(lines[i]) + 1
 	}
+	lineOf := func(off int) int { // 1-based
+		return sort.Search(len(starts), func(i int) bool { return starts[i] > off })
+	}
+
+	code := map[int]bool{} // lines that are part of a code block, fences included
+	doc := goldmark.DefaultParser().Parse(text.NewReader(src))
+	_ = ast.Walk(doc, func(n ast.Node, entering bool) (ast.WalkStatus, error) {
+		if !entering {
+			return ast.WalkContinue, nil
+		}
+		switch b := n.(type) {
+		case *ast.FencedCodeBlock:
+			shell := b.Info == nil || isShell(string(b.Info.Segment.Value(src)))
+			first, last := 0, 0
+			for i := 0; i < b.Lines().Len(); i++ {
+				seg := b.Lines().At(i)
+				ln := lineOf(seg.Start)
+				if first == 0 {
+					first = ln
+				}
+				last = ln
+				code[ln] = true
+				if shell {
+					c.command(ln, strings.TrimSpace(string(seg.Value(src))))
+				}
+			}
+			if b.Info != nil {
+				code[lineOf(b.Info.Segment.Start)] = true // the opening fence
+			} else if first > 1 {
+				code[first-1] = true
+			}
+			if last > 0 && last < len(lines) && isFenceLine(string(lines[last])) { // the closing fence; none if the container ended the block
+				code[last+1] = true
+			}
+		case *ast.CodeBlock:
+			reported := false
+			for i := 0; i < b.Lines().Len(); i++ {
+				seg := b.Lines().At(i)
+				ln := lineOf(seg.Start)
+				code[ln] = true
+				if t := strings.TrimSpace(string(seg.Value(src))); t != "" && !reported {
+					reported = true
+					c.problem(ln, "indented code block is not one the runbook package emits: %s", t)
+				}
+			}
+		}
+		return ast.WalkContinue, nil
+	})
+
+	for i, raw := range lines {
+		if !code[i+1] {
+			c.prose(i+1, string(raw))
+		}
+	}
+}
+
+// isFenceLine reports whether a line is nothing but a code fence, which is what
+// closes a fenced block, once the white space and block quote markers are gone.
+func isFenceLine(line string) bool {
+	t := strings.TrimLeft(line, " \t>")
+	t = strings.TrimRight(t, " \t")
+	return len(t) >= 3 && (strings.Trim(t, "`") == "" || strings.Trim(t, "~") == "")
 }
 
 // command checks one line of a shell block.
@@ -197,6 +257,9 @@ func (c checker) prose(line int, text string) {
 	for _, s := range spans {
 		if addressRE.MatchString(s) {
 			c.address(line, s)
+		}
+		if looksLikeCommand(s) {
+			c.spanCommand(line, s)
 		}
 	}
 	for _, m := range linkRE.FindAllStringSubmatch(rest, -1) {
@@ -311,38 +374,66 @@ var (
 	definitionRE = regexp.MustCompile(`^\s{0,3}\[[^\]]+\]:\s*<?([^\s>]+)`)
 )
 
-// opensFence reports whether a trimmed line opens a fenced block, with the
-// marker and the info string.
-func opensFence(trimmed string) (marker, info string, ok bool) {
-	for _, ch := range []string{"`", "~"} {
-		n := 0
-		for n < len(trimmed) && trimmed[n:n+1] == ch {
-			n++
-		}
-		if n >= 3 {
-			info = strings.TrimSpace(trimmed[n:])
-			if ch == "`" && strings.Contains(info, "`") {
-				return "", "", false // inline code, not a fence
-			}
-			return strings.Repeat(ch, n), info, true
-		}
+// cliBinaries are the programs a command in a runbook starts with, and the
+// ones a note's code span may start with only as a whole command.
+var cliBinaries = map[string]bool{
+	"terraform": true, "tofu": true, "aws": true, "az": true, "gcloud": true, "gsutil": true,
+	"kubectl": true, "helm": true, "docker": true, "curl": true, "wget": true, "bash": true,
+	"sh": true, "sudo": true, "rm": true, "psql": true, "ssh": true, "git": true,
+}
+
+// looksLikeCommand reports whether a code span in prose starts with a program
+// of a runbook command and goes on.
+func looksLikeCommand(span string) bool {
+	f := strings.Fields(span)
+	return len(f) > 1 && cliBinaries[f[0]]
+}
+
+// spanCommand checks a code span in prose that reads as a command. One with a
+// flag or an argument must be a whole command the runbook package emits: a
+// piece of one, such as an apply without its -replace flag, is a different
+// command. Only the name of a command (`aws rds describe-db-instances`, as the
+// table of values to fill in gives it) may be the start of one.
+func (c checker) spanCommand(line int, span string) {
+	if _, ok := runbook.MatchCommand(span); !ok && !hasFlag(span) && templateStart(span) {
+		return
 	}
-	return "", "", false
+	c.command(line, span)
 }
 
-func closesFence(trimmed, marker string) bool {
-	return strings.HasPrefix(trimmed, marker) && strings.Trim(trimmed, marker[:1]) == ""
-}
-
-// isShell is true for shell fences and for fences without a language. A fence
-// tagged with another language (hcl, json, text) is left alone.
-func isShell(info string) bool {
-	lang := strings.ToLower(strings.Fields(info + " x")[0])
-	switch lang {
-	case "x", "sh", "bash", "shell", "zsh", "console", "shell-session", "terminal":
-		return true
+func hasFlag(span string) bool {
+	for _, w := range strings.Fields(span)[1:] {
+		if strings.HasPrefix(w, "-") || strings.ContainsAny(w, "=<>${") {
+			return true
+		}
 	}
 	return false
+}
+
+// templateStart reports whether the words of span are the first words of a
+// command template.
+func templateStart(span string) bool {
+	words := strings.Fields(span)
+	for _, tpl := range runbook.CommandTemplates {
+		t := strings.Fields(tpl)
+		if len(t) >= len(words) && slices.Equal(t[:len(words)], words) {
+			return true
+		}
+	}
+	return false
+}
+
+// isShell is true for every fence except one tagged with a language that is
+// data and not commands (hcl, json, yaml, text, mermaid). A fence tagged
+// powershell, fish or anything else is checked as shell, so a command cannot be
+// hidden from the check by the name of its language; the runbook package emits
+// only sh, so such a command fails it.
+func isShell(info string) bool {
+	switch strings.ToLower(strings.Fields(info + " x")[0]) {
+	case "hcl", "terraform", "tf", "json", "yaml", "yml", "text", "txt", "mermaid":
+		return false
+	}
+	return true
 }
 
 // codeSpans returns the inline code spans of a line and the line with them
