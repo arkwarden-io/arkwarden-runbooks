@@ -5,6 +5,7 @@ package input
 
 import (
 	"fmt"
+	"io"
 	"os"
 	"path"
 	"sort"
@@ -18,6 +19,14 @@ import (
 // files.
 type Options struct {
 	Repo, Inventory, Graph string
+	// Exclude lists paths, relative to Repo, that are not read: a file or
+	// directory path or a path.Match pattern such as "templates" or
+	// "*/fixtures". A directory excludes everything under it. node_modules
+	// directories are always left out.
+	Exclude []string
+	// Warn receives a line for each Terraform file that was skipped. Nil means
+	// standard error.
+	Warn io.Writer
 }
 
 // Load reads the Terraform under o.Repo (syntax only, never attribute
@@ -47,11 +56,25 @@ func Load(o Options) (*estate.Estate, error) {
 	if g.Cloud != "" && inv.Cloud != "" && g.Cloud != inv.Cloud {
 		return nil, fmt.Errorf("graph is for %s but inventory is for %s", g.Cloud, inv.Cloud)
 	}
-	cfgs, err := scan(o.Repo)
+	exclude, err := cleanExcludes(o.Exclude)
+	if err != nil {
+		return nil, err
+	}
+	cfgs, skipped, err := scan(o.Repo, exclude)
 	if err != nil {
 		return nil, err
 	}
 	roots := findRoots(cfgs)
+	if err := checkReadable(cfgs, roots, skipped); err != nil {
+		return nil, err
+	}
+	warn := o.Warn
+	if warn == nil {
+		warn = os.Stderr
+	}
+	for _, sk := range skipped {
+		fmt.Fprintf(warn, "warning: skipped %s: %s\n", sk.Rel, sk.Reason)
+	}
 	gi := newGraphIndex(&g)
 	gi.roots = roots
 	tags := map[[2]string]map[string]string{}
@@ -77,7 +100,10 @@ func Load(o Options) (*estate.Estate, error) {
 	providers := map[string]int{}
 
 	for _, root := range roots {
-		b := expand(cfgs, root)
+		b, err := expand(cfgs, root)
+		if err != nil {
+			return nil, err
+		}
 		single := len(roots) == 1
 		rootEnv := gi.rootEnv(root, single)
 		if rootEnv == "" {
@@ -290,12 +316,24 @@ type built struct {
 	edges     []estate.Edge
 }
 
+// Limits on expanding one root's local modules. A real configuration is a few
+// levels deep and a few thousand resources; a repository that calls modules
+// twice per level doubles the count at every level.
+const (
+	maxModuleDepth = 32
+	maxInstances   = 50000 // resources plus module calls, per root
+)
+
 // expand instantiates a root: its own resources and module calls, and those
-// of the local modules it calls, with full addresses.
-func expand(cfgs map[string]*dirConfig, root string) built {
+// of the local modules it calls, with full addresses. It fails when a module
+// calls itself, directly or not, when modules nest deeper than maxModuleDepth
+// or when the root expands to more than maxInstances.
+func expand(cfgs map[string]*dirConfig, root string) (built, error) {
 	var b built
-	var walk func(dir, prefix, mod string, stack []string)
-	walk = func(dir, prefix, mod string, stack []string) {
+	var failed error
+	count := 0
+	var walk func(dir, prefix, instPrefix, mod string, stack []string)
+	walk = func(dir, prefix, instPrefix, mod string, stack []string) {
 		cfg := cfgs[dir]
 		have := map[string]bool{}
 		for _, r := range cfg.Resources {
@@ -312,14 +350,36 @@ func expand(cfgs map[string]*dirConfig, root string) built {
 			}
 		}
 		for _, r := range cfg.Resources {
+			if failed != nil {
+				return
+			}
+			if count++; count > maxInstances {
+				failed = fmt.Errorf("root module %s expands to more than %d resources and module calls: its local modules call each other too often", root, maxInstances)
+				return
+			}
 			addr := prefix + r.Type + "." + r.Name
-			b.resources = append(b.resources, estate.Resource{
+			res := estate.Resource{
 				Address: addr, Type: r.Type, Provider: providerOf(r.Type),
 				File: r.File, Line: r.Line, Module: mod, Root: root,
-			})
+			}
+			inst := instPrefix + r.Type + "." + r.Name
+			if r.Indexed {
+				inst += estate.InstanceKey
+			}
+			if inst != addr {
+				res.Instance = inst
+			}
+			b.resources = append(b.resources, res)
 			link(addr, r.Refs)
 		}
 		for _, m := range cfg.Modules {
+			if failed != nil {
+				return
+			}
+			if count++; count > maxInstances {
+				failed = fmt.Errorf("root module %s expands to more than %d resources and module calls: its local modules call each other too often", root, maxInstances)
+				return
+			}
 			addr := prefix + "module." + m.Name
 			b.modules = append(b.modules, estate.Module{
 				Address: addr, Source: m.Source, Version: m.Version, File: m.File, Line: m.Line, Root: root,
@@ -329,14 +389,68 @@ func expand(cfgs map[string]*dirConfig, root string) built {
 				continue
 			}
 			target := path.Join(dir, m.Source)
-			if _, ok := cfgs[target]; !ok || contains(stack, target) {
+			if _, ok := cfgs[target]; !ok {
 				continue
 			}
-			walk(target, addr+".", addr, append(stack[:len(stack):len(stack)], target))
+			if contains(stack, target) {
+				failed = fmt.Errorf("root module %s: module %s in %s calls %s again (%s)", root, m.Name, dir, target, strings.Join(append(stack[:len(stack):len(stack)], target), " -> "))
+				return
+			}
+			if len(stack) >= maxModuleDepth {
+				failed = fmt.Errorf("root module %s: local modules nest more than %d levels deep at %s", root, maxModuleDepth, addr)
+				return
+			}
+			inst := instPrefix + "module." + m.Name
+			if m.Indexed {
+				inst += estate.InstanceKey
+			}
+			walk(target, addr+".", inst+".", addr, append(stack[:len(stack):len(stack)], target))
 		}
 	}
-	walk(root, "", "", []string{root})
-	return b
+	walk(root, "", "", "", []string{root})
+	return b, failed
+}
+
+// checkReadable fails when a Terraform file that could not be read matters:
+// it is in a directory the roots use (a root, or a module one calls), or
+// there is no root at all, so the estate would be empty. A file elsewhere,
+// such as intentionally broken HCL under tests/, is only warned about. It also
+// fails when directories with configuration are called only by each other.
+func checkReadable(cfgs map[string]*dirConfig, roots []string, skipped []skippedFile) error {
+	used := map[string]bool{}
+	var visit func(dir string)
+	visit = func(dir string) {
+		if used[dir] {
+			return
+		}
+		used[dir] = true
+		if cfg := cfgs[dir]; cfg != nil {
+			for _, m := range cfg.Modules {
+				if isLocalSource(m.Source) {
+					visit(path.Join(dir, m.Source))
+				}
+			}
+		}
+	}
+	for _, r := range roots {
+		visit(r)
+	}
+	var dirs []string
+	for d := range cfgs {
+		if !used[d] {
+			dirs = append(dirs, d)
+		}
+	}
+	if len(dirs) > 0 {
+		sort.Strings(dirs)
+		return fmt.Errorf("local modules call each other in a cycle, with no root module that uses them: %s", strings.Join(dirs, ", "))
+	}
+	for _, sk := range skipped {
+		if len(roots) == 0 || (sk.Unreadable && used[path.Dir(sk.Rel)]) {
+			return fmt.Errorf("cannot use %s: %s", sk.Rel, sk.Reason)
+		}
+	}
+	return nil
 }
 
 // resolve turns references into the resources and module calls of the
