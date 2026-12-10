@@ -15,6 +15,7 @@ import (
 	"net/url"
 	"os"
 	"regexp"
+	"slices"
 	"strconv"
 	"strings"
 	"sync"
@@ -56,6 +57,7 @@ const (
 	defaultTimeout   = 60 * time.Second
 	maxResponseBytes = 1 << 20 // 1 MiB
 	maxNoteRunes     = 600
+	maxFieldRunes    = 400 // one value of the prompt; no address or step text is longer
 )
 
 // Defaults for the retry and the ceiling on one run.
@@ -328,9 +330,9 @@ var (
 	restore    = strings.NewReplacer("\u2039", "<", "\u203a", ">")
 )
 
-// field is one value of the prompt: one line, control characters dropped,
-// angle brackets neutralised.
-func field(s string) string {
+// clean is text as one line, control characters dropped, angle brackets
+// neutralised.
+func clean(s string) string {
 	s = strings.Map(func(r rune) rune {
 		if unicode.IsControl(r) && !unicode.IsSpace(r) {
 			return -1
@@ -340,17 +342,64 @@ func field(s string) string {
 	return neutralise.Replace(oneLine(s))
 }
 
+// field is one value of the prompt: clean, and no longer than maxFieldRunes, so
+// a name chosen by whoever writes the Terraform cannot carry a paragraph of
+// instructions into the prompt.
+func field(s string) string {
+	s = clean(s)
+	if r := []rune(s); len(r) > maxFieldRunes {
+		s = string(r[:maxFieldRunes-1]) + "\u2026"
+	}
+	return s
+}
+
 var (
 	// markup is what a note must not hold outside a code span: a Markdown link
 	// or image, a reference link, an HTML tag or comment, or a URL.
 	markup = regexp.MustCompile(`(?i)\]\s*[(\[]|<[a-z/!?]|://|\b(?:https?|ftp|file|javascript|data|mailto):|\bwww\.`)
+
+	// instruction is what plain prose between code spans must not hold: a
+	// command line (a program name in lower case followed by a word, as the
+	// shell would read it), a flag, or the word destroy. A note that tells the
+	// operator to run something puts it in a span, where it is checked against
+	// the commands of the runbook; text outside a span comes from a model that
+	// read names chosen by whoever wrote the Terraform, so it is not trusted to
+	// carry one.
+	instruction = regexp.MustCompile(`\b(?:terraform|tofu|aws|az|gcloud|gsutil|kubectl|helm|docker|curl|wget|bash|sudo|rm|psql|ssh)\s+[a-z-]|(?:^|\s)--?[A-Za-z]|(?i:\bdestroy\b)`)
 )
+
+// cliBinaries are the programs a runbook command starts with.
+var cliBinaries = map[string]bool{
+	"terraform": true, "tofu": true, "aws": true, "az": true, "gcloud": true, "gsutil": true,
+	"kubectl": true, "helm": true, "docker": true, "curl": true, "wget": true, "bash": true,
+	"sh": true, "sudo": true, "rm": true, "psql": true, "ssh": true, "git": true,
+}
+
+// looksLikeCommand reports whether a code span reads as a command line: a
+// program name and more, or words and a flag.
+func looksLikeCommand(span string) bool {
+	f := strings.Fields(span)
+	if len(f) < 2 {
+		return false
+	}
+	if cliBinaries[f[0]] {
+		return true
+	}
+	for _, w := range f[1:] {
+		if strings.HasPrefix(w, "-") {
+			return true
+		}
+	}
+	return false
+}
 
 // parseNotes reads the model's JSON reply into notes per step index. It is
 // strict about what it keeps: an index outside the runbook, an empty note, a
 // code block, markup (a link, an image, an HTML tag or a URL) outside a code
-// span, or a backticked span that is not an address, resource or text from the
-// runbook (a command the runbook did not give) drops that note.
+// span, a command line or flag outside a code span, a backticked span that is
+// not an address, resource or text from the runbook, or a span that reads as a
+// command and is not one whole command of the runbook (a command the runbook
+// did not give, or one cut short) drops that note.
 func parseNotes(reply string, rb Runbook) (map[int]string, error) {
 	start, end := strings.Index(reply, "{"), strings.LastIndex(reply, "}")
 	if start < 0 || end < start {
@@ -360,14 +409,14 @@ func parseNotes(reply string, rb Runbook) (map[int]string, error) {
 	if err := json.Unmarshal([]byte(reply[start:end+1]), &raw); err != nil {
 		return nil, errors.New("llm: the model's reply is not the requested JSON")
 	}
-	known := knownTexts(rb)
+	known, cmds := knownTexts(rb), commandTexts(rb)
 	out := map[int]string{}
 	for k, v := range raw {
 		i, err := strconv.Atoi(strings.TrimSpace(k))
 		if err != nil || i < 0 || i >= len(rb.Steps) {
 			continue
 		}
-		note, ok := vet(field(restore.Replace(v)), known)
+		note, ok := vet(clean(restore.Replace(v)), known, cmds)
 		if !ok {
 			continue
 		}
@@ -380,9 +429,9 @@ func parseNotes(reply string, rb Runbook) (map[int]string, error) {
 }
 
 // vet returns the note with the angle brackets of its code spans restored, or
-// false when the note holds a code block, markup outside a span, or a span the
-// runbook does not contain.
-func vet(note string, known []string) (string, bool) {
+// false when the note holds a code block, markup or a command outside a span,
+// or a span the runbook does not contain.
+func vet(note string, known, cmds []string) (string, bool) {
 	if note == "" || strings.Contains(note, "```") {
 		return "", false
 	}
@@ -392,13 +441,13 @@ func vet(note string, known []string) (string, bool) {
 	}
 	for i, p := range parts {
 		if i%2 == 0 {
-			if markup.MatchString(restore.Replace(p)) {
+			if plain := restore.Replace(p); markup.MatchString(plain) || instruction.MatchString(plain) {
 				return "", false
 			}
 			continue
 		}
 		span := strings.TrimSpace(restore.Replace(p))
-		if !grounded(span, known) {
+		if !grounded(span, known, cmds) {
 			return "", false
 		}
 		parts[i] = restore.Replace(p)
@@ -414,10 +463,25 @@ func knownTexts(rb Runbook) []string {
 	return known
 }
 
-// grounded reports whether a quoted span occurs in the input.
-func grounded(span string, known []string) bool {
+func commandTexts(rb Runbook) []string {
+	var cmds []string
+	for _, s := range rb.Steps {
+		if s.Command != "" {
+			cmds = append(cmds, oneLine(s.Command))
+		}
+	}
+	return cmds
+}
+
+// grounded reports whether a quoted span occurs in the input. A span that
+// reads as a command must be one whole command of the runbook: a piece of one,
+// such as the same apply without its -replace flag, is a different command.
+func grounded(span string, known, cmds []string) bool {
 	if span == "" {
 		return true
+	}
+	if looksLikeCommand(span) {
+		return slices.Contains(cmds, oneLine(span))
 	}
 	for _, k := range known {
 		if strings.Contains(oneLine(k), span) {
