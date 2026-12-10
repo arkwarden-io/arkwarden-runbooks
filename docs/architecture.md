@@ -22,10 +22,12 @@ managed proxy check it, not this code.
   what `graph/v1` and `inventory/v1` already carry. Terraform is read for
   addresses, types, files, lines, module calls and references, never for
   attribute values.
-- **Deterministic.** The same inputs give byte-identical output: sorted
-  everything, no timestamps and no commit ids in the documents or the manifest.
-  `manifest.json` changes only when a document does (or when the tool is
-  upgraded), so a run on an unchanged estate leaves the repository untouched.
+- **Deterministic.** With `--prose none` the same inputs give byte-identical
+  output: sorted everything, no timestamps and no commit ids in the documents or
+  the manifest. `manifest.json` changes only when a document does (or when the
+  tool is upgraded), so a run on an unchanged estate leaves the repository
+  untouched. Model-written prose (`--prose key|managed`) is the exception: the
+  model's wording is not cached and differs from run to run.
 - **Written for this estate.** No generic advice: a procedure appears only when a
   resource it applies to is present, and names that resource.
 - **Checked against the code.** `internal/verify` fails the run if a document

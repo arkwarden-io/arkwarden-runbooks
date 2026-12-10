@@ -52,6 +52,14 @@ done | LC_ALL=C sort -u)
 tmp=$(mktemp)
 trap 'rm -f "$tmp"' EXIT
 
+# The version of hcl the binary links, for the MPL-2.0 source-availability
+# note: taken from the same module list as the sections below, never typed.
+hcl_version=$(awk '$1 == "github.com/hashicorp/hcl/v2" { print $2; exit }' <<<"$mods")
+if [ -z "$hcl_version" ]; then
+  echo "third-party-notices: github.com/hashicorp/hcl/v2 is not linked; update the MPL-2.0 note in this script" >&2
+  exit 1
+fi
+
 {
   cat <<'HEAD'
 Third-party notices for arkwarden-runbooks
@@ -62,10 +70,10 @@ NOTICE or PATENTS file it ships, follows, as found in the module at that version
 
 Source availability (MPL-2.0): github.com/hashicorp/hcl/v2 is covered by the
 Mozilla Public License 2.0. It is linked unmodified, and its complete source
-for the version below is available from https://github.com/hashicorp/hcl/tree/v2.25.0
-and from the Go module proxy as github.com/hashicorp/hcl/v2 v2.25.0. The MPL
-applies to those files only; it does not change the licence of this program.
 HEAD
+  printf 'for the version below is available from https://github.com/hashicorp/hcl/tree/%s\n' "$hcl_version"
+  printf 'and from the Go module proxy as github.com/hashicorp/hcl/v2 %s. The MPL\n' "$hcl_version"
+  printf 'applies to those files only; it does not change the licence of this program.\n'
 } >"$tmp"
 
 failed=0

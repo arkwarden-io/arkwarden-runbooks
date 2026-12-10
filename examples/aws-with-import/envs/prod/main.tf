@@ -198,6 +198,32 @@ resource "aws_s3_bucket_versioning" "assets_dr" {
   }
 }
 
+resource "aws_s3_bucket_public_access_block" "assets_dr" {
+  provider = aws.dr
+
+  bucket = aws_s3_bucket.assets_dr.id
+
+  block_public_acls       = true
+  block_public_policy     = true
+  ignore_public_acls      = true
+  restrict_public_buckets = true
+}
+
+resource "aws_s3_bucket_server_side_encryption_configuration" "assets_dr" {
+  provider = aws.dr
+
+  bucket = aws_s3_bucket.assets_dr.id
+
+  rule {
+    bucket_key_enabled = true
+
+    apply_server_side_encryption_by_default {
+      sse_algorithm     = "aws:kms"
+      kms_master_key_id = var.dr_kms_key_arn
+    }
+  }
+}
+
 resource "aws_iam_role" "replication" {
   name = "${local.name}-assets-replication"
 
@@ -209,6 +235,60 @@ resource "aws_iam_role" "replication" {
       Principal = { Service = "s3.amazonaws.com" }
     }]
   })
+}
+
+data "aws_iam_policy_document" "replication" {
+  statement {
+    sid       = "ReadReplicationConfiguration"
+    actions   = ["s3:GetReplicationConfiguration", "s3:ListBucket"]
+    resources = [aws_s3_bucket.assets.arn]
+  }
+
+  statement {
+    sid = "ReadSourceObjects"
+    actions = [
+      "s3:GetObjectVersionForReplication",
+      "s3:GetObjectVersionAcl",
+      "s3:GetObjectVersionTagging",
+    ]
+    resources = ["${aws_s3_bucket.assets.arn}/*"]
+  }
+
+  statement {
+    sid       = "WriteReplicas"
+    actions   = ["s3:ReplicateObject", "s3:ReplicateDelete", "s3:ReplicateTags"]
+    resources = ["${aws_s3_bucket.assets_dr.arn}/*"]
+  }
+
+  statement {
+    sid       = "DecryptSourceObjects"
+    actions   = ["kms:Decrypt"]
+    resources = [aws_kms_key.main.arn]
+
+    condition {
+      test     = "StringLike"
+      variable = "kms:ViaService"
+      values   = ["s3.${var.region}.amazonaws.com"]
+    }
+  }
+
+  statement {
+    sid       = "EncryptReplicas"
+    actions   = ["kms:Encrypt"]
+    resources = [var.dr_kms_key_arn]
+
+    condition {
+      test     = "StringLike"
+      variable = "kms:ViaService"
+      values   = ["s3.${var.dr_region}.amazonaws.com"]
+    }
+  }
+}
+
+resource "aws_iam_role_policy" "replication" {
+  name   = "replicate-assets"
+  role   = aws_iam_role.replication.id
+  policy = data.aws_iam_policy_document.replication.json
 }
 
 resource "aws_s3_bucket_replication_configuration" "assets" {
@@ -225,10 +305,27 @@ resource "aws_s3_bucket_replication_configuration" "assets" {
       status = "Enabled"
     }
 
+    # The primary bucket is encrypted with a KMS key, so its objects are
+    # replicated only when the rule says so, and are re-encrypted in the DR
+    # region with that region's key.
+    source_selection_criteria {
+      sse_kms_encrypted_objects {
+        status = "Enabled"
+      }
+    }
+
     destination {
       bucket = aws_s3_bucket.assets_dr.arn
+
+      encryption_configuration {
+        replica_kms_key_id = var.dr_kms_key_arn
+      }
     }
   }
 
-  depends_on = [aws_s3_bucket_versioning.assets, aws_s3_bucket_versioning.assets_dr]
+  depends_on = [
+    aws_s3_bucket_versioning.assets,
+    aws_s3_bucket_versioning.assets_dr,
+    aws_iam_role_policy.replication,
+  ]
 }

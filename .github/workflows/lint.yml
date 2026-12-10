@@ -3,8 +3,9 @@
 
 name: Lint
 
-# golangci-lint, which fails only on lines a pull request adds, and actionlint
-# on the workflows.
+# golangci-lint, which fails only on lines a pull request adds, actionlint on
+# the workflows (which also checks the inputs they pass to the local action),
+# and shellcheck on the shell of action.yml.
 on:
   push:
     branches: [main]
@@ -56,3 +57,24 @@ jobs:
           cache: false
       - name: actionlint
         run: go run github.com/rhysd/actionlint/cmd/actionlint@v1.7.12
+
+  # actionlint reads workflows, not action.yml, so its bash is checked here.
+  # SC2164: a composite step's bash runs with -e, so a failed cd stops it.
+  shellcheck-action:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Check out the code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: shellcheck the run blocks of action.yml
+        run: |
+          mkdir "$RUNNER_TEMP/action-shell"
+          awk -v dir="$RUNNER_TEMP/action-shell" '
+            /^      run: \|[ ]*$/ { n++; f = 1; file = dir "/run-" n ".sh"; print "#!/usr/bin/env bash" > file; next }
+            f && (/^        / || /^$/) { print substr($0, 9) > file; next }
+            { f = 0 }' action.yml
+          # A change in the layout of action.yml must not make this check pass on nothing.
+          [[ -f "$RUNNER_TEMP/action-shell/run-5.sh" ]] || { echo "::error::found fewer run blocks in action.yml than expected"; exit 1; }
+          shellcheck --shell=bash --exclude=SC2164 "$RUNNER_TEMP"/action-shell/run-*.sh
