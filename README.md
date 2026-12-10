@@ -7,7 +7,7 @@ ArkWarden Runbooks reads a Terraform or OpenTofu repository and writes the docum
 - **runbooks** for the operations that go wrong at 3 a.m.: restore a database, restore objects in storage, rotate a secret or a key, renew a certificate, scale a service, fail over a region;
 - a **control mapping** from those runbooks to NIS2, DORA, the Cyber Resilience Act and ISO/IEC 27001.
 
-Every command, Terraform address and file a document names is checked against the code before anything is written. The output is deterministic, so the documents change in a pull request only when the estate does. AWS, Azure and Google Cloud are covered.
+Every command, Terraform address and file a document names is checked against the code before anything is written. Without a model, the output is deterministic, so the documents change in a pull request only when the estate does; `--prose key` and `--prose managed` add model-written text that can differ from run to run (see [usage](docs/usage.md#determinism-and-model-written-prose)). AWS, Azure and Google Cloud are covered.
 
 ```
 docs/arkwarden/
@@ -50,14 +50,30 @@ ArkWarden Cloud and the managed proxy check the plan; this code does not. On a l
 The repository root is a composite Action that installs a signed, pinned release, runs `generate` and `verify`, and can open a pull request with the documents:
 
 ```yaml
-- uses: actions/checkout@<sha>
-- uses: arkwarden-io/arkwarden-runbooks@<sha>
-  with:
-    version: v0.1.0
-    runbooks: "true"
-    controls: "true"
-    pull-request: "true"
+name: runbooks
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write       # push the pull request branch
+  pull-requests: write  # open the pull request
+
+jobs:
+  runbooks:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@<sha>
+      - uses: arkwarden-io/arkwarden-runbooks@<sha>
+        with:
+          version: v0.1.1 # x-release-please-version
+          runbooks: "true"
+          controls: "true"
+          pull-request: "true"
 ```
+
+Pin both actions to a commit SHA. Run it on a push to the default branch or by hand, never on `pull_request` or on a fork's content: the job holds a token that can push and open pull requests, and Terraform from a fork should not run with it. With the default `prose: none` the run makes no model call and the documents change only when the estate does.
 
 ## Documentation
 

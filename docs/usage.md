@@ -41,9 +41,17 @@ arkwarden-runbooks version
 | `--prose` | Where extra text for the runbook steps comes from: `none` (the default) writes them from templates alone with no model call, `managed` uses ArkWarden's proxy, `key` uses your own model key from the environment. `managed` and `key` need `--runbooks` or `--controls`, because the text is added to the runbooks. |
 | `--yes` | `generate` only. With `--prose managed` or `key` it prints the estimate first and makes the calls only with `--yes`, or when `CI=true` is set. |
 
-The credentials come from the environment: `ARKWARDEN_PROXY_URL` and `ARKWARDEN_PROXY_TOKEN` for `managed`, `ANTHROPIC_API_KEY` for `key`. `managed` sends `POST {ARKWARDEN_PROXY_URL}/v1/messages` in the Anthropic Messages format with `Authorization: Bearer $ARKWARDEN_PROXY_TOKEN`, the short-lived `tmpx_` token the ArkWarden Cloud mints (it lives at most an hour). It names no model: the proxy chooses it. When the proxy refuses, the error says why and never prints the token or the response: a 401 means the token is missing, invalid or expired, and a 402 or 403 means managed prose needs an ArkWarden Cloud plan of Team or above (use `--prose none` or `--prose key` to run without ArkWarden). `generate` writes nothing when the check of its own output fails; it exits 1 and lists each problem as `file:line: message`. It also writes `<out>/manifest.json`: the tool version and the SHA-256 of every file, sorted by path. It holds nothing that differs from run to run, no commit and no time, so it changes only when a document does, or when you upgrade the tool.
+The credentials come from the environment: `ARKWARDEN_PROXY_URL` and `ARKWARDEN_PROXY_TOKEN` for `managed`, `ANTHROPIC_API_KEY` for `key`. `managed` sends `POST {ARKWARDEN_PROXY_URL}/v1/messages` in the Anthropic Messages format with `Authorization: Bearer $ARKWARDEN_PROXY_TOKEN`, the short-lived `tmpx_` token the ArkWarden Cloud mints (it lives at most an hour). It names no model: the proxy chooses it. When the proxy refuses, the error says why and never prints the token or the response: a 401 means the token is missing, invalid or expired, and a 402 or 403 means managed prose needs an ArkWarden Cloud plan of Team or above (use `--prose none` or `--prose key` to run without ArkWarden). `generate` writes nothing when the check of its own output fails; it exits 1 and lists each problem as `file:line: message`. It also writes `<out>/manifest.json`: the tool version and the SHA-256 of every file, sorted by path. It holds no commit and no time, so with `--prose none` it changes only when a document does, or when you upgrade the tool.
 
-`estimate` takes the same flags as `generate` except `--yes`, and prints the tokens and cost the prose would use, without calling anything; with `--prose none` there is nothing to estimate and it says so. Every command exits 0 on success, 1 when the run fails or a document does not check out, and 2 when the command line cannot be used. `verify` also fails when a file differs from `manifest.json`. Give it the `--inventory` and `--graph` that `generate` was given when the graph names environments that the directories do not. `verify` fails when a document names a Terraform address or file that does not exist at that commit, or a command the runbook package cannot emit. The output is deterministic: the same inputs give byte-identical files, with no timestamps in the documents or the manifest.
+`estimate` takes the same flags as `generate` except `--yes`, and prints the tokens and cost the prose would use, without calling anything; with `--prose none` there is nothing to estimate and it says so. Every command exits 0 on success, 1 when the run fails or a document does not check out, and 2 when the command line cannot be used. `verify` also fails when a file differs from `manifest.json`. Give it the `--inventory` and `--graph` that `generate` was given when the graph names environments that the directories do not. `verify` fails when a document names a Terraform address or file that does not exist at that commit, or a command the runbook package cannot emit. With `--prose none` the output is deterministic: the same inputs give byte-identical files, with no timestamps in the documents or the manifest. See [Determinism and model-written prose](#determinism-and-model-written-prose) for `--prose key` and `managed`.
+
+### Determinism and model-written prose
+
+With `--prose none` (the default) a run is a pure function of the Terraform and of the `--inventory` and `--graph` files: an unchanged estate gives byte-identical documents and manifest, so a regenerated copy differs from the committed one only when the estate does.
+
+`--prose key` and `--prose managed` are not deterministic. The runbooks' step text comes from a model call, the answers are not cached, and the model words each note a little differently every run. The documents and the manifest's hashes then change on a run with no change to the estate, and each run is a paid model call. `verify` still passes, because it checks the documents against the manifest `generate` wrote, but a committed copy will not match a fresh run.
+
+In the Action this decides how you schedule it. With `prose: none` a scheduled or push-triggered run opens or updates a pull request only when the estate changed. With `prose: key` or `managed` and `pull-request: "true"` the pull request is updated on every run, and `CI=true` on a runner makes the calls without `--yes`. Run model-written prose when the estate changes (a push that touches the Terraform, or `workflow_dispatch`), not on a timer, or keep the scheduled run on `prose: none`.
 
 ## GitHub Action
 
@@ -97,13 +105,13 @@ jobs:
       - uses: actions/checkout@<sha>
       - uses: arkwarden-io/arkwarden-runbooks@<sha>
         with:
-          version: v0.1.0
+          version: v0.1.1 # x-release-please-version
           inventory: inventory.json
           graph: graph.json
           pull-request: "true"
 ```
 
-Pin the action to a commit SHA, as for any third-party action. Run it on the default branch, not on a pull request's content. Add `runbooks: "true"` and `controls: "true"` for the runbooks and the control mapping.
+Pin the action to a commit SHA, as for any third-party action. Run it on the default branch, not on a pull request's content: the job can push branches and open pull requests, so it must not run with Terraform from a fork. A `pull_request` run from a fork also gets a read-only token, so the pull-request step would fail there. Add `runbooks: "true"` and `controls: "true"` for the runbooks and the control mapping.
 
 ### Managed prose
 
