@@ -4,11 +4,11 @@
   "files": [
     {
       "path": "production/architecture.md",
-      "sha256": "24d1397b1bed29004cf5821aaab4f8b98110dfcf85383d40f025a9136f056e5c"
+      "sha256": "6ea165adf2ba3bd54521ff353fa48d5fdefd1d1be356aaa334718cda51713c6c"
     },
     {
       "path": "production/catalogue.md",
-      "sha256": "63b6bbb4318a7be8ce3b00637b2782857583f432a0e6deb579abceb6a32b9cc9"
+      "sha256": "9df179a2b98e3ad51777ba17c23c2fd35d8f1f0d0249d1e28578896e5d95f16a"
     },
     {
       "path": "production/controls.md",

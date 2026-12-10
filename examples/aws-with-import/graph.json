@@ -480,6 +480,35 @@
       "address": "module.database.aws_vpc_security_group_ingress_rule.postgres",
       "root": "envs/staging",
       "parent": 26
+    },
+    {
+      "kind": "resource",
+      "type": "aws_s3_bucket_public_access_block",
+      "id": "acme-ledger-prod-assets-dr",
+      "account": "123456789012",
+      "region": "eu-west-1",
+      "environment": "production",
+      "address": "aws_s3_bucket_public_access_block.assets_dr",
+      "root": "envs/prod"
+    },
+    {
+      "kind": "resource",
+      "type": "aws_s3_bucket_server_side_encryption_configuration",
+      "id": "acme-ledger-prod-assets-dr",
+      "account": "123456789012",
+      "region": "eu-west-1",
+      "environment": "production",
+      "address": "aws_s3_bucket_server_side_encryption_configuration.assets_dr",
+      "root": "envs/prod"
+    },
+    {
+      "kind": "resource",
+      "type": "aws_iam_role_policy",
+      "id": "ledger-prod-assets-replication:replicate-assets",
+      "account": "123456789012",
+      "environment": "production",
+      "address": "aws_iam_role_policy.replication",
+      "root": "envs/prod"
     }
   ],
   "edges": [
