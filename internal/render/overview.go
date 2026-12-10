@@ -285,18 +285,20 @@ func (o *overview) writeModules() {
 		o.b.WriteString("There are no module calls: every resource is declared directly in a root module.\n\n")
 		return
 	}
-	size := map[string]int{}
+	// A module call is one per root module: the same address in two roots is
+	// two calls, each with the resources of its own root.
+	size := map[placed]int{}
 	for _, m := range o.mods {
 		for _, r := range o.res {
-			if r.Module == m.Address || strings.HasPrefix(r.Module, m.Address+".") {
-				size[m.Address]++
+			if normRoot(r.Root) == normRoot(m.Root) && (r.Module == m.Address || strings.HasPrefix(r.Module, m.Address+".")) {
+				size[placed{normRoot(m.Root), m.Address}]++
 			}
 		}
 	}
 	o.b.WriteString("| Module | Source | Version | Resources | Declared in |\n| --- | --- | --- | --- | --- |\n")
 	for _, m := range o.mods {
 		fmt.Fprintf(&o.b, "| %s | %s | %s | %d | %s |\n",
-			md.CellCode(m.Address), md.CellCode(dash(m.Source)), md.Text(moduleVersion(m)), size[m.Address], fileLink(m.File, m.Line))
+			md.CellCode(m.Address), md.CellCode(dash(m.Source)), md.Text(moduleVersion(m)), size[placed{normRoot(m.Root), m.Address}], fileLink(m.File, m.Line))
 	}
 	o.b.WriteString("\n")
 }

@@ -133,14 +133,22 @@ func sortedResources(env estate.Environment) []estate.Resource {
 		if rs[i].Address != rs[j].Address {
 			return rs[i].Address < rs[j].Address
 		}
-		return rs[i].Type < rs[j].Type
+		if rs[i].Type != rs[j].Type {
+			return rs[i].Type < rs[j].Type
+		}
+		return normRoot(rs[i].Root) < normRoot(rs[j].Root)
 	})
 	return rs
 }
 
 func sortedModules(env estate.Environment) []estate.Module {
 	ms := append([]estate.Module{}, env.Modules...)
-	sort.SliceStable(ms, func(i, j int) bool { return ms[i].Address < ms[j].Address })
+	sort.SliceStable(ms, func(i, j int) bool {
+		if ms[i].Address != ms[j].Address {
+			return ms[i].Address < ms[j].Address
+		}
+		return normRoot(ms[i].Root) < normRoot(ms[j].Root)
+	})
 	return ms
 }
 

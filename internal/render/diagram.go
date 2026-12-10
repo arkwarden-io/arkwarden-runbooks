@@ -21,7 +21,8 @@ const foldedKey = "~folded"
 // node is one box of the diagram: a module call, or the resources a root
 // declares directly in one service area.
 type node struct {
-	key       string
+	key       string // unique in the diagram: module calls and resources are keyed by root and address
+	address   string // the module call's address; empty for a service area
 	module    bool
 	area      string
 	root      string
@@ -35,8 +36,10 @@ func (n node) display() string {
 	switch {
 	case n.key == foldedKey:
 		return "the folded groups"
+	case n.module && n.showRoot:
+		return md.Code(n.address) + " in " + rootRef(n.root)
 	case n.module:
-		return md.Code(n.key)
+		return md.Code(n.address)
 	}
 	if !n.showRoot {
 		return fmt.Sprintf("the %s resources", n.area)
@@ -50,7 +53,7 @@ func (n node) label() string {
 	case n.key == foldedKey:
 		return plural(n.groups, "other group") + "<br/>" + count
 	case n.module:
-		return n.key + "<br/>" + count
+		return n.address + "<br/>" + count
 	case !n.showRoot:
 		return n.area + "<br/>" + count
 	}
@@ -64,43 +67,66 @@ type link struct{ from, to string }
 type graph struct {
 	nodes   map[string]*node
 	edges   []link
-	modules []string // module addresses, longest first, for prefix lookup
-	byAddr  map[string]string
+	modules []placed          // module calls, longest address first, for prefix lookup
+	byAddr  map[placed]string // node key of each resource
+	roots   []string          // the root directories, sorted
 }
+
+// placed is an address in one root module: the same address can be declared in
+// several roots of an environment, and each is its own box.
+type placed struct{ root, address string }
+
+func moduleKey(root, address string) string { return "module|" + root + "|" + address }
 
 var indexRe = regexp.MustCompile(`\[[^\]]*\]`)
 
 func buildGraph(env estate.Environment, rs []estate.Resource) *graph {
-	g := &graph{nodes: map[string]*node{}, byAddr: map[string]string{}}
+	g := &graph{nodes: map[string]*node{}, byAddr: map[placed]string{}}
+	addModule := func(root, address string) {
+		root = normRoot(root)
+		key := moduleKey(root, address)
+		if g.nodes[key] == nil {
+			g.nodes[key] = &node{key: key, address: address, module: true, root: root}
+			g.modules = append(g.modules, placed{root, address})
+		}
+	}
 	for _, m := range env.Modules {
-		g.nodes[m.Address] = &node{key: m.Address, module: true, root: normRoot(m.Root)}
-		g.modules = append(g.modules, m.Address)
+		addModule(m.Root, m.Address)
 	}
 	for _, r := range rs {
-		key := r.Module
-		if key == "" {
+		root := normRoot(r.Root)
+		var key string
+		if r.Module == "" {
 			area := areaOf(r.Type)
-			key = "root|" + normRoot(r.Root) + "|" + area
+			key = "root|" + root + "|" + area
 			if g.nodes[key] == nil {
-				g.nodes[key] = &node{key: key, area: area, root: normRoot(r.Root)}
+				g.nodes[key] = &node{key: key, area: area, root: root}
 			}
-		} else if g.nodes[key] == nil {
-			g.nodes[key] = &node{key: key, module: true, root: normRoot(r.Root)}
-			g.modules = append(g.modules, key)
+		} else {
+			addModule(root, r.Module)
+			key = moduleKey(root, r.Module)
 		}
 		g.nodes[key].resources++
-		g.byAddr[r.Address] = key
+		g.byAddr[placed{root, r.Address}] = key
 	}
 	sort.Slice(g.modules, func(i, j int) bool {
-		if len(g.modules[i]) != len(g.modules[j]) {
-			return len(g.modules[i]) > len(g.modules[j])
+		a, b := g.modules[i], g.modules[j]
+		if len(a.address) != len(b.address) {
+			return len(a.address) > len(b.address)
 		}
-		return g.modules[i] < g.modules[j]
+		if a.address != b.address {
+			return a.address < b.address
+		}
+		return a.root < b.root
 	})
 	roots := map[string]bool{}
 	for _, n := range g.nodes {
 		roots[n.root] = true
 	}
+	for r := range roots {
+		g.roots = append(g.roots, r)
+	}
+	sort.Strings(g.roots)
 	for _, n := range g.nodes {
 		n.showRoot = len(roots) > 1
 	}
@@ -108,33 +134,37 @@ func buildGraph(env estate.Environment, rs []estate.Resource) *graph {
 	return g
 }
 
-// resolve maps a referenced address to the node that holds it, or "".
-func (g *graph) resolve(addr string) string {
+// resolve maps a referenced address to the node of root that holds it, or "".
+func (g *graph) resolve(root, addr string) string {
 	addr = indexRe.ReplaceAllString(addr, "")
-	if k, ok := g.byAddr[addr]; ok {
+	if k, ok := g.byAddr[placed{root, addr}]; ok {
 		return k
 	}
 	for _, m := range g.modules {
-		if addr == m || strings.HasPrefix(addr, m+".") {
-			return m
+		if m.root == root && (addr == m.address || strings.HasPrefix(addr, m.address+".")) {
+			return moduleKey(root, m.address)
 		}
 	}
 	return ""
 }
 
 // groupEdges lifts resource-level references to node-level links: no
-// self-links, no duplicates, sorted.
+// self-links, no duplicates, sorted. A reference names addresses and not a
+// root, and a reference stays inside one root module's configuration, so it
+// becomes a link in every root that holds both ends.
 func (g *graph) groupEdges(edges []estate.Edge) []link {
 	seen := map[link]bool{}
 	var out []link
 	for _, e := range edges {
-		from, to := g.resolve(e.From), g.resolve(e.To)
-		l := link{from, to}
-		if from == "" || to == "" || from == to || seen[l] {
-			continue
+		for _, root := range g.roots {
+			from, to := g.resolve(root, e.From), g.resolve(root, e.To)
+			l := link{from, to}
+			if from == "" || to == "" || from == to || seen[l] {
+				continue
+			}
+			seen[l] = true
+			out = append(out, l)
 		}
-		seen[l] = true
-		out = append(out, l)
 	}
 	sort.Slice(out, func(i, j int) bool {
 		if out[i].from != out[j].from {

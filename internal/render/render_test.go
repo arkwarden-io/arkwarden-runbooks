@@ -244,3 +244,44 @@ func TestTagValuesCannotBecomeLinks(t *testing.T) {
 		t.Errorf("tag values are not in code spans:\n%s", out)
 	}
 }
+
+// The same address in two roots of one environment is two resources and two
+// module calls: both are counted and drawn, and a reference joins the two ends
+// in the root that holds both.
+func TestSameAddressInTwoRootsIsKeptApart(t *testing.T) {
+	var env estate.Environment
+	env.Name = "prod"
+	for _, root := range []string{"envs/a", "envs/b"} {
+		env.Roots = append(env.Roots, root)
+		env.Modules = append(env.Modules, estate.Module{Address: "module.db", Source: "../../modules/db", File: root + "/main.tf", Line: 1, Root: root})
+		env.Resources = append(env.Resources,
+			estate.Resource{Address: "module.db.aws_db_instance.main", Type: "aws_db_instance", Provider: "aws", Module: "module.db", File: "modules/db/main.tf", Root: root},
+			estate.Resource{Address: "aws_s3_bucket.logs", Type: "aws_s3_bucket", Provider: "aws", File: root + "/main.tf", Root: root},
+		)
+	}
+	env.Edges = []estate.Edge{{From: "aws_s3_bucket.logs", To: "module.db"}}
+	e := &estate.Estate{Cloud: "aws", Repo: ".", Environments: []estate.Environment{env}}
+
+	var b bytes.Buffer
+	if err := Overview(&b, e, env); err != nil {
+		t.Fatal(err)
+	}
+	out := b.String()
+	if got := strings.Count(out, "| `module.db` |"); got != 2 {
+		t.Errorf("%d module rows, want 2:\n%s", got, out)
+	}
+	if strings.Contains(out, "| 2 |") {
+		t.Errorf("a module call counted the resources of the other root:\n%s", out)
+	}
+	if got := strings.Count(out, "module.db<br/>1 resource"); got != 2 {
+		t.Errorf("%d module boxes, want 2:\n%s", got, out)
+	}
+	if got := strings.Count(out, " --> "); got != 2 {
+		t.Errorf("%d arrows, want one per root:\n%s", got, out)
+	}
+	for _, line := range []string{"`module.db` in `envs/a`", "`module.db` in `envs/b`"} {
+		if !strings.Contains(out, line) {
+			t.Errorf("the dependencies do not name %s:\n%s", line, out)
+		}
+	}
+}
