@@ -1,0 +1,33 @@
+# Copyright 2026 Gabriel Ignat
+# SPDX-License-Identifier: AGPL-3.0-only
+
+# zizmor config (the zizmor job in lint.yml). Each suppression is justified
+# here, one rule at a time; anything not listed is a finding to fix.
+
+rules:
+  # cla.yml needs pull_request_target and issue_comment to write the signature
+  # store and the status on fork pull requests; it checks out nothing and only
+  # compares logins, ids and the comment with fixed values (see its header).
+  # action-release.yml runs on workflow_run of this repository's own Release
+  # workflow, with contents: read, to install the published release.
+  dangerous-triggers:
+    ignore:
+      - cla.yml
+      - action-release.yml
+
+  # The Action puts its own install directory, $RUNNER_TEMP/arkwarden-runbooks,
+  # on PATH after verifying the archive's signature and checksum. No input
+  # reaches the path.
+  github-env:
+    ignore:
+      - action.yml:147
+
+  # The smoke and release workflows call the Action and the reusable build
+  # workflow from the checked-out tree with `./`. Moving to the `$/`
+  # self-repository syntax is a change of its own.
+  self-repository:
+    ignore:
+      - action-release.yml
+      - action.yml
+      - release-check.yml
+      - release.yml

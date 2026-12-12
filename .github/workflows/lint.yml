@@ -5,7 +5,8 @@ name: Lint
 
 # golangci-lint, which fails only on lines a pull request adds, actionlint on
 # the workflows (which also checks the inputs they pass to the local action),
-# and shellcheck on the shell of action.yml.
+# zizmor on the workflows and action.yml, and shellcheck on the shell of
+# action.yml.
 on:
   push:
     branches: [main]
@@ -57,6 +58,28 @@ jobs:
           cache: false
       - name: actionlint
         run: go run github.com/rhysd/actionlint/cmd/actionlint@v1.7.12
+
+  # zizmor audits the workflows and action.yml for template injection, excessive
+  # permissions, credential persistence and the like. Findings fail the job and are
+  # annotated on the diff; nothing is uploaded to code scanning. The justified
+  # suppressions are in .github/zizmor.yml.
+  zizmor:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      - name: Check out the code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: zizmor
+        uses: zizmorcore/zizmor-action@1b4550e929643b8b26a62303c6bd64814271a4f1 # v0.9.2
+        with:
+          version: 1.33.1
+          advanced-security: false
+          annotations: true
+          persona: regular
 
   # actionlint reads workflows, not action.yml, so its bash is checked here.
   # SC2164: a composite step's bash runs with -e, so a failed cd stops it.

@@ -2,7 +2,7 @@ module github.com/arkwarden-io/arkwarden-runbooks
 
 go 1.27.0
 
-toolchain go1.27.4
+toolchain go1.27.5
 
 require (
 	github.com/hashicorp/hcl/v2 v2.25.0
