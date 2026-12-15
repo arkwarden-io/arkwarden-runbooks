@@ -111,7 +111,7 @@ jobs:
       - uses: actions/checkout@<sha>
       - uses: arkwarden-io/arkwarden-runbooks@<sha>
         with:
-          version: v0.1.1 # x-release-please-version
+          version: v0.1.2 # x-release-please-version
           inventory: inventory.json
           graph: graph.json
           pull-request: "true"
