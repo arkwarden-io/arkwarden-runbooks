@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.1.3](https://github.com/arkwarden-io/arkwarden-runbooks/compare/v0.1.2...v0.1.3) (2026-12-15)
+
+
+### Bug Fixes
+
+* **action:** unpack the Windows release archive when the runner has no unzip ([#25](https://github.com/arkwarden-io/arkwarden-runbooks/issues/25)) ([34526ce](https://github.com/arkwarden-io/arkwarden-runbooks/commit/34526cec9fe832abe61372bbf9f11461cbc3a315860ad7f2f7f8d76c45815cb2))
+
 ## [0.1.2](https://github.com/arkwarden-io/arkwarden-runbooks/compare/v0.1.1...v0.1.2) (2026-12-15)
 
 

@@ -67,7 +67,7 @@ jobs:
       - uses: actions/checkout@<sha>
       - uses: arkwarden-io/arkwarden-runbooks@<sha>
         with:
-          version: v0.1.2 # x-release-please-version
+          version: v0.1.3 # x-release-please-version
           runbooks: "true"
           controls: "true"
           pull-request: "true"
