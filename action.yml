@@ -1,9 +1,9 @@
 # Copyright 2026 Gabriel Ignat
 # SPDX-License-Identifier: AGPL-3.0-only
 
-name: arkwarden-runbooks
-description: Generate the architecture overview, resource catalogue, runbooks and control mapping for an estate from its Terraform, check them against the code, and optionally open a pull request with them.
-author: Gabriel Ignat
+name: ArkWarden Runbooks
+description: Generate runbooks, an architecture overview, a resource catalogue and control mapping from Terraform, and check them.
+author: ArkWarden
 branding:
   icon: book-open
   color: orange
