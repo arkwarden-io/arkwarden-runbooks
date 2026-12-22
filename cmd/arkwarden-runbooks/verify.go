@@ -62,7 +62,26 @@ func (c *cli) verify(args []string) error {
 		return fmt.Errorf("%d problem(s) in the documents under %s", len(lines), out)
 	}
 	fmt.Fprintf(c.stdout, "%d documents under %s check out\n", len(docs), out)
+	for _, n := range verifyNotes(inventory, graph) {
+		fmt.Fprintln(c.stdout, n)
+	}
 	return nil
+}
+
+// verifyNotes says what a passing verify did not check: it finds what a
+// document names that is not in the code, not what a document leaves out, and
+// it reads only the Import files it was given.
+func verifyNotes(inventory, graph string) []string {
+	notes := []string{"note: verify checks that what the documents name exists; it does not find a resource the documents leave out. Run generate and look at what changes."}
+	switch {
+	case inventory == "" && graph == "":
+		notes = append(notes, "note: no --inventory and no --graph given, so only the Terraform was read. If generate was given them, give verify the same files.")
+	case inventory == "":
+		notes = append(notes, "note: no --inventory given, so the inventory's accounts and regions were not read. If generate was given it, give verify the same file.")
+	case graph == "":
+		notes = append(notes, "note: no --graph given, so the graph's environments and dependencies were not read. If generate was given it, give verify the same file.")
+	}
+	return notes
 }
 
 // readListed reads the files the manifest lists and reports the ones that are
