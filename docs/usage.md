@@ -134,7 +134,7 @@ permissions:
   id-token: write       # get a managed proxy token from ArkWarden Cloud
 ```
 
-The step never prints the token or the response. A 403 `runbooks_requires_team` fails the run with "managed prose needs the ArkWarden Team plan or above; set prose: none or key", and any other refusal, such as a 402, fails it with the HTTP status and the error code alone. Set `ARKWARDEN_PROXY_TOKEN` (and `ARKWARDEN_PROXY_URL`) yourself to skip the exchange, or use `prose: none` or `prose: key` to run without ArkWarden Cloud, which needs no `id-token` permission. The OIDC token goes only to `cloud-url`, so its host must be `arkwarden.io` or a subdomain (https; `http` only for localhost).
+The step never prints the token or the response. A 403 `runbooks_requires_team` fails the run with "managed prose needs the ArkWarden Team plan or above; set prose: none or key", and any other refusal, such as a 402, fails it with the HTTP status and the error code alone. Set `ARKWARDEN_PROXY_TOKEN` (and `ARKWARDEN_PROXY_URL`) yourself to skip the exchange (the token has to be minted with `{"product":"runbooks"}`: one minted for another product is refused before anything is sent), or use `prose: none` or `prose: key` to run without ArkWarden Cloud, which needs no `id-token` permission. The OIDC token goes only to `cloud-url`, so its host must be `arkwarden.io` or a subdomain (https; `http` only for localhost).
 
 ## On its own, or with ArkWarden
 

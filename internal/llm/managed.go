@@ -5,8 +5,11 @@ package llm
 
 import (
 	"context"
+	"encoding/base64"
+	"encoding/json"
 	"errors"
 	"net/http"
+	"strings"
 )
 
 // Errors the managed proxy's refusals map to. They carry no token and nothing
@@ -24,7 +27,36 @@ var (
 	// its budget or prepaid balance is used up.
 	ErrManagedBudget = errors.New("llm: the managed-AI budget or balance is used up; " +
 		"top it up in ArkWarden Cloud, or use --prose none or --prose key to run without it")
+	// ErrManagedProduct is a token the Cloud minted for another product. The
+	// Cloud checks that the plan covers Runbooks when a token is minted for it,
+	// so a token minted for something else says nothing about that.
+	ErrManagedProduct = errors.New("llm: ARKWARDEN_PROXY_TOKEN was not minted for ArkWarden Runbooks; " +
+		"mint one with {\"product\":\"runbooks\"} (the Action does), or use --prose none or --prose key to run without ArkWarden")
 )
+
+// managedProduct is the product the Cloud puts in a token minted for Runbooks.
+const managedProduct = "runbooks"
+
+// tokenProduct returns the product a proxy token (tmpx_<payload>.<signature>)
+// was minted for, and false where the token can't be read: the signature is the
+// proxy's to check, and so is a token of another form.
+func tokenProduct(token string) (string, bool) {
+	payload, _, ok := strings.Cut(strings.TrimPrefix(token, "tmpx_"), ".")
+	if !ok || !strings.HasPrefix(token, "tmpx_") {
+		return "", false
+	}
+	raw, err := base64.RawURLEncoding.DecodeString(payload)
+	if err != nil {
+		return "", false
+	}
+	var claims struct {
+		Product string `json:"product"`
+	}
+	if json.Unmarshal(raw, &claims) != nil {
+		return "", false
+	}
+	return claims.Product, true
+}
 
 // Managed is the ArkWarden managed proxy backend.
 //
@@ -44,7 +76,8 @@ var (
 type Managed struct{ c *client }
 
 // NewManaged returns the managed backend. The bearer token is cfg.Token or
-// ARKWARDEN_PROXY_TOKEN; cfg.BaseURL is required.
+// ARKWARDEN_PROXY_TOKEN; cfg.BaseURL is required. A token minted for another
+// product is refused before anything is sent (ErrManagedProduct).
 func NewManaged(cfg Config) (*Managed, error) {
 	if cfg.BaseURL == "" {
 		return nil, errors.New("llm: the managed proxy base URL is not set")
@@ -52,6 +85,9 @@ func NewManaged(cfg Config) (*Managed, error) {
 	c, err := newClient(cfg, EnvProxyToken, "")
 	if err != nil {
 		return nil, err
+	}
+	if product, ok := tokenProduct(c.token); ok && product != managedProduct {
+		return nil, ErrManagedProduct
 	}
 	return &Managed{c: c}, nil
 }
