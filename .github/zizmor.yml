@@ -20,7 +20,7 @@ rules:
   # reaches the path.
   github-env:
     ignore:
-      - action.yml:147
+      - action.yml:181
 
   # The smoke and release workflows call the Action and the reusable build
   # workflow from the checked-out tree with `./`. Moving to the `$/`
