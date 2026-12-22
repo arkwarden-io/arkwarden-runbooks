@@ -59,7 +59,7 @@ func TestRUN20ForkGuard(t *testing.T) {
 			if err := os.WriteFile(script, []byte(stepShell(t, forkGuardStep)), 0o600); err != nil {
 				t.Fatal(err)
 			}
-			cmd := exec.Command("bash", script)
+			cmd := exec.CommandContext(t.Context(), "bash", script)
 			cmd.Env = []string{
 				"PATH=" + os.Getenv("PATH"), "REPOSITORY=" + repo, "EVENT_NAME=" + c.env.event,
 				"PR_HEAD_REPO=" + c.env.prHead, "RUN_HEAD_REPO=" + c.env.runHead, "ISSUE_PR_URL=" + c.env.issuePR,

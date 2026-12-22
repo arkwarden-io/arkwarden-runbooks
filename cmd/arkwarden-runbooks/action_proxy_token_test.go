@@ -4,6 +4,7 @@
 package main
 
 import (
+	"errors"
 	"io"
 	"net/http"
 	"net/http/httptest"
@@ -35,10 +36,7 @@ func stepShell(t *testing.T, name string) string {
 	for _, l := range lines {
 		switch {
 		case strings.HasPrefix(l, "    - name: "):
-			if in {
-				in = false
-				inRun = false
-			}
+			inRun = false
 			in = strings.Contains(l, name)
 		case in && strings.HasPrefix(l, "      run: |"):
 			inRun = true
@@ -99,11 +97,12 @@ func runTokenStep(t *testing.T, cloudURL func(fake string) string, status int, b
 	for k, v := range preset {
 		env = append(env, k+"="+v)
 	}
-	cmd := exec.Command("bash", script)
+	cmd := exec.CommandContext(t.Context(), "bash", script)
 	cmd.Env = env
 	out, err := cmd.CombinedOutput()
 	r.out = string(out)
-	if ee, ok := err.(*exec.ExitError); ok {
+	var ee *exec.ExitError
+	if errors.As(err, &ee) {
 		r.exit = ee.ExitCode()
 	} else if err != nil {
 		t.Fatal(err)

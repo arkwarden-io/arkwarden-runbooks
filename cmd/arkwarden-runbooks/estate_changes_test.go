@@ -34,9 +34,9 @@ func write(t *testing.T, dir string, files map[string]string) {
 	}
 }
 
-func gen(t *testing.T, repo string, extra ...string) result {
+func gen(t *testing.T, repo string) result {
 	t.Helper()
-	return runCLI(t, append([]string{"generate", "--repo", repo, "--runbooks", "--controls"}, extra...)...)
+	return runCLI(t, "generate", "--repo", repo, "--runbooks", "--controls")
 }
 
 func ver(t *testing.T, repo string, extra ...string) result {
