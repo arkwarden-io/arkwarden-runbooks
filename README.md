@@ -75,6 +75,8 @@ jobs:
 
 Pin both actions to a commit SHA. Run it on a push to the default branch or by hand, never on `pull_request` or on a fork's content: the job holds a token that can push and open pull requests, and Terraform from a fork should not run with it. With the default `prose: none` the run makes no model call and the documents change only when the estate does.
 
+The Action refuses to run, before it does anything else, on an event that can carry a fork's code. It runs on `push`, `workflow_dispatch`, `schedule`, `release`, `merge_group` and `repository_dispatch`; on a pull request event (`pull_request`, `pull_request_target`, `pull_request_review`, `pull_request_review_comment`) only when the pull request comes from the same repository; on `workflow_run` only when the workflow that triggered it ran in the same repository; and on `issue_comment` only for a comment on an issue, not on a pull request. Any other event is refused, with a message that names it. A reusable workflow (`workflow_call`) is judged by its caller's event.
+
 ## Documentation
 
 - [docs/usage.md](docs/usage.md): installing, every command and flag, the Action's inputs and outputs, and verifying a release.

@@ -117,7 +117,11 @@ jobs:
           pull-request: "true"
 ```
 
-Pin the action to a commit SHA, as for any third-party action. Run it on the default branch, not on a pull request's content: the job can push branches and open pull requests, so it must not run with Terraform from a fork. A `pull_request` run from a fork also gets a read-only token, so the pull-request step would fail there. Add `runbooks: "true"` and `controls: "true"` for the runbooks and the control mapping.
+Pin the action to a commit SHA, as for any third-party action. Run it on the default branch, not on a pull request's content: the job can push branches and open pull requests, so it must not run with Terraform from a fork.
+
+The Action refuses to run, before it does anything else, on an event that can carry a fork's code. It runs on `push`, `workflow_dispatch`, `schedule`, `release`, `merge_group` and `repository_dispatch`; on a pull request event (`pull_request`, `pull_request_target`, `pull_request_review`, `pull_request_review_comment`) only when the pull request comes from the same repository; on `workflow_run` only when the workflow that triggered it ran in the same repository; and on `issue_comment` only for a comment on an issue, not on a pull request. Any other event is refused, with a message that names it. A reusable workflow (`workflow_call`) is judged by its caller's event.
+
+Add `runbooks: "true"` and `controls: "true"` for the runbooks and the control mapping.
 
 ### Managed prose
 
