@@ -45,8 +45,11 @@ jobs:
       # controls: the committed documents of the example are what this
       # produces, so on Linux nothing may change. (A Windows checkout may
       # convert line endings, so there only the run itself is checked.)
+      # The Action refuses a pull request from a fork, so these steps skip one;
+      # the job still reports, and the push to main runs them.
       - name: Run the Action
         id: action
+        if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
         uses: ./
         with:
           binary: ${{ runner.temp }}/arkwarden-runbooks
@@ -57,7 +60,7 @@ jobs:
           runbooks: "true"
           controls: "true"
       - name: Check the Action found nothing to change
-        if: runner.os == 'Linux'
+        if: runner.os == 'Linux' && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository)
         shell: bash
         env:
           CHANGED: ${{ steps.action.outputs.changed }}

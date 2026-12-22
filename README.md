@@ -38,12 +38,12 @@ Terraform is read for addresses, types, files, lines, module calls and reference
 
 ## Use it with ArkWarden
 
-ArkWarden Runbooks also works with the other ArkWarden products. Using it through ArkWarden needs the **Team plan or above**:
+ArkWarden Runbooks also works with the other ArkWarden products. It is free on its own and open source; linked to ArkWarden Cloud it is on every plan, and only the managed model prose needs the **Team plan or above**:
 
-- `--inventory` and `--graph` read the `inventory/v1` and `graph/v1` files that [ArkWarden Import](https://github.com/arkwarden-io/arkwarden-import) exports, so the documents show the regions, accounts and dependencies that the Terraform alone does not;
-- `--prose managed` writes the step text through ArkWarden's managed model and bills it to your plan, so you need no model key of your own.
+- `--inventory` and `--graph` read the `inventory/v1` and `graph/v1` files that [ArkWarden Import](https://github.com/arkwarden-io/arkwarden-import) exports, so the documents show the regions, accounts and dependencies that the Terraform alone does not. They work on every plan, and nothing about them calls ArkWarden Cloud;
+- `--prose managed` writes the step text through ArkWarden's managed model and bills it to your plan by use, so you need no model key of your own. It needs Team, Business or Enterprise.
 
-ArkWarden Cloud and the managed proxy check the plan; this code does not. On a lower plan the managed calls are refused with a message that says so, and every other part of the tool keeps working.
+ArkWarden Cloud and the managed proxy check the plan for managed prose; this code does not. On a lower plan the managed calls are refused with a message that says so, and every other part of the tool keeps working.
 
 ## GitHub Action
 
@@ -74,6 +74,8 @@ jobs:
 ```
 
 Pin both actions to a commit SHA. Run it on a push to the default branch or by hand, never on `pull_request` or on a fork's content: the job holds a token that can push and open pull requests, and Terraform from a fork should not run with it. With the default `prose: none` the run makes no model call and the documents change only when the estate does.
+
+The Action refuses to run, before it does anything else, on an event that can carry a fork's code. It runs on `push`, `workflow_dispatch`, `schedule`, `release`, `merge_group` and `repository_dispatch`; on a pull request event (`pull_request`, `pull_request_target`, `pull_request_review`, `pull_request_review_comment`) only when the pull request comes from the same repository; on `workflow_run` only when the workflow that triggered it ran in the same repository; and on `issue_comment` only for a comment on an issue, not on a pull request. Any other event is refused, with a message that names it. A reusable workflow (`workflow_call`) is judged by its caller's event.
 
 ## Documentation
 
