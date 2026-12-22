@@ -38,12 +38,12 @@ Terraform is read for addresses, types, files, lines, module calls and reference
 
 ## Use it with ArkWarden
 
-ArkWarden Runbooks also works with the other ArkWarden products. Using it through ArkWarden needs the **Team plan or above**:
+ArkWarden Runbooks also works with the other ArkWarden products. It is free on its own and open source; linked to ArkWarden Cloud it is on every plan, and only the managed model prose needs the **Team plan or above**:
 
-- `--inventory` and `--graph` read the `inventory/v1` and `graph/v1` files that [ArkWarden Import](https://github.com/arkwarden-io/arkwarden-import) exports, so the documents show the regions, accounts and dependencies that the Terraform alone does not;
-- `--prose managed` writes the step text through ArkWarden's managed model and bills it to your plan, so you need no model key of your own.
+- `--inventory` and `--graph` read the `inventory/v1` and `graph/v1` files that [ArkWarden Import](https://github.com/arkwarden-io/arkwarden-import) exports, so the documents show the regions, accounts and dependencies that the Terraform alone does not. They work on every plan, and nothing about them calls ArkWarden Cloud;
+- `--prose managed` writes the step text through ArkWarden's managed model and bills it to your plan by use, so you need no model key of your own. It needs Team, Business or Enterprise.
 
-ArkWarden Cloud and the managed proxy check the plan; this code does not. On a lower plan the managed calls are refused with a message that says so, and every other part of the tool keeps working.
+ArkWarden Cloud and the managed proxy check the plan for managed prose; this code does not. On a lower plan the managed calls are refused with a message that says so, and every other part of the tool keeps working.
 
 ## GitHub Action
 
