@@ -6,8 +6,8 @@ NOTICE or PATENTS file it ships, follows, as found in the module at that version
 
 Source availability (MPL-2.0): github.com/hashicorp/hcl/v2 is covered by the
 Mozilla Public License 2.0. It is linked unmodified, and its complete source
-for the version below is available from https://github.com/hashicorp/hcl/tree/v2.25.0
-and from the Go module proxy as github.com/hashicorp/hcl/v2 v2.25.0. The MPL
+for the version below is available from https://github.com/hashicorp/hcl/tree/v2.26.0
+and from the Go module proxy as github.com/hashicorp/hcl/v2 v2.26.0. The MPL
 applies to those files only; it does not change the licence of this program.
 
 ================================================================================
@@ -355,7 +355,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
 ================================================================================
-github.com/hashicorp/hcl/v2 v2.25.0
+github.com/hashicorp/hcl/v2 v2.26.0
 Licence: MPL-2.0
 
 --- LICENSE ---
