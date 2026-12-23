@@ -12,9 +12,9 @@ Terraform in its repository and, when present, the `inventory/v1` and
 | Control mapping | `<out>/<env>/controls.md` | `internal/controls` | no |
 | Manifest | `<out>/manifest.json`: tool version and the SHA-256 of every file | `cmd/arkwarden-runbooks` | no |
 
-`<out>` is `docs/arkwarden` by default. Every document is written with no account. Linking to ArkWarden Cloud is on every plan;
-managed prose needs the Team plan or above, which ArkWarden Cloud and the
-managed proxy check, not this code.
+`<out>` is `docs/arkwarden` by default. Every document is written with no account. Using ArkWarden Cloud (managed
+prose) needs the Team plan or above, which ArkWarden Cloud and the managed
+proxy check, not this code.
 
 ## Rules
 
