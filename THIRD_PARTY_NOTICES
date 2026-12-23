@@ -927,7 +927,7 @@ Licence: Apache-2.0
       of your accepting any such warranty or additional liability.
 
 ================================================================================
-github.com/yuin/goldmark v1.8.7
+github.com/yuin/goldmark v1.8.8
 Licence: MIT
 
 --- LICENSE ---
@@ -955,7 +955,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
 ================================================================================
-github.com/zclconf/go-cty v1.20.0
+github.com/zclconf/go-cty v1.20.1
 Licence: MIT
 
 --- LICENSE ---
