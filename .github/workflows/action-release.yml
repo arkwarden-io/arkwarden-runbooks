@@ -36,6 +36,17 @@ jobs:
     runs-on: ${{ matrix.os }}
     timeout-minutes: 15
     steps:
+      # A release tag and nothing else: a run of the Release workflow for a
+      # branch would hand the install that branch's name.
+      - name: Check that the version is a release tag
+        shell: bash
+        env:
+          VERSION: ${{ github.event.workflow_run.head_branch || inputs.version }}
+        run: |
+          if [[ ! "$VERSION" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            echo "::error::The version must be a release tag such as v0.1.1"
+            exit 1
+          fi
       - name: Check out the code
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:

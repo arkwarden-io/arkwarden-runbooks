@@ -1,0 +1,47 @@
+# Copyright 2026 Gabriel Ignat
+# SPDX-License-Identifier: AGPL-3.0-only
+
+name: PR title
+
+# Pull requests are squash-merged with their title as the commit's subject and
+# their description as its body, and release-please makes the next version and
+# the changelog from those. A title that isn't a Conventional Commit is left
+# out of the changelog, and a breaking-change mark moves the version, which no
+# change does here: a change of behaviour goes in the release and upgrade
+# notes. The title and the description are read from the event through the
+# environment, so this needs no checkout and no token.
+on:
+  pull_request:
+    types: [opened, edited, synchronize, reopened]
+
+permissions: {}
+
+concurrency:
+  group: pr-title-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  title:
+    name: Conventional Commit title
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Check the title and the description
+        env:
+          TITLE: ${{ github.event.pull_request.title }}
+          BODY: ${{ github.event.pull_request.body }}
+        run: |
+          types='feat|fix|perf|deps|docs|refactor|test|chore|build|ci|style|revert'
+          failed=false
+          if [[ "$TITLE" =~ ^[A-Za-z]+(\([^\)]*\))?!: ]]; then
+            echo "::error::The title marks a breaking change with '!'. Drop the '!' and describe the change for the release and upgrade notes."
+            failed=true
+          elif [[ ! "$TITLE" =~ ^($types)(\([a-z0-9\ ,_./-]+\))?:\ .+ ]]; then
+            echo "::error::The title must be a Conventional Commit, such as 'fix(render): list every restore step of a database'. Types: ${types//|/, }."
+            failed=true
+          fi
+          if grep -Eq '^[[:space:]]*BREAKING[ -]CHANGE:' <<< "$BODY"; then
+            echo "::error::The description has a BREAKING CHANGE footer, which release-please reads. Describe the change in plain words instead."
+            failed=true
+          fi
+          [[ "$failed" == false ]]
