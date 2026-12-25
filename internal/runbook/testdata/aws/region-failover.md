@@ -166,7 +166,7 @@ For the commands below, on the resources they name. Encrypted data can also need
 
     Expected: The command returns with no output once the change is INSYNC. If it gives up first (exit code 255), run it again.
 
-19. *Read.* Check what Route 53 answers now.
+19. *Read.* Check what Route 53 answers now. This works for public zones only.
 
     ```sh
     aws route53 test-dns-answer --hosted-zone-id <HOSTED_ZONE_ID> --record-name <RECORD_FQDN> --record-type <RECORD_TYPE>

@@ -48,7 +48,7 @@
     },
     {
       "path": "production/runbooks/region-failover.md",
-      "sha256": "1cec2f97225ce20827e4272316199d131b0cde652ada53d25194c8eee38c73b0"
+      "sha256": "906b8b5360557cc2205b0067b160c6ff8f30bad20cdc5d2b65558a645cc90222"
     },
     {
       "path": "production/runbooks/resource-decommission.md",

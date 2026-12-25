@@ -132,7 +132,7 @@
     },
     {
       "path": "gcp-prod/runbooks/service-restart.md",
-      "sha256": "9658de2511fc974242acb869943ada44434cb44c7f00d37260cf0f3bfd38cc8c"
+      "sha256": "be6329cfffe2810d7651af06446918cc070ca0105dbd4eb610cdfc5508760df1"
     },
     {
       "path": "gcp-prod/runbooks/service-scale.md",

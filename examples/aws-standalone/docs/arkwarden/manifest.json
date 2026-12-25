@@ -48,7 +48,7 @@
     },
     {
       "path": "dev/runbooks/dns-change.md",
-      "sha256": "9595f3984636c6091fb6a4be5cccc993c88d108097d4bf475500ed85ef794893"
+      "sha256": "bc8bf217a3a466146ae46644aaab0b69464c59361e20ec5d4561556dd235d9b2"
     },
     {
       "path": "dev/runbooks/key-rotate.md",
@@ -128,7 +128,7 @@
     },
     {
       "path": "prod/runbooks/dns-change.md",
-      "sha256": "23cf7cf3e0f7131d9e7f08c3c7d4a48cb4fc5e8a5a6ee08de8b75ad0c85b9e88"
+      "sha256": "549415629f1e9827cfb278993feaaef6c05a1c3362b3db4358a1e2013ba93894"
     },
     {
       "path": "prod/runbooks/key-rotate.md",

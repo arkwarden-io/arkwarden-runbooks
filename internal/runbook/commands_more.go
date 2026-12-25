@@ -258,7 +258,7 @@ const ( //nolint:gosec // G101: command templates with placeholders, not credent
 	azFuncShow           = `az functionapp show --subscription {account} --resource-group <RESOURCE_GROUP> --name <FUNCTION_APP_NAME> --query "{state:state,availability:availabilityState,host:defaultHostName}"`
 	azFuncRestart        = `az functionapp restart --subscription {account} --resource-group <RESOURCE_GROUP> --name <FUNCTION_APP_NAME>`
 	azFuncStart          = `az functionapp start --subscription {account} --resource-group <RESOURCE_GROUP> --name <FUNCTION_APP_NAME>`
-	azContainerRevisions = `az containerapp revision list --subscription {account} --resource-group <RESOURCE_GROUP> --name <CONTAINER_APP_NAME> --output table`
+	azContainerRevisions = `az containerapp revision list --subscription {account} --resource-group <RESOURCE_GROUP> --name <CONTAINER_APP_NAME> --all --output table`
 	azContainerLogs      = `az containerapp logs show --subscription {account} --resource-group <RESOURCE_GROUP> --name <CONTAINER_APP_NAME> --tail 100`
 	azContainerRestart   = `az containerapp revision restart --subscription {account} --resource-group <RESOURCE_GROUP> --name <CONTAINER_APP_NAME> --revision <REVISION_NAME>`
 	azContainerActivate  = `az containerapp revision activate --subscription {account} --resource-group <RESOURCE_GROUP> --name <CONTAINER_APP_NAME> --revision <REVISION_NAME>`

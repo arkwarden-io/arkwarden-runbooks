@@ -35,4 +35,8 @@ func TestCommandsCarryWhatTheProviderDocsRequire(t *testing.T) {
 			t.Error("an ElastiCache restore does not name the parameter group")
 		}
 	}
+	// The rollback needs a revision that is no longer active.
+	if !strings.Contains(azContainerRevisions, "--all") {
+		t.Error("the revision list hides inactive revisions")
+	}
 }
