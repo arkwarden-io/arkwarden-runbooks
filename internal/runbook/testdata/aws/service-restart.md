@@ -145,7 +145,9 @@ For the commands below, on the resources they name. Encrypted data can also need
 
     Expected: The command returns with no output.
 
-14. `aws_instance.x`: *Read.* Wait until both status checks pass.
+14. `aws_instance.x`: The reboot starts after the command returns, and the status checks can still read ok. After a few minutes, sign in to the instance and check that `uptime -s` is later than the reboot command.
+
+15. `aws_instance.x`: *Read.* Then check that both status checks pass.
 
     ```sh
     aws ec2 wait instance-status-ok --region eu-west-1 --instance-ids <INSTANCE_ID>

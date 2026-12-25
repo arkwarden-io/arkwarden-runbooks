@@ -49,3 +49,23 @@ func TestFailoverPromotesDatabasesBeforeTraffic(t *testing.T) {
 		}
 	}
 }
+
+// reboot-instances returns before the instance reboots, so a status-ok wait
+// straight after it passes on the checks from before the reboot.
+func TestEC2RestartConfirmsTheRebootBeforeTheStatusCheck(t *testing.T) {
+	rb, ok := planned(estate.Environment{Name: "prod", Roots: []string{"envs/prod"}, Resources: []estate.Resource{
+		res("aws_instance.a", "aws_instance", "eu-west-2", "1"),
+	}}, ServiceRestart)
+	if !ok {
+		t.Fatal("no restart runbook")
+	}
+	for i, s := range rb.Steps {
+		if strings.Contains(s.Command, "reboot-instances") {
+			if next := rb.Steps[i+1]; next.Command != "" || !strings.Contains(next.Text, "uptime -s") {
+				t.Errorf("after the reboot: %q %q, want the uptime check", next.Text, next.Command)
+			}
+			return
+		}
+	}
+	t.Error("no reboot step")
+}
