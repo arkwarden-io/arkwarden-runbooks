@@ -7,6 +7,7 @@ import (
 	"context"
 	"fmt"
 	"io"
+	"slices"
 	"sort"
 	"strings"
 
@@ -44,13 +45,21 @@ func RenderContext(ctx context.Context, w io.Writer, rb Runbook, prose Prose) er
 	if p, ok := procedureByID(rb.ID); ok && p.summary != "" {
 		fmt.Fprintf(&b, "%s\n\n", p.summary)
 	}
-	b.WriteString("Run the commands from the repository root. They use `terraform`; use `tofu` if you run OpenTofu. A value in angle brackets is not in the code or the inventory: fill it in from the table below. Each resource has its own steps; the same placeholder takes that resource's value.\n\n")
+	b.WriteString("Run the commands from the repository root. They use `terraform`; use `tofu` if you run OpenTofu. A value in angle brackets is not in the code or the inventory: fill it in from the table below. Each resource has its own steps; the same placeholder takes that resource's value. A step with a command says what it does: *Read* changes nothing in the cloud or the state, *Change* creates or alters something, *Destroy* deletes, overwrites, stops, promotes, unlocks or cannot be taken back.\n\n")
 
 	b.WriteString("## Resources\n\n")
-	for _, a := range rb.Resources {
-		fmt.Fprintf(&b, "- %s\n", md.Code(a))
+	// State recovery is about whole root modules: listing every resource would
+	// put pages between the reader and the first step.
+	if rb.ID == StateRecover {
+		fmt.Fprintf(&b, "Every resource of this environment (%d): the catalogue lists them.\n", len(rb.Resources))
+	} else {
+		for _, a := range rb.Resources {
+			fmt.Fprintf(&b, "- %s\n", md.Code(a))
+		}
 	}
 	b.WriteString("\n")
+
+	writeBefore(&b, rb)
 
 	if ph := placeholdersOf(rb); len(ph) > 0 {
 		b.WriteString("## Values to fill in\n\n| Placeholder | Meaning |\n| --- | --- |\n")
@@ -65,10 +74,33 @@ func RenderContext(ctx context.Context, w io.Writer, rb Runbook, prose Prose) er
 	}
 
 	b.WriteString("## Steps\n\n")
-	for i, s := range rb.Steps {
-		lead := fmt.Sprintf("%d. ", i+1)
+	writeSteps(&b, rb.Steps, extra, false)
+	if slices.ContainsFunc(rb.Steps, func(s Step) bool { _, back := rollbackText(s.Text); return back }) {
+		b.WriteString("## Rolling back\n\nOnly to undo the steps above. These are not part of a normal run.\n\n")
+		writeSteps(&b, rb.Steps, extra, true)
+	}
+
+	_, err := io.WriteString(w, strings.TrimRight(b.String(), "\n")+"\n")
+	return err
+}
+
+// writeSteps writes a numbered list of the steps that undo the work, or of
+// the others: someone who follows a list to its end must not undo what they
+// just did. extra is by index into steps.
+func writeSteps(b *strings.Builder, steps []Step, extra map[int]string, rollback bool) {
+	n := 0
+	for i, s := range steps {
+		body, back := rollbackText(s.Text)
+		if back != rollback {
+			continue
+		}
+		n++
+		lead := fmt.Sprintf("%d. ", n)
 		pad := strings.Repeat(" ", len(lead))
-		text := placeholderRE.ReplaceAllString(md.OneLine(s.Text), "`$0`")
+		text := placeholderRE.ReplaceAllString(md.OneLine(body), "`$0`")
+		if c, ok := ClassOf(s.Command); ok {
+			text = "*" + string(c) + ".* " + text
+		}
 		if s.Address != "" {
 			text = md.Code(s.Address) + ": " + text
 		}
@@ -76,7 +108,10 @@ func RenderContext(ctx context.Context, w io.Writer, rb Runbook, prose Prose) er
 		if s.Command != "" {
 			command := strings.NewReplacer("\r", " ", "\n", " ").Replace(s.Command)
 			fence := md.Fence(command)
-			fmt.Fprintf(&b, "\n%s%ssh\n%s%s\n%s%s\n", pad, fence, pad, command, pad, fence)
+			fmt.Fprintf(b, "\n%s%ssh\n%s%s\n%s%s\n", pad, fence, pad, command, pad, fence)
+			if tpl, ok := templateOf(s.Command); ok && expected[tpl] != "" {
+				fmt.Fprintf(b, "\n%sExpected: %s\n", pad, expected[tpl])
+			}
 		}
 		if x := strings.TrimSpace(extra[i]); x != "" {
 			// A reader can tell the model's text from the template's.
@@ -91,9 +126,20 @@ func RenderContext(ctx context.Context, w io.Writer, rb Runbook, prose Prose) er
 		}
 		b.WriteString("\n")
 	}
+}
 
-	_, err := io.WriteString(w, strings.TrimRight(b.String(), "\n")+"\n")
-	return err
+// rollbackText reports whether a step undoes the work, and its text without
+// the word that says so, which the heading of its section says.
+func rollbackText(text string) (string, bool) {
+	rest, ok := strings.CutPrefix(text, "Rollback")
+	if !ok {
+		return text, false
+	}
+	rest = strings.TrimSpace(strings.TrimPrefix(rest, ":"))
+	if rest == "" {
+		return text, true
+	}
+	return strings.ToUpper(rest[:1]) + rest[1:], true
 }
 
 // placeholdersOf returns the distinct placeholders in the steps, sorted.

@@ -72,7 +72,7 @@ func planFailover(p procedure, resources []estate.Resource) Runbook {
 		rb.Steps = append(rb.Steps,
 			global(cmd(r, "Read the record that sends clients to the failed region.", awsDNSList)),
 			note0("Write a change batch that UPSERTs the record to the surviving region's endpoint. Keep the batch that restores the old value: it is the rollback."),
-			global(cmd(r, "Apply the change batch.", awsDNSChange)),
+			global(cmd(r, "Apply the change batch. It overwrites the record, so write the batch that restores it first.", awsDNSChange)),
 			global(cmd(r, "Wait until the change reads INSYNC.", awsDNSChangeState)),
 			global(cmd(r, "Check what Route 53 answers now.", awsDNSAnswer)),
 		)
@@ -80,7 +80,7 @@ func planFailover(p procedure, resources []estate.Resource) Runbook {
 	if r, ok := first["azure"]; ok {
 		rb.Steps = append(rb.Steps,
 			global(cmd(r, "List the endpoints and their monitor status.", azTMShow)),
-			global(cmd(r, "Disable the endpoint of the failed region so Traffic Manager stops sending clients there. If a Front Door sits in front instead, take the origin out of its group.", azTMDisable)),
+			global(cmd(r, "Disable the endpoint of the failed region, only when you have decided that side has failed, so Traffic Manager stops sending clients there. If a Front Door sits in front instead, take the origin out of its group.", azTMDisable)),
 			global(cmd(r, "Check only the surviving endpoint is enabled and Online.", azTMShow)),
 		)
 	}
@@ -107,7 +107,7 @@ func planFailover(p procedure, resources []estate.Resource) Runbook {
 		rb.Steps = append(rb.Steps, global(cmd(roots[k], "Terraform: plan the root module. Exit code 2 lists the drift the failover caused, such as a promoted replica. Reconcile it in code or with an import; do not apply before you have read it.", tfPlanExitcode)))
 	}
 
-	rb.Steps = append(rb.Steps, note0("Rollback (fail back): once the failed region is healthy and in sync, reverse the traffic change above with the values you noted. A promoted replica cannot rejoin replication: rebuild it as a new replica of the surviving primary."))
+	rb.Steps = append(rb.Steps, note0("Rollback: fail back. Once the failed region is healthy and in sync, reverse the traffic change of the steps with the values you noted. A promoted replica cannot rejoin replication: rebuild it as a new replica of the surviving primary."))
 	if r, ok := first["azure"]; ok {
 		rb.Steps = append(rb.Steps, global(cmd(r, "Rollback: re-enable the endpoint.", azTMEnable)))
 	}
@@ -137,12 +137,22 @@ func regionSummary(t string, rs []estate.Resource) string {
 	return fmt.Sprintf("%s runs in %s. Decide which region serves; the other is the failed side.", md.Code(t), strings.Join(parts, " and "))
 }
 
-// hasRecipe reports whether any procedure has steps for the resource type.
+// hasRecipe reports whether a procedure that operates on the resource itself
+// has steps for the type: the ones a second region can stand in for. Diagnosis,
+// restart, DNS, decommission and data restore do not make a failover pair.
 func hasRecipe(typ string) bool {
 	for _, p := range procedures {
-		if _, ok := p.recipes[typ]; ok {
+		if _, ok := p.recipes[typ]; ok && failsOver(p.id) {
 			return true
 		}
+	}
+	return false
+}
+
+func failsOver(id string) bool {
+	switch id {
+	case DBRestore, StorageRestore, SecretRotate, KeyRotate, CertRenew, ServiceScale:
+		return true
 	}
 	return false
 }

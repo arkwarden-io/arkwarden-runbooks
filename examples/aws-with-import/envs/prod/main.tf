@@ -89,6 +89,11 @@ resource "aws_ecs_cluster" "main" {
   }
 }
 
+moved {
+  from = aws_cloudwatch_log_group.service
+  to   = aws_cloudwatch_log_group.api
+}
+
 resource "aws_cloudwatch_log_group" "api" {
   name              = "/ecs/${local.name}"
   retention_in_days = 30

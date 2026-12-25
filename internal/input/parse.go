@@ -7,6 +7,7 @@ import (
 	"errors"
 	"fmt"
 	"io/fs"
+	"maps"
 	"os"
 	"path"
 	"path/filepath"
@@ -20,12 +21,14 @@ import (
 )
 
 // resourceDecl is one resource block. Refs are the things its expressions
-// mention ("aws_x.y", "module.m", "local.l"); values are never kept.
+// mention ("aws_x.y", "module.m", "local.l"); of their values only the name
+// is ever kept.
 type resourceDecl struct {
 	Type, Name, File string
 	Line             int
 	Refs             []string
 	Indexed          bool // declared with count or for_each
+	Naming           namingAttr
 }
 
 // moduleDecl is one module call.
@@ -34,6 +37,7 @@ type moduleDecl struct {
 	Line                        int
 	Refs                        []string
 	Indexed                     bool // called with count or for_each
+	Args                        map[string]hcl.Expression
 }
 
 // dirConfig is the syntax of the *.tf files of one directory.
@@ -42,6 +46,11 @@ type dirConfig struct {
 	Resources []resourceDecl
 	Modules   []moduleDecl
 	Locals    map[string][]string // local name -> refs of its expression
+	// For names (names.go) and moved blocks (moved.go).
+	LocalExprs map[string]hcl.Expression
+	Variables  map[string]variableDecl
+	Moves      []moveDecl
+	Backend    string // state backend type, "" when none is configured
 }
 
 // skippedFile is a Terraform file scan could not use.
@@ -144,15 +153,20 @@ func scan(repo string, exclude []string) (map[string]*dirConfig, []skippedFile, 
 	}
 	out := map[string]*dirConfig{}
 	for dir, list := range files {
-		sort.Strings(list)
-		cfg := &dirConfig{Dir: dir, Locals: map[string][]string{}}
+		sort.Slice(list, func(i, j int) bool {
+			if a, b := isOverride(list[i]), isOverride(list[j]); a != b {
+				return b
+			}
+			return list[i] < list[j]
+		})
+		cfg := newDirConfig(dir)
 		for _, rel := range overridden(list) {
 			src, err := os.ReadFile(filepath.Join(repo, filepath.FromSlash(rel)))
 			if err != nil {
 				skipped = append(skipped, skippedFile{Rel: rel, Reason: err.Error(), Unreadable: true})
 				continue
 			}
-			file := &dirConfig{Locals: map[string][]string{}}
+			file := newDirConfig(dir)
 			if err := file.parse(rel, src); err != nil {
 				var syn *syntaxError
 				if errors.As(err, &syn) {
@@ -163,9 +177,15 @@ func scan(repo string, exclude []string) (map[string]*dirConfig, []skippedFile, 
 			}
 			cfg.Resources = append(cfg.Resources, file.Resources...)
 			cfg.Modules = append(cfg.Modules, file.Modules...)
-			for name, refs := range file.Locals {
-				cfg.Locals[name] = refs
+			if file.Backend != "" {
+				cfg.Backend = file.Backend
 			}
+			maps.Copy(cfg.Locals, file.Locals)
+			maps.Copy(cfg.LocalExprs, file.LocalExprs)
+			for name, d := range file.Variables {
+				cfg.Variables[name] = cfg.Variables[name].merge(d)
+			}
+			cfg.Moves = append(cfg.Moves, file.Moves...)
 		}
 		if len(cfg.Resources) > 0 || len(cfg.Modules) > 0 {
 			out[dir] = cfg
@@ -173,6 +193,18 @@ func scan(repo string, exclude []string) (map[string]*dirConfig, []skippedFile, 
 	}
 	sort.Slice(skipped, func(i, j int) bool { return skipped[i].Rel < skipped[j].Rel })
 	return out, skipped, nil
+}
+
+func newDirConfig(dir string) *dirConfig {
+	return &dirConfig{Dir: dir, Locals: map[string][]string{}, LocalExprs: map[string]hcl.Expression{}, Variables: map[string]variableDecl{}}
+}
+
+// isOverride reports whether Terraform reads a file after all the others and
+// merges its blocks into theirs.
+func isOverride(rel string) bool {
+	base := strings.TrimSuffix(path.Base(rel), ".json")
+	base = strings.TrimSuffix(strings.TrimSuffix(base, ".tf"), ".tofu")
+	return base == "override" || strings.HasSuffix(base, "_override")
 }
 
 // overridden drops a *.tf file that has a *.tofu file of the same name:
@@ -233,6 +265,7 @@ func (c *dirConfig) parse(rel string, src []byte) error {
 				Type: b.Labels[0], Name: b.Labels[1], File: rel,
 				Line: b.TypeRange.Start.Line, Refs: bodyRefs(b.Body),
 				Indexed: b.Body.Attributes["count"] != nil || b.Body.Attributes["for_each"] != nil,
+				Naming:  naming(b.Labels[0], func(n string) hcl.Expression { return syntaxExpr(b.Body, n) }),
 			})
 		case "module":
 			if len(b.Labels) != 1 {
@@ -252,11 +285,26 @@ func (c *dirConfig) parse(rel string, src []byte) error {
 				Version: literal(ver),
 				Refs:    bodyRefs(b.Body),
 				Indexed: b.Body.Attributes["count"] != nil || b.Body.Attributes["for_each"] != nil,
+				Args:    syntaxArgs(b.Body),
 			})
+		case "terraform":
+			if t := backendOf(b); t != "" {
+				c.Backend = t
+			}
 		case "locals":
 			for name, a := range b.Body.Attributes {
 				c.Locals[name] = exprRefs(a.Expr)
+				c.LocalExprs[name] = a.Expr
 			}
+		case "variable":
+			if len(b.Labels) == 1 {
+				c.Variables[b.Labels[0]] = variableDecl{
+					Default:   syntaxExpr(b.Body, "default"),
+					Sensitive: b.Body.Attributes["sensitive"] != nil,
+				}
+			}
+		case "moved":
+			c.addMove(syntaxExpr(b.Body, "from"), syntaxExpr(b.Body, "to"))
 		}
 	}
 	return nil
@@ -268,6 +316,9 @@ var jsonSchema = &hcl.BodySchema{Blocks: []hcl.BlockHeaderSchema{
 	{Type: "data", LabelNames: []string{"type", "name"}},
 	{Type: "module", LabelNames: []string{"name"}},
 	{Type: "locals"},
+	{Type: "variable", LabelNames: []string{"name"}},
+	{Type: "moved"},
+	{Type: "terraform"},
 }}
 
 // parseJSON reads the JSON syntax (*.tf.json, as CDK for Terraform writes it).
@@ -281,6 +332,12 @@ func (c *dirConfig) parseJSON(rel string, src []byte) error {
 		return &syntaxError{fmt.Sprintf("parse %s: %s", rel, diags.Error())}
 	}
 	for _, b := range content.Blocks {
+		if b.Type == "terraform" {
+			if t := jsonBackendOf(b.Body); t != "" {
+				c.Backend = t
+			}
+			continue
+		}
 		attrs, diags := b.Body.JustAttributes()
 		if diags.HasErrors() {
 			return &syntaxError{fmt.Sprintf("parse %s: %s", rel, diags.Error())}
@@ -301,6 +358,7 @@ func (c *dirConfig) parseJSON(rel string, src []byte) error {
 			}
 			c.Resources = append(c.Resources, resourceDecl{
 				Type: b.Labels[0], Name: b.Labels[1], File: rel, Line: line, Refs: refs, Indexed: indexed,
+				Naming: naming(b.Labels[0], func(n string) hcl.Expression { return jsonExpr(attrs, n) }),
 			})
 		case "module":
 			if err := checkLabels(rel, b.Type, b.Labels, line); err != nil {
@@ -316,15 +374,50 @@ func (c *dirConfig) parseJSON(rel string, src []byte) error {
 			}
 			c.Modules = append(c.Modules, moduleDecl{
 				Name: b.Labels[0], File: rel, Line: line, Refs: refs, Indexed: indexed,
-				Source: literalExpr(srcAttr), Version: literalExpr(verAttr),
+				Source: literalExpr(srcAttr), Version: literalExpr(verAttr), Args: jsonArgs(attrs),
 			})
 		case "locals":
 			for name, a := range attrs {
 				c.Locals[name] = exprRefs(a.Expr)
+				c.LocalExprs[name] = a.Expr
 			}
+		case "variable":
+			c.Variables[b.Labels[0]] = variableDecl{Default: jsonExpr(attrs, "default"), Sensitive: attrs["sensitive"] != nil}
+		case "moved":
+			c.addMove(jsonExpr(attrs, "from"), jsonExpr(attrs, "to"))
 		}
 	}
 	return nil
+}
+
+func syntaxExpr(b *hclsyntax.Body, name string) hcl.Expression {
+	if a := b.Attributes[name]; a != nil {
+		return a.Expr
+	}
+	return nil
+}
+
+func syntaxArgs(b *hclsyntax.Body) map[string]hcl.Expression {
+	out := map[string]hcl.Expression{}
+	for name, a := range b.Attributes {
+		out[name] = a.Expr
+	}
+	return out
+}
+
+func jsonExpr(attrs hcl.Attributes, name string) hcl.Expression {
+	if a := attrs[name]; a != nil {
+		return a.Expr
+	}
+	return nil
+}
+
+func jsonArgs(attrs hcl.Attributes) map[string]hcl.Expression {
+	out := map[string]hcl.Expression{}
+	for name, a := range attrs {
+		out[name] = a.Expr
+	}
+	return out
 }
 
 // checkLabels fails for a resource type or name, data source or module name

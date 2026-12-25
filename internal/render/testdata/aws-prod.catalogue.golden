@@ -1,6 +1,6 @@
 # Resource catalogue: `prod`
 
-15 resources in code, in 8 service areas. The file column links to the line that declares each resource.
+15 resources in code, in 8 service areas. The name is the one in the cloud where the import knows it, else the one in code. The file column links to the line that declares each resource.
 
 - [Containers](#containers): 2
 - [Databases](#databases): 2
@@ -13,58 +13,84 @@
 
 ## Containers
 
-| Address | Type | Declared in | Module | Account | Region | Owner |
+| Address | Name | Type | Declared in | Account | Region | Owner |
 | --- | --- | --- | --- | --- | --- | --- |
-| `module.app.aws_ecs_cluster.main` | `aws_ecs_cluster` | [`modules/app/main.tf:9`](../../../modules/app/main.tf#L9) | `module.app` | 111122223333 | eu-west-1 | - |
-| `module.app.aws_ecs_service.api` | `aws_ecs_service` | [`modules/app/main.tf:22`](../../../modules/app/main.tf#L22) | `module.app` | 111122223333 | eu-west-1 | `owner=payments-team` |
+| `module.app.aws_ecs_cluster.main` | - | `aws_ecs_cluster` | [`modules/app/main.tf:9`](../../../modules/app/main.tf#L9) | 111122223333 | eu-west-1 | - |
+| `module.app.aws_ecs_service.api` | - | `aws_ecs_service` | [`modules/app/main.tf:22`](../../../modules/app/main.tf#L22) | 111122223333 | eu-west-1 | `owner=payments-team` |
+
+References:
+
+- `module.app.aws_ecs_service.api`: uses `module.network.aws_subnet.private[0]`
 
 ## Databases
 
-| Address | Type | Declared in | Module | Account | Region | Owner |
+| Address | Name | Type | Declared in | Account | Region | Owner |
 | --- | --- | --- | --- | --- | --- | --- |
-| `module.db.aws_db_instance.main` | `aws_db_instance` | [`modules/db/main.tf:5`](../../../modules/db/main.tf#L5) | `module.db` | 111122223333 | eu-west-1 | `owner=payments-team` |
-| `module.db.aws_db_subnet_group.main` | `aws_db_subnet_group` | [`modules/db/main.tf:40`](../../../modules/db/main.tf#L40) | `module.db` | 111122223333 | eu-west-1 | - |
+| `module.db.aws_db_instance.main` | - | `aws_db_instance` | [`modules/db/main.tf:5`](../../../modules/db/main.tf#L5) | 111122223333 | eu-west-1 | `owner=payments-team` |
+| `module.db.aws_db_subnet_group.main` | - | `aws_db_subnet_group` | [`modules/db/main.tf:40`](../../../modules/db/main.tf#L40) | 111122223333 | eu-west-1 | - |
 
 ## Storage
 
-| Address | Type | Declared in | Module | Account | Region | Owner |
+| Address | Name | Type | Declared in | Account | Region | Owner |
 | --- | --- | --- | --- | --- | --- | --- |
-| `aws_s3_bucket.assets` | `aws_s3_bucket` | [`envs/prod/main.tf:18`](../../../envs/prod/main.tf#L18) | - | 111122223333 | eu-west-1 | `Owner=web\|team` |
-| `aws_s3_bucket_versioning.assets` | `aws_s3_bucket_versioning` | [`envs/prod/main.tf:27`](../../../envs/prod/main.tf#L27) | - | 111122223333 | eu-west-1 | - |
+| `aws_s3_bucket.assets` | - | `aws_s3_bucket` | [`envs/prod/main.tf:18`](../../../envs/prod/main.tf#L18) | 111122223333 | eu-west-1 | `Owner=web\|team` |
+| `aws_s3_bucket_versioning.assets` | - | `aws_s3_bucket_versioning` | [`envs/prod/main.tf:27`](../../../envs/prod/main.tf#L27) | 111122223333 | eu-west-1 | - |
+
+References:
+
+- `aws_s3_bucket.assets`: used by `aws_s3_bucket_versioning.assets`
+- `aws_s3_bucket_versioning.assets`: uses `aws_s3_bucket.assets`
 
 ## Networking
 
-| Address | Type | Declared in | Module | Account | Region | Owner |
+| Address | Name | Type | Declared in | Account | Region | Owner |
 | --- | --- | --- | --- | --- | --- | --- |
-| `aws_route53_zone.main` | `aws_route53_zone` | [`envs/prod/main.tf:61`](../../../envs/prod/main.tf#L61) | - | 111122223333 | - | - |
-| `module.network.aws_security_group.db` | `aws_security_group` | [`modules/network/main.tf:48`](../../../modules/network/main.tf#L48) | `module.network` | 111122223333 | eu-west-1 | - |
-| `module.network.aws_subnet.private[0]` | `aws_subnet` | [`modules/network/main.tf:30`](../../../modules/network/main.tf#L30) | `module.network` | 111122223333 | eu-west-1 | - |
-| `module.network.aws_vpc.this` | `aws_vpc` | [`modules/network/main.tf:12`](../../../modules/network/main.tf#L12) | `module.network` | 111122223333 | eu-west-1 | - |
+| `aws_route53_zone.main` | - | `aws_route53_zone` | [`envs/prod/main.tf:61`](../../../envs/prod/main.tf#L61) | 111122223333 | - | - |
+| `module.network.aws_security_group.db` | - | `aws_security_group` | [`modules/network/main.tf:48`](../../../modules/network/main.tf#L48) | 111122223333 | eu-west-1 | - |
+| `module.network.aws_subnet.private[0]` | - | `aws_subnet` | [`modules/network/main.tf:30`](../../../modules/network/main.tf#L30) | 111122223333 | eu-west-1 | - |
+| `module.network.aws_vpc.this` | - | `aws_vpc` | [`modules/network/main.tf:12`](../../../modules/network/main.tf#L12) | 111122223333 | eu-west-1 | - |
+
+References:
+
+- `module.network.aws_subnet.private[0]`: used by `module.app.aws_ecs_service.api`
 
 ## Security and identity
 
-| Address | Type | Declared in | Module | Account | Region | Owner |
+| Address | Name | Type | Declared in | Account | Region | Owner |
 | --- | --- | --- | --- | --- | --- | --- |
-| `aws_iam_role.deploy` | `aws_iam_role` | [`envs/prod/main.tf:52`](../../../envs/prod/main.tf#L52) | - | 111122223333 | - | - |
-| `aws_kms_key.data` | `aws_kms_key` | [`envs/prod/main.tf:40`](../../../envs/prod/main.tf#L40) | - | 111122223333 | eu-west-1 | `owner=payments-team` |
+| `aws_iam_role.deploy` | - | `aws_iam_role` | [`envs/prod/main.tf:52`](../../../envs/prod/main.tf#L52) | 111122223333 | - | - |
+| `aws_kms_key.data` | - | `aws_kms_key` | [`envs/prod/main.tf:40`](../../../envs/prod/main.tf#L40) | 111122223333 | eu-west-1 | `owner=payments-team` |
+
+References:
+
+- `aws_iam_role.deploy`: used by `aws_kms_key.data`
+- `aws_kms_key.data`: uses `aws_iam_role.deploy`; used by `aws_cloudwatch_log_group.api`, `aws_sqs_queue.jobs`
 
 ## Messaging
 
-| Address | Type | Declared in | Module | Account | Region | Owner |
+| Address | Name | Type | Declared in | Account | Region | Owner |
 | --- | --- | --- | --- | --- | --- | --- |
-| `aws_sqs_queue.jobs` | `aws_sqs_queue` | [`envs/prod/main.tf:80`](../../../envs/prod/main.tf#L80) | - | 111122223333 | eu-west-1 | - |
+| `aws_sqs_queue.jobs` | - | `aws_sqs_queue` | [`envs/prod/main.tf:80`](../../../envs/prod/main.tf#L80) | 111122223333 | eu-west-1 | - |
+
+References:
+
+- `aws_sqs_queue.jobs`: uses `aws_kms_key.data`; used by `module.app`
 
 ## Monitoring
 
-| Address | Type | Declared in | Module | Account | Region | Owner |
+| Address | Name | Type | Declared in | Account | Region | Owner |
 | --- | --- | --- | --- | --- | --- | --- |
-| `aws_cloudwatch_log_group.api` | `aws_cloudwatch_log_group` | [`envs/prod/main.tf:70`](../../../envs/prod/main.tf#L70) | - | 111122223333 | eu-west-1 | - |
+| `aws_cloudwatch_log_group.api` | - | `aws_cloudwatch_log_group` | [`envs/prod/main.tf:70`](../../../envs/prod/main.tf#L70) | 111122223333 | eu-west-1 | - |
+
+References:
+
+- `aws_cloudwatch_log_group.api`: uses `aws_kms_key.data`
 
 ## Other
 
-| Address | Type | Declared in | Module | Account | Region | Owner |
+| Address | Name | Type | Declared in | Account | Region | Owner |
 | --- | --- | --- | --- | --- | --- | --- |
-| `aws_example_thing.odd` | `aws_example_thing` | [`envs/prod/main.tf:90`](../../../envs/prod/main.tf#L90) | - | 111122223333 | eu-west-1 | - |
+| `aws_example_thing.odd` | - | `aws_example_thing` | [`envs/prod/main.tf:90`](../../../envs/prod/main.tf#L90) | 111122223333 | eu-west-1 | - |
 
 ## Not brought into code
 

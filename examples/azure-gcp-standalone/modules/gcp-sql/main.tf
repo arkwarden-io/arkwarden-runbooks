@@ -43,6 +43,6 @@ resource "google_sql_database_instance" "this" {
 }
 
 resource "google_sql_database" "orders" {
-  name     = "orderscanary9921"
+  name     = "orders"
   instance = google_sql_database_instance.this.name
 }

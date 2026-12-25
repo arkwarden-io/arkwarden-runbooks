@@ -1,0 +1,80 @@
+# Resource catalogue: `prod`
+
+4 resources in code, in 4 service areas. The name is the one in the cloud where the import knows it, else the one in code. The file column links to the line that declares each resource.
+
+- [Databases](#databases): 1
+- [Storage](#storage): 1
+- [Security and identity](#security-and-identity): 1
+- [Messaging](#messaging): 1
+- [Renamed or moved](#renamed-or-moved): 2
+- [Managed by other teams](#managed-by-other-teams): 1
+- [No owner decided](#no-owner-decided): 1
+
+## Databases
+
+| Address | Name | Type | Declared in | Account | Region | Owner |
+| --- | --- | --- | --- | --- | --- | --- |
+| `aws_db_instance.main` | `shop` (code: `shop2`) | `aws_db_instance` | [`main.tf:2`](../../../main.tf#L2) | 111122223333 | eu-west-1 | - |
+
+References:
+
+- `aws_db_instance.main`: uses `aws_kms_key.k`
+
+## Storage
+
+| Address | Name | Type | Declared in | Account | Region | Owner |
+| --- | --- | --- | --- | --- | --- | --- |
+| `aws_s3_bucket.assets` | `shop-old` (code: `shop-new`) | `aws_s3_bucket` | [`main.tf:1`](../../../main.tf#L1) | 111122223333 | eu-west-1 | - |
+
+References:
+
+- `aws_s3_bucket.assets`: uses `aws_kms_key.k`
+
+## Security and identity
+
+| Address | Name | Type | Declared in | Account | Region | Owner |
+| --- | --- | --- | --- | --- | --- | --- |
+| `aws_kms_key.k` | - | `aws_kms_key` | [`main.tf:4`](../../../main.tf#L4) | 111122223333 | eu-west-1 | - |
+
+References:
+
+- `aws_kms_key.k`: used by `aws_db_instance.main`, `aws_s3_bucket.assets`, `aws_sqs_queue.shared`, `module.a` and 2 more
+
+## Messaging
+
+| Address | Name | Type | Declared in | Account | Region | Owner |
+| --- | --- | --- | --- | --- | --- | --- |
+| `aws_sqs_queue.shared` | set by `var.name` | `aws_sqs_queue` | [`main.tf:3`](../../../main.tf#L3) | 111122223333 | eu-west-1 | [not decided](#no-owner-decided) |
+
+References:
+
+- `aws_sqs_queue.shared`: uses `aws_kms_key.k`
+
+## Renamed or moved
+
+If you hold an older name or address, look for it here.
+
+| Address now | Earlier addresses | Name in the cloud | Name in code | State of the change |
+| --- | --- | --- | --- | --- |
+| `aws_db_instance.main` | - | `shop` | `shop2` | The names differ. The change is not applied yet, or the inventory is older than the code: we can't tell which. |
+| `aws_s3_bucket.assets` | `aws_s3_bucket.files` | `shop-old` | `shop-new` | The names differ. The change is not applied yet, or the inventory is older than the code: we can't tell which. Applying the new name replaces the resource. The graph still has `aws_s3_bucket.files`. The move is not applied yet, or the graph is older than the code. |
+
+## Managed by other teams
+
+Other teams manage these. Ask the team before touching one. No runbook is written for them.
+
+| Name | Type | Account | Region | Team |
+| --- | --- | --- | --- | --- |
+| `sec-audit` | `aws_iam_role` | 111122223333 | - | `security` |
+
+## No owner decided
+
+Nobody has claimed these. Decide who owns one before changing it. Runbooks cover only the ones this code declares.
+
+| Name | Type | Account | Region | Likely team |
+| --- | --- | --- | --- | --- |
+| `shared` (in code: `aws_sqs_queue.shared`) | `aws_sqs_queue` | - | - | `web` |
+
+## Not brought into code
+
+Nothing is recorded as left out of code.

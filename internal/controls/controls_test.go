@@ -32,9 +32,9 @@ func fixture() estate.Environment {
 			{Address: "aws_acm_certificate.site", Type: "aws_acm_certificate", Region: "us-east-1"},
 			{Address: "aws_autoscaling_group.web", Type: "aws_autoscaling_group", Region: "eu-west-1"},
 			{Address: "aws_vpc.main", Type: "aws_vpc", Region: "eu-west-1"},
-			{Address: "aws_dynamodb_table.orders", Type: "aws_dynamodb_table", Region: "eu-west-1"},
-			{Address: "aws_efs_file_system.shared", Type: "aws_efs_file_system", Region: "eu-west-1"},
-			{Address: "aws_dynamodb_table.carts", Type: "aws_dynamodb_table", Region: "eu-west-1"},
+			{Address: "azurerm_mysql_server.orders", Type: "azurerm_mysql_server", Region: "eu-west-1"},
+			{Address: "azurerm_mariadb_server.shared", Type: "azurerm_mariadb_server", Region: "eu-west-1"},
+			{Address: "azurerm_mysql_server.carts", Type: "azurerm_mysql_server", Region: "eu-west-1"},
 		},
 	}
 }
@@ -215,7 +215,7 @@ func leadingRun(s string, digits bool) (run, rest string) {
 	return s[:i], s[i:]
 }
 
-func TestEveryProcedureHasAControlInEveryFramework(t *testing.T) {
+func TestEveryProcedureHasAControl(t *testing.T) {
 	for _, id := range procedureIDs {
 		seen := map[string]bool{}
 		for _, en := range table {
@@ -225,6 +225,15 @@ func TestEveryProcedureHasAControlInEveryFramework(t *testing.T) {
 					t.Errorf("%s: control with empty id or title: %+v", id, en.Control)
 				}
 			}
+		}
+		// A procedure maps only where it is really evidence: every one maps
+		// somewhere, and the restore, rotate, scale and failover ones in every
+		// framework.
+		if len(seen) == 0 {
+			t.Errorf("procedure %s has no control", id)
+		}
+		if !slices.Contains([]string{dbRestore, storageRestore, secretRotate, keyRotate, certRenew, serviceScale, regionFailover, findingRespond}, id) {
+			continue
 		}
 		for _, fw := range frameworks {
 			if !seen[fw.name] {
@@ -243,8 +252,8 @@ func TestControlsSaysWhichTypesHaveRunbooksAndWhichStatefulOnesDoNot(t *testing.
 	for _, want := range []string{
 		"## What the runbooks cover",
 		"- `service-scale`: `aws_autoscaling_group`, `aws_ecs_service`",
-		"- `aws_dynamodb_table`: `aws_dynamodb_table.carts`, `aws_dynamodb_table.orders`",
-		"- `aws_efs_file_system`: `aws_efs_file_system.shared`",
+		"- `azurerm_mysql_server`: `azurerm_mysql_server.carts`, `azurerm_mysql_server.orders`",
+		"- `azurerm_mariadb_server`: `azurerm_mariadb_server.shared`",
 	} {
 		if !strings.Contains(out, want) {
 			t.Errorf("controls.md lacks %q:\n%s", want, out)

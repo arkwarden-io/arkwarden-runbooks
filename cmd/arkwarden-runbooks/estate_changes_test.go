@@ -129,7 +129,9 @@ func TestRUN08MutatedEstateChangesExactlyTheAffectedDocuments(t *testing.T) {
 			t.Fatal(r.stderr)
 		}
 		got := changed(before, snapshot(t, out))
-		if fmt.Sprint(got) == "[]" || len(got) > 2 {
+		// architecture and catalogue, and the state runbook and control mapping
+		// that list every resource.
+		if fmt.Sprint(got) == "[]" || len(got) > 4 {
 			t.Errorf("an added queue changed %v", got)
 		}
 	})
@@ -434,7 +436,7 @@ func TestRUN25LargeEstateFinishesAndTheCeilingHolds(t *testing.T) {
 	if r := gen(t, repo); r.code != 0 {
 		t.Fatal(r.stderr)
 	}
-	if d := time.Since(start); d > 60*time.Second {
+	if d := time.Since(start); d > estateLimit {
 		t.Errorf("took %s", d)
 	}
 	cat := snapshot(t, filepath.Join(repo, "docs", "arkwarden"))["prod/catalogue.md"]

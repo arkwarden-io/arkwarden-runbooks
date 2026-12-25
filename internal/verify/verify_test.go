@@ -6,9 +6,12 @@ package verify
 import (
 	"bytes"
 	"flag"
+	"fmt"
+	"maps"
 	"os"
 	"path/filepath"
 	"reflect"
+	"slices"
 	"strings"
 	"testing"
 
@@ -239,17 +242,13 @@ func TestLineNumbersAndOrder(t *testing.T) {
 // environment holding one resource, in two regions, of every supported type.
 func generatedDocs(t *testing.T) (estate.Environment, map[string][]byte) {
 	t.Helper()
-	types := []string{
-		"aws_db_instance", "aws_rds_cluster", "aws_s3_bucket", "aws_secretsmanager_secret", "aws_kms_key",
-		"aws_acm_certificate", "aws_autoscaling_group", "aws_ecs_service",
-		"azurerm_mssql_database", "azurerm_postgresql_flexible_server", "azurerm_mysql_flexible_server",
-		"azurerm_storage_account", "azurerm_key_vault_secret", "azurerm_key_vault_key",
-		"azurerm_app_service_certificate", "azurerm_app_service_managed_certificate",
-		"azurerm_kubernetes_cluster", "azurerm_kubernetes_cluster_node_pool", "azurerm_service_plan", "azurerm_app_service_plan",
-		"google_sql_database_instance", "google_storage_bucket", "google_secret_manager_secret", "google_kms_crypto_key",
-		"google_certificate_manager_certificate", "google_compute_managed_ssl_certificate",
-		"google_container_cluster", "google_container_node_pool", "google_cloud_run_service", "google_cloud_run_v2_service",
+	seen := map[string]bool{}
+	for _, ts := range runbook.CoveredTypes() {
+		for _, typ := range ts {
+			seen[typ] = true
+		}
 	}
+	types := slices.Sorted(maps.Keys(seen))
 	e := estate.Environment{Name: "prod"}
 	for _, typ := range types {
 		for i, region := range []string{"eu-west-1", "eu-west-2"} {
@@ -267,8 +266,8 @@ func generatedDocs(t *testing.T) (estate.Environment, map[string][]byte) {
 		}
 		files["docs/arkwarden/prod/runbooks/"+rb.ID+".md"] = buf.Bytes()
 	}
-	if len(files) != 7 {
-		t.Fatalf("expected the 7 planned runbooks, got %d", len(files))
+	if len(files) != 13 {
+		t.Fatalf("expected the 13 planned runbooks, got %d", len(files))
 	}
 	return e, files
 }
@@ -364,5 +363,36 @@ func TestEmptyValuesAreNeverKnown(t *testing.T) {
 	}
 	if len(v.regions) != 0 || len(v.accounts) != 0 {
 		t.Errorf("regions %v, accounts %v", v.regions, v.accounts)
+	}
+}
+
+func TestACommandSpanOfTheFurtherToolsIsChecked(t *testing.T) {
+	for _, span := range []string{"bq rm -r -f dataset", "pg_dump --clean prod", "mysqldump --all-databases", "cp -r a b", "dig @server example.com"} {
+		got := Check(t.TempDir(), env(), map[string][]byte{"docs/a.md": []byte("Run `" + span + "` now.\n")})
+		if len(got) != 1 {
+			t.Errorf("%q: got %v", span, got)
+		}
+	}
+}
+
+func TestCheckReadsWhatIsNotAShellFenceAndTheStepLabels(t *testing.T) {
+	doc := strings.Join([]string{
+		"```text", "aws s3 rm s3://bucket --recursive", "```",
+		"", "<pre>", "az group delete --name prod", "</pre>",
+		"", "1. *Read.* Release it.", "", "   ```sh", "   terraform -chdir=. state rm aws_s3_bucket.a", "   ```", "",
+	}, "\n")
+	env := estate.Environment{Name: "prod", Resources: []estate.Resource{{Address: "aws_s3_bucket.a", Type: "aws_s3_bucket"}}}
+	var got []string
+	for _, p := range Check(t.TempDir(), env, map[string][]byte{"x.md": []byte(doc)}) {
+		got = append(got, fmt.Sprintf("%d %s", p.Line, p.Message))
+	}
+	want := []string{"2 command is not one", "6 command is not one", "9 the step is labelled Read and its command is Change"}
+	if len(got) != len(want) {
+		t.Fatalf("got %v", got)
+	}
+	for i := range want {
+		if !strings.HasPrefix(got[i], want[i]) {
+			t.Errorf("got %q, want %q", got[i], want[i])
+		}
 	}
 }

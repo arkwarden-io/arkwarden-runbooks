@@ -54,6 +54,8 @@ func fillTemplate(tpl string) string {
 			return "A"
 		case p == "<BLOB_VERSION_URI>":
 			return "https://x.blob.core.windows.net/c/b?versionid=1"
+		case p == "<TIER>":
+			return "standard" // a choice both Filestore and Memorystore take
 		case p == "<GENERATION>":
 			return "1"
 		}

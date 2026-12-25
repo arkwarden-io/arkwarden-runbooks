@@ -2,11 +2,26 @@
 
 Bring back deleted or overwritten objects from versions or soft delete. Restores add data; they do not remove any.
 
-Run the commands from the repository root. They use `terraform`; use `tofu` if you run OpenTofu. A value in angle brackets is not in the code or the inventory: fill it in from the table below. Each resource has its own steps; the same placeholder takes that resource's value.
+Run the commands from the repository root. They use `terraform`; use `tofu` if you run OpenTofu. A value in angle brackets is not in the code or the inventory: fill it in from the table below. Each resource has its own steps; the same placeholder takes that resource's value. A step with a command says what it does: *Read* changes nothing in the cloud or the state, *Change* creates or alters something, *Destroy* deletes, overwrites, stops, promotes, unlocks or cannot be taken back.
 
 ## Resources
 
 - `module.storage.azurerm_storage_account.this`
+
+## Before you start
+
+- Owner: Not recorded
+- Escalation: Not recorded
+- Last tested: Not recorded
+- Service impact: None for the application's other data. The restored objects change under anything that reads them.
+- Recovery targets: Not recorded
+
+### Permissions needed
+
+For the commands below, on the resources they name. Encrypted data can also need use of its key.
+
+- Terraform: Read the root module's resources through its providers; read the state
+- Azure: `Microsoft.Storage/storageAccounts/blobServices/containers/blobs/read`, `Microsoft.Storage/storageAccounts/blobServices/containers/blobs/write`, `Microsoft.Storage/storageAccounts/blobServices/containers/write`, `Microsoft.Storage/storageAccounts/blobServices/read`
 
 ## Values to fill in
 
@@ -22,40 +37,56 @@ Run the commands from the repository root. They use `terraform`; use `tofu` if y
 
 ## Steps
 
-1. `module.storage.azurerm_storage_account.this`: Check that blob versioning, soft delete or point-in-time restore is on. Without any of them deleted blobs cannot be recovered.
+1. `module.storage.azurerm_storage_account.this`: *Read.* Check that blob versioning, soft delete or point-in-time restore is on. Without any of them deleted blobs cannot be recovered.
 
    ```sh
    az storage account blob-service-properties show --subscription <SUBSCRIPTION_ID> --resource-group <RESOURCE_GROUP> --account-name <STORAGE_ACCOUNT_NAME> --query "{versioning:isVersioningEnabled,softDelete:deleteRetentionPolicy,pointInTime:restorePolicy}"
    ```
 
-2. `module.storage.azurerm_storage_account.this`: List the blobs with deleted items and versions included.
+   Expected: At least one of versioning, soft delete or point-in-time restore is on.
+
+2. `module.storage.azurerm_storage_account.this`: *Read.* List the blobs with deleted items and versions included.
 
    ```sh
    az storage blob list --account-name <STORAGE_ACCOUNT_NAME> --container-name <CONTAINER_NAME> --prefix <BLOB_NAME_PREFIX> --include dv --auth-mode login --output table
    ```
 
-3. `module.storage.azurerm_storage_account.this`: Deleted blob: undelete it (soft delete must be on and in retention).
+   Expected: The blobs, their versions and the deleted ones are listed.
+
+3. `module.storage.azurerm_storage_account.this`: *Change.* Deleted blob: undelete it (soft delete must be on and in retention). With versioning on, this brings back only deleted versions, not the blob itself: go on to the copy.
 
    ```sh
    az storage blob undelete --account-name <STORAGE_ACCOUNT_NAME> --container-name <CONTAINER_NAME> --name <BLOB_NAME> --auth-mode login
    ```
 
-4. `module.storage.azurerm_storage_account.this`: Overwritten blob: copy the good version over the current blob.
+   Expected: The command ends without an error. With versioning off, the blob is listed again.
+
+4. `module.storage.azurerm_storage_account.this`: *Destroy.* Overwritten blob, or a deleted one with versioning on: copy the good version to the blob's own name.
 
    ```sh
    az storage blob copy start --account-name <STORAGE_ACCOUNT_NAME> --destination-container <CONTAINER_NAME> --destination-blob <BLOB_NAME> --source-uri <BLOB_VERSION_URI> --auth-mode login
    ```
 
-5. `module.storage.azurerm_storage_account.this`: Check the blob: size and last modified.
+   Expected: The copy is accepted with the status success or pending.
+
+5. `module.storage.azurerm_storage_account.this`: *Read.* Check the blob: size and last modified.
 
    ```sh
    az storage blob show --account-name <STORAGE_ACCOUNT_NAME> --container-name <CONTAINER_NAME> --name <BLOB_NAME> --auth-mode login --query "{size:properties.contentLength,modified:properties.lastModified}"
    ```
 
-6. `module.storage.azurerm_storage_account.this`: Terraform: expect no changes. A diff on the blob properties means the code and the account disagree, and the next recovery may not work.
+   Expected: The size and time of the version you brought back.
+
+6. `module.storage.azurerm_storage_account.this`: *Read.* Terraform: expect no changes. A diff on the blob properties means the code and the account disagree, and the next recovery may not work.
 
    ```sh
    terraform -chdir=envs/azure-prod plan -target=module.storage.azurerm_storage_account.this
    ```
 
-7. `module.storage.azurerm_storage_account.this`: Rollback: a restore only adds a version or undeletes a blob. To undo it, copy the previous version back the same way.
+   Expected: The plan ends without an error. Compare every change it lists with what the step says to expect.
+
+## Rolling back
+
+Only to undo the steps above. These are not part of a normal run.
+
+1. `module.storage.azurerm_storage_account.this`: A restore only adds a version or undeletes a blob. To undo it, copy the previous version back the same way.

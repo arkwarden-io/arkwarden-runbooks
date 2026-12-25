@@ -29,8 +29,8 @@ type Options struct {
 	Warn io.Writer
 }
 
-// Load reads the Terraform under o.Repo (syntax only, never attribute
-// values) and, when given, the inventory and graph files, and returns the
+// Load reads the Terraform under o.Repo (syntax only; of the attribute
+// values it keeps only names) and, when given, the inventory and graph files, and returns the
 // estate. The result is the same for the same inputs.
 func Load(o Options) (*estate.Estate, error) {
 	if o.Repo == "" {
@@ -83,6 +83,8 @@ func Load(o Options) (*estate.Estate, error) {
 		return e
 	}
 	providers := map[string]int{}
+	inventory := newInventoryIndex(&inv)
+	entries := map[string]map[int]inventoryResource{} // environment -> resource index
 
 	for _, root := range roots {
 		b, err := expand(cfgs, root)
@@ -100,7 +102,10 @@ func Load(o Options) (*estate.Estate, error) {
 		envOf := map[string]string{}
 		for _, r := range b.resources {
 			name := rootEnv
-			if n, ok := gi.lookup(r.Address, root, single); ok {
+			n, ok := gi.locate(&r, root, single)
+			var entry inventoryResource
+			found := false
+			if ok {
 				if n.Environment != "" {
 					name = n.Environment
 				}
@@ -108,8 +113,17 @@ func Load(o Options) (*estate.Estate, error) {
 				r.Tags = tags[[2]string{n.Type, n.ID}]
 				env(name)
 				envAccounts[name][n.Account] = true
+				if entry, found = inventory[[3]string{n.Type, n.ID, n.Account}]; found {
+					entry.apply(&r)
+				}
 			}
 			e := env(name)
+			if found {
+				if entries[name] == nil {
+					entries[name] = map[int]inventoryResource{}
+				}
+				entries[name][len(e.Resources)] = entry
+			}
 			e.Resources = append(e.Resources, r)
 			envRoots[name][root] = true
 			envOf[r.Address] = name
@@ -131,27 +145,46 @@ func Load(o Options) (*estate.Estate, error) {
 		env("default")
 	}
 
+	attachOthers(envs, envAccounts, &inv, entries)
 	omitted := omissions(&inv, gi)
+	out := &estate.Estate{Cloud: cloud(g.Cloud, inv.Cloud, providers), Repo: path.Clean(strings.ReplaceAll(o.Repo, "\\", "/"))}
+	if err := addEnvironments(o.Warn, out, cfgs, envs, envRoots, envAccounts, omitted); err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+// addEnvironments completes the environments and adds them to out, sorted.
+func addEnvironments(warn io.Writer, out *estate.Estate, cfgs map[string]*dirConfig, envs map[string]*estate.Environment, envRoots, envAccounts map[string]map[string]bool, omitted []estate.Omission) error {
+	if warn == nil {
+		warn = os.Stderr
+	}
 	names := make([]string, 0, len(envs))
 	for n := range envs {
 		names = append(names, n)
 	}
 	sort.Strings(names)
-	out := &estate.Estate{Cloud: cloud(g.Cloud, inv.Cloud, providers), Repo: path.Clean(strings.ReplaceAll(o.Repo, "\\", "/"))}
 	for _, n := range names {
 		e := envs[n]
 		for r := range envRoots[n] {
 			e.Roots = append(e.Roots, r)
 		}
 		sort.Strings(e.Roots)
+		e.Backends = backends(cfgs, e.Roots)
+		// Root modules that no directory or graph tells apart share the default
+		// environment, which may be more than the reader means.
+		if n == "default" && len(e.Roots) > 1 {
+			fmt.Fprintf(warn, "warning: %d root modules share the environment %q (%s): if they are separate environments, put each under envs/<name>\n",
+				len(e.Roots), n, plain(strings.Join(e.Roots, ", ")))
+		}
 		if !envRE.MatchString(n) {
-			return nil, fmt.Errorf("environment %q (root %s) cannot be used as a directory name", n, strings.Join(e.Roots, ", "))
+			return fmt.Errorf("environment %q (root %s) cannot be used as a directory name", n, strings.Join(e.Roots, ", "))
 		}
 		sortEnv(e)
 		attachOmissions(e, omitted, envAccounts, n)
 		out.Environments = append(out.Environments, *e)
 	}
-	return out, nil
+	return nil
 }
 
 // readTerraform scans the repository and returns the configuration of each
@@ -218,7 +251,7 @@ func accountKnown(envAccounts map[string]map[string]bool, account string) bool {
 func omissions(inv *inventoryDoc, gi *graphIndex) []estate.Omission {
 	var out []estate.Omission
 	for _, r := range inv.Resources {
-		if r.Status == "managed" || gi.imported[[2]string{r.Type, r.ID}] {
+		if r.Status == "managed" || heldKind(r.Owner) != "" || gi.imported[[2]string{r.Type, r.ID}] {
 			continue
 		}
 		out = append(out, estate.Omission{Type: r.Type, ID: r.ID, Reason: reason(r.Status, r.Owner), Account: r.Account})
@@ -343,9 +376,13 @@ func expand(cfgs map[string]*dirConfig, root string) (built, error) {
 	var b built
 	var failed error
 	count := 0
-	var walk func(dir, prefix, instPrefix, mod string, stack []string)
-	walk = func(dir, prefix, instPrefix, mod string, stack []string) {
+	var moves []moveDecl // of every module instance, as full addresses
+	var walk func(dir, prefix, instPrefix, mod string, stack []string, sc *scope)
+	walk = func(dir, prefix, instPrefix, mod string, stack []string, sc *scope) {
 		cfg := cfgs[dir]
+		for _, m := range cfg.Moves {
+			moves = append(moves, moveDecl{prefix + m.From, prefix + m.To})
+		}
 		have := map[string]bool{}
 		for _, r := range cfg.Resources {
 			have[r.Type+"."+r.Name] = true
@@ -372,6 +409,7 @@ func expand(cfgs map[string]*dirConfig, root string) (built, error) {
 			res := estate.Resource{
 				Address: addr, Type: r.Type, Provider: providerOf(r.Type),
 				File: r.File, Line: r.Line, Module: mod, Root: root,
+				Names: sc.names(r.Naming, prefix),
 			}
 			inst := instPrefix + r.Type + "." + r.Name
 			if r.Indexed {
@@ -415,10 +453,17 @@ func expand(cfgs map[string]*dirConfig, root string) (built, error) {
 			if m.Indexed {
 				inst += estate.InstanceKey
 			}
-			walk(target, addr+".", inst+".", addr, append(stack[:len(stack):len(stack)], target))
+			walk(target, addr+".", inst+".", addr, append(stack[:len(stack):len(stack)], target), &scope{cfg: cfgs[target], parent: sc, args: m.Args})
 		}
 	}
-	walk(root, "", "", "", []string{root})
+	walk(root, "", "", "", []string{root}, &scope{cfg: cfgs[root]})
+	current := map[string]bool{}
+	for _, r := range b.resources {
+		current[r.Address] = true
+	}
+	for i := range b.resources {
+		b.resources[i].Earlier = earlier(b.resources[i].Address, moves, current)
+	}
 	return b, failed
 }
 

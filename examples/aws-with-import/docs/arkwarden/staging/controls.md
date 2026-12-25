@@ -4,11 +4,16 @@ This page maps the runbooks and resources of this environment to the controls th
 
 ## NIS2 Directive (EU) 2022/2555, Article 21(2)
 
+### Art. 21(2)(b): Incident handling
+
+- [`service-diagnose`](runbooks/service-diagnose.md): `aws_ecs_service.api`
+
 ### Art. 21(2)(c): Business continuity, such as backup management and disaster recovery, and crisis management
 
 - [`db-restore`](runbooks/db-restore.md): `module.database.aws_db_instance.this`
 - [`storage-restore`](runbooks/storage-restore.md): `aws_s3_bucket.assets`
 - [`service-scale`](runbooks/service-scale.md): `aws_ecs_service.api`
+- [`state-recover`](runbooks/state-recover.md): every resource of the environment (20)
 
 ### Art. 21(2)(h): Policies and procedures regarding the use of cryptography and, where appropriate, encryption
 
@@ -18,6 +23,7 @@ This page maps the runbooks and resources of this environment to the controls th
 ### Art. 21(2)(i): Human resources security, access control policies and asset management
 
 - [`secret-rotate`](runbooks/secret-rotate.md): `aws_secretsmanager_secret.api_key`
+- [`resource-decommission`](runbooks/resource-decommission.md): `aws_ecs_service.api`, `aws_s3_bucket.assets`, `module.database.aws_db_instance.this`
 
 ## DORA Regulation (EU) 2022/2554
 
@@ -39,15 +45,22 @@ This page maps the runbooks and resources of this environment to the controls th
 - [`key-rotate`](runbooks/key-rotate.md): `aws_kms_key.main`
 - [`cert-renew`](runbooks/cert-renew.md): `aws_acm_certificate.api`
 
+### Art. 9(4)(e): Protection and prevention (ICT change management)
+
+- [`resource-decommission`](runbooks/resource-decommission.md): `aws_ecs_service.api`, `aws_s3_bucket.assets`, `module.database.aws_db_instance.this`
+
 ### Art. 11: Response and recovery
 
 - [`db-restore`](runbooks/db-restore.md): `module.database.aws_db_instance.this`
 - [`storage-restore`](runbooks/storage-restore.md): `aws_s3_bucket.assets`
+- [`state-recover`](runbooks/state-recover.md): every resource of the environment (20)
+- [`service-restart`](runbooks/service-restart.md): `aws_ecs_service.api`
 
 ### Art. 12: Backup policies and procedures, restoration and recovery procedures and methods
 
 - [`db-restore`](runbooks/db-restore.md): `module.database.aws_db_instance.this`
 - [`storage-restore`](runbooks/storage-restore.md): `aws_s3_bucket.assets`
+- [`state-recover`](runbooks/state-recover.md): every resource of the environment (20)
 
 ## Cyber Resilience Act, Regulation (EU) 2024/2847, Annex I
 
@@ -81,6 +94,12 @@ The Regulation binds manufacturers of products with digital elements: these rows
 
 - [`db-restore`](runbooks/db-restore.md): `module.database.aws_db_instance.this`
 - [`storage-restore`](runbooks/storage-restore.md): `aws_s3_bucket.assets`
+- [`state-recover`](runbooks/state-recover.md): every resource of the environment (20)
+
+### A.5.37: Documented operating procedures
+
+- [`service-diagnose`](runbooks/service-diagnose.md): `aws_ecs_service.api`
+- [`service-restart`](runbooks/service-restart.md): `aws_ecs_service.api`
 
 ### A.8.6: Capacity management
 
@@ -90,15 +109,20 @@ The Regulation binds manufacturers of products with digital elements: these rows
 
 - [`db-restore`](runbooks/db-restore.md): `module.database.aws_db_instance.this`
 - [`storage-restore`](runbooks/storage-restore.md): `aws_s3_bucket.assets`
+- [`state-recover`](runbooks/state-recover.md): every resource of the environment (20)
 
 ### A.8.24: Use of cryptography
 
 - [`key-rotate`](runbooks/key-rotate.md): `aws_kms_key.main`
 - [`cert-renew`](runbooks/cert-renew.md): `aws_acm_certificate.api`
 
+### A.8.32: Change management
+
+- [`resource-decommission`](runbooks/resource-decommission.md): `aws_ecs_service.api`, `aws_s3_bucket.assets`, `module.database.aws_db_instance.this`
+
 ## What the runbooks cover
 
-Runbooks exist for these resource types only. region-failover applies to any of them that has resources in two or more regions.
+Runbooks exist for these resource types only. region-failover applies to a type of db-restore, storage-restore, secret-rotate, key-rotate, cert-renew or service-scale that has resources in two or more regions. state-recover applies to every root module.
 
 - `db-restore`: `aws_db_instance`, `aws_rds_cluster`, `azurerm_mssql_database`, `azurerm_mysql_flexible_server`, `azurerm_postgresql_flexible_server`, `google_sql_database_instance`
 - `storage-restore`: `aws_s3_bucket`, `azurerm_storage_account`, `google_storage_bucket`
@@ -106,3 +130,8 @@ Runbooks exist for these resource types only. region-failover applies to any of 
 - `key-rotate`: `aws_kms_key`, `azurerm_key_vault_key`, `google_kms_crypto_key`
 - `cert-renew`: `aws_acm_certificate`, `azurerm_app_service_certificate`, `azurerm_app_service_managed_certificate`, `google_certificate_manager_certificate`, `google_compute_managed_ssl_certificate`
 - `service-scale`: `aws_autoscaling_group`, `aws_ecs_service`, `azurerm_app_service_plan`, `azurerm_kubernetes_cluster`, `azurerm_kubernetes_cluster_node_pool`, `azurerm_service_plan`, `google_cloud_run_service`, `google_cloud_run_v2_service`, `google_container_cluster`, `google_container_node_pool`
+- `data-restore`: `aws_docdb_cluster`, `aws_dynamodb_table`, `aws_ebs_volume`, `aws_efs_file_system`, `aws_elasticache_cluster`, `aws_elasticache_replication_group`, `aws_neptune_cluster`, `aws_opensearch_domain`, `aws_redshift_cluster`, `azurerm_cosmosdb_account`, `azurerm_managed_disk`, `azurerm_mssql_managed_instance`, `azurerm_redis_cache`, `google_alloydb_cluster`, `google_bigquery_dataset`, `google_bigtable_instance`, `google_compute_disk`, `google_filestore_instance`, `google_firestore_database`, `google_redis_instance`, `google_spanner_instance`
+- `service-diagnose`: `aws_alb`, `aws_autoscaling_group`, `aws_ecs_service`, `aws_eks_cluster`, `aws_instance`, `aws_lambda_function`, `aws_lb`, `aws_lb_target_group`, `azurerm_container_app`, `azurerm_kubernetes_cluster`, `azurerm_linux_function_app`, `azurerm_linux_virtual_machine`, `azurerm_linux_virtual_machine_scale_set`, `azurerm_linux_web_app`, `azurerm_windows_function_app`, `azurerm_windows_virtual_machine`, `azurerm_windows_virtual_machine_scale_set`, `azurerm_windows_web_app`, `google_cloud_run_service`, `google_cloud_run_v2_service`, `google_cloudfunctions2_function`, `google_compute_instance`, `google_compute_instance_group_manager`, `google_compute_region_instance_group_manager`, `google_container_cluster`
+- `service-restart`: `aws_autoscaling_group`, `aws_ecs_service`, `aws_eks_cluster`, `aws_instance`, `azurerm_container_app`, `azurerm_kubernetes_cluster`, `azurerm_linux_function_app`, `azurerm_linux_virtual_machine`, `azurerm_linux_virtual_machine_scale_set`, `azurerm_linux_web_app`, `azurerm_windows_function_app`, `azurerm_windows_virtual_machine`, `azurerm_windows_virtual_machine_scale_set`, `azurerm_windows_web_app`, `google_cloud_run_service`, `google_cloud_run_v2_service`, `google_compute_instance`, `google_compute_instance_group_manager`, `google_compute_region_instance_group_manager`, `google_container_cluster`
+- `dns-change`: `aws_route53_record`, `aws_route53_zone`, `azurerm_dns_a_record`, `azurerm_dns_aaaa_record`, `azurerm_dns_caa_record`, `azurerm_dns_cname_record`, `azurerm_dns_mx_record`, `azurerm_dns_ns_record`, `azurerm_dns_ptr_record`, `azurerm_dns_srv_record`, `azurerm_dns_txt_record`, `azurerm_dns_zone`, `azurerm_private_dns_a_record`, `azurerm_private_dns_aaaa_record`, `azurerm_private_dns_cname_record`, `azurerm_private_dns_mx_record`, `azurerm_private_dns_ptr_record`, `azurerm_private_dns_srv_record`, `azurerm_private_dns_txt_record`, `azurerm_private_dns_zone`, `google_dns_managed_zone`, `google_dns_record_set`
+- `resource-decommission`: `aws_autoscaling_group`, `aws_db_instance`, `aws_docdb_cluster`, `aws_dynamodb_table`, `aws_ebs_volume`, `aws_ecs_service`, `aws_efs_file_system`, `aws_elasticache_cluster`, `aws_elasticache_replication_group`, `aws_instance`, `aws_lambda_function`, `aws_neptune_cluster`, `aws_opensearch_domain`, `aws_rds_cluster`, `aws_redshift_cluster`, `aws_s3_bucket`, `azurerm_container_app`, `azurerm_cosmosdb_account`, `azurerm_linux_function_app`, `azurerm_linux_virtual_machine`, `azurerm_linux_web_app`, `azurerm_managed_disk`, `azurerm_mssql_database`, `azurerm_mssql_managed_instance`, `azurerm_mysql_flexible_server`, `azurerm_postgresql_flexible_server`, `azurerm_redis_cache`, `azurerm_storage_account`, `azurerm_windows_function_app`, `azurerm_windows_virtual_machine`, `azurerm_windows_web_app`, `google_alloydb_cluster`, `google_bigquery_dataset`, `google_bigtable_instance`, `google_cloud_run_service`, `google_cloud_run_v2_service`, `google_compute_disk`, `google_compute_instance`, `google_filestore_instance`, `google_firestore_database`, `google_redis_instance`, `google_spanner_instance`, `google_sql_database_instance`, `google_storage_bucket`

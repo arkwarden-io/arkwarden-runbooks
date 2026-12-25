@@ -29,6 +29,8 @@ make fmt
 
 Output is deterministic and must read as written by an engineer for the estate it describes, with no secret and no attribute value. Golden files under `testdata/` pin it: rewrite them with `make golden`, then review the diff before committing it. Never edit a golden file by hand.
 
+The guards in `internal/runbook/guards_test.go` read every runbook the recipes can generate. A new or changed command also needs `scripts/cli-grammar.sh` (Docker and the AWS CLI), which rewrites the list of subcommands and flags the real `aws`, `az`, `gcloud` and `bq` accept.
+
 ## Licence
 
 ArkWarden Runbooks is AGPL-3.0-only (see [LICENSE](LICENSE)). Every Go file starts with a two-line licence header:

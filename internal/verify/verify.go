@@ -32,10 +32,15 @@ type Problem struct {
 
 func (p Problem) String() string { return fmt.Sprintf("%s:%d: %s", p.File, p.Line, p.Message) }
 
+// renamedSection is the catalogue heading under which earlier addresses stand.
+const renamedSection = "## Renamed or moved"
+
 // Check verifies generated documents against the repository and the estate:
 //
 //   - every backticked Terraform address (a managed resource or a module call)
-//     is one of env's resources or modules, ignoring index suffixes;
+//     is one of env's resources or modules, ignoring index suffixes; an address
+//     a moved block retired is accepted only in the catalogue's "Renamed or
+//     moved" section, and never in a command;
 //   - every relative link points at a file under repo, or at another document in
 //     files;
 //   - every line in a fenced shell block (any fence not tagged with another
@@ -47,6 +52,12 @@ func (p Problem) String() string { return fmt.Sprintf("%s:%d: %s", p.File, p.Lin
 // file, line and message, so the output is the same on every run.
 func Check(repo string, env estate.Environment, files map[string][]byte) []Problem {
 	known := knownAddresses(env)
+	earlier := map[string]bool{}
+	for _, r := range env.Resources {
+		for _, a := range r.Earlier {
+			earlier[a] = true
+		}
+	}
 	vals := knownValues(env)
 
 	docs := make(map[string]bool, len(files))
@@ -64,7 +75,7 @@ func Check(repo string, env estate.Environment, files map[string][]byte) []Probl
 	}
 
 	for name, body := range files {
-		c := checker{repo: repo, name: name, docs: docs, known: known, vals: vals, env: env.Name, add: add}
+		c := checker{repo: repo, name: name, docs: docs, known: known, vals: vals, env: env.Name, add: add, earlier: earlier}
 		c.document(string(body))
 	}
 
@@ -87,6 +98,8 @@ type checker struct {
 	known           map[string]bool
 	vals            values
 	add             func(Problem)
+	earlier         map[string]bool // addresses moved blocks retired
+	renames         bool            // the line is where those may be named
 }
 
 func (c checker) problem(line int, format string, args ...any) {
@@ -129,8 +142,11 @@ func (c checker) document(body string) {
 				}
 				last = ln
 				code[ln] = true
-				if shell {
-					c.command(ln, strings.TrimSpace(string(seg.Value(src))))
+				if t := strings.TrimSpace(string(seg.Value(src))); shell {
+					c.command(ln, t)
+					c.label(ln, t, lines)
+				} else {
+					c.hidden(ln, t)
 				}
 			}
 			if b.Info != nil {
@@ -140,6 +156,11 @@ func (c checker) document(body string) {
 			}
 			if last > 0 && last < len(lines) && isFenceLine(string(lines[last])) { // the closing fence; none if the container ended the block
 				code[last+1] = true
+			}
+		case *ast.HTMLBlock:
+			for i := 0; i < b.Lines().Len(); i++ {
+				seg := b.Lines().At(i)
+				c.hidden(lineOf(seg.Start), strings.TrimSpace(htmlTagRE.ReplaceAllString(string(seg.Value(src)), "")))
 			}
 		case *ast.CodeBlock:
 			reported := false
@@ -156,10 +177,16 @@ func (c checker) document(body string) {
 		return ast.WalkContinue, nil
 	})
 
+	section := ""
 	for i, raw := range lines {
-		if !code[i+1] {
-			c.prose(i+1, string(raw))
+		if code[i+1] {
+			continue
 		}
+		if strings.HasPrefix(string(raw), "## ") {
+			section = strings.TrimSpace(string(raw))
+		}
+		c.renames = path.Base(c.name) == "catalogue.md" && section == renamedSection
+		c.prose(i+1, string(raw))
 	}
 }
 
@@ -198,6 +225,32 @@ func (c checker) command(line int, text string) {
 	}
 	for _, a := range m.Accounts {
 		c.value(line, "account", a, c.vals.accounts)
+	}
+}
+
+// hidden checks a line of a data fence or of raw HTML: it is not meant to be
+// run, but one that reads as a command will be copied like one.
+func (c checker) hidden(line int, text string) {
+	if looksLikeCommand(text) {
+		c.command(line, text)
+	}
+}
+
+// label reports a step that says its command does something else than it does.
+// The label is on the nearest numbered line above the command.
+func (c checker) label(line int, command string, lines [][]byte) {
+	class, ok := runbook.ClassOf(command)
+	if !ok {
+		return
+	}
+	for i := line - 2; i >= 0; i-- {
+		if !stepRE.Match(lines[i]) {
+			continue
+		}
+		if m := labelRE.FindSubmatch(lines[i]); m != nil && runbook.Class(m[1]) != class {
+			c.problem(i+1, "the step is labelled %s and its command is %s: %s", m[1], class, command)
+		}
+		return
 	}
 }
 
@@ -255,7 +308,7 @@ func knownValues(env estate.Environment) values {
 func (c checker) prose(line int, text string) {
 	spans, rest := codeSpans(text)
 	for _, s := range spans {
-		if addressRE.MatchString(s) {
+		if addressRE.MatchString(s) && (!c.renames || !c.earlier[s]) {
 			c.address(line, s)
 		}
 		if looksLikeCommand(s) {
@@ -369,7 +422,12 @@ const (
 var (
 	// addressRE matches a resource or module address. Data sources are not
 	// matched: the model holds managed resources only.
-	addressRE    = regexp.MustCompile(`^(?:` + modRE + `\.)*(?:` + modRE + `|` + resRE + `)$`)
+	addressRE = regexp.MustCompile(`^(?:` + modRE + `\.)*(?:` + modRE + `|` + resRE + `)$`)
+	// A step of a runbook, the class it says its command has, and a tag of raw
+	// HTML, which a <PLACEHOLDER> is not.
+	stepRE       = regexp.MustCompile(`^\d+\. `)
+	labelRE      = regexp.MustCompile(`^\d+\. (?:` + "`" + `+[^` + "`" + `]*` + "`" + `+: )?\*(Read|Change|Destroy)\.\* `)
+	htmlTagRE    = regexp.MustCompile(`</?[a-z][^<>]*>|<!--|-->`)
 	linkRE       = regexp.MustCompile(`!?\[[^\]]*\]\(\s*<?([^)\s>]*)>?(?:\s+(?:"[^"]*"|'[^']*'))?\s*\)`)
 	definitionRE = regexp.MustCompile(`^\s{0,3}\[[^\]]+\]:\s*<?([^\s>]+)`)
 )
@@ -380,6 +438,7 @@ var cliBinaries = map[string]bool{
 	"terraform": true, "tofu": true, "aws": true, "az": true, "gcloud": true, "gsutil": true,
 	"kubectl": true, "helm": true, "docker": true, "curl": true, "wget": true, "bash": true,
 	"sh": true, "sudo": true, "rm": true, "psql": true, "ssh": true, "git": true,
+	"bq": true, "cp": true, "dig": true, "pg_dump": true, "mysqldump": true,
 }
 
 // looksLikeCommand reports whether a code span in prose starts with a program

@@ -12,6 +12,7 @@ import (
 	"path/filepath"
 	"reflect"
 	"regexp"
+	"slices"
 	"sort"
 	"strings"
 	"testing"
@@ -60,10 +61,14 @@ func ids(rbs []Runbook) []string {
 }
 
 func TestPlanChoosesProcedures(t *testing.T) {
+	all := []string{
+		DBRestore, StorageRestore, SecretRotate, KeyRotate, CertRenew, ServiceScale, RegionFailover,
+		DataRestore, StateRecover, ServiceDiagnose, ServiceRestart, DNSChange, Decommission,
+	}
 	want := map[string][]string{
-		"aws":    {DBRestore, StorageRestore, SecretRotate, KeyRotate, CertRenew, ServiceScale, RegionFailover},
-		"azure":  {DBRestore, StorageRestore, SecretRotate, KeyRotate, CertRenew, ServiceScale, RegionFailover},
-		"google": {DBRestore, StorageRestore, SecretRotate, KeyRotate, CertRenew, ServiceScale, RegionFailover},
+		"aws":    all,
+		"azure":  all,
+		"google": all,
 	}
 	for name, env := range fixtures() {
 		if got := ids(Plan(env)); !reflect.DeepEqual(got, want[name]) {
@@ -77,12 +82,12 @@ func TestPlanOnlyWhenResourcesExist(t *testing.T) {
 		t.Errorf("empty environment: got %v", ids(got))
 	}
 	env := estate.Environment{Resources: []estate.Resource{res("aws_vpc.main", "aws_vpc", "eu-west-1", "1")}}
-	if got := Plan(env); len(got) != 0 {
+	if got := Plan(env); !reflect.DeepEqual(ids(got), []string{StateRecover}) {
 		t.Errorf("vpc only: got %v", ids(got))
 	}
 	env = estate.Environment{Resources: []estate.Resource{res("aws_kms_key.a", "aws_kms_key", "eu-west-1", "1")}}
 	got := Plan(env)
-	if !reflect.DeepEqual(ids(got), []string{KeyRotate}) || !reflect.DeepEqual(got[0].Resources, []string{"aws_kms_key.a"}) {
+	if !reflect.DeepEqual(ids(got), []string{KeyRotate, StateRecover}) || !reflect.DeepEqual(got[0].Resources, []string{"aws_kms_key.a"}) {
 		t.Errorf("one key: got %+v", got)
 	}
 }
@@ -175,7 +180,8 @@ func TestEveryTemplateIsUsed(t *testing.T) {
 				break
 			}
 		}
-		if !used {
+		// The handbook pages' templates are covered in package render.
+		if !used && !slices.Contains(HandbookTemplates, CommandTemplates[i]) {
 			t.Errorf("template is never emitted by the fixtures: %s", CommandTemplates[i])
 		}
 	}
@@ -254,7 +260,7 @@ func TestStepsAreWellFormed(t *testing.T) {
 					}
 				}
 			}
-			if !hasRollback {
+			if !hasRollback && rb.ID != ServiceDiagnose {
 				t.Errorf("%s/%s: no rollback step", name, rb.ID)
 			}
 		}
@@ -614,15 +620,16 @@ func TestUncoveredTypesAreDisjointFromCoveredOnes(t *testing.T) {
 
 func TestUncoveredInGroupsByTypeAndIgnoresCoveredAndStatelessTypes(t *testing.T) {
 	env := estate.Environment{Resources: []estate.Resource{
-		res("aws_dynamodb_table.b", "aws_dynamodb_table", "", ""),
-		res("aws_dynamodb_table.a", "aws_dynamodb_table", "", ""),
+		res("azurerm_mariadb_server.b", "azurerm_mariadb_server", "", ""),
+		res("azurerm_mariadb_server.a", "azurerm_mariadb_server", "", ""),
 		res("aws_db_instance.main", "aws_db_instance", "", ""),
 		res("aws_vpc.main", "aws_vpc", "", ""),
-		res("google_redis_instance.c", "google_redis_instance", "", ""),
+		res("azurerm_mysql_server.c", "azurerm_mysql_server", "", ""),
+		res("aws_dynamodb_table.covered", "aws_dynamodb_table", "", ""),
 	}}
 	want := []Uncovered{
-		{Type: "aws_dynamodb_table", Addresses: []string{"aws_dynamodb_table.a", "aws_dynamodb_table.b"}},
-		{Type: "google_redis_instance", Addresses: []string{"google_redis_instance.c"}},
+		{Type: "azurerm_mariadb_server", Addresses: []string{"azurerm_mariadb_server.a", "azurerm_mariadb_server.b"}},
+		{Type: "azurerm_mysql_server", Addresses: []string{"azurerm_mysql_server.c"}},
 	}
 	if got := UncoveredIn(env); !reflect.DeepEqual(got, want) {
 		t.Errorf("UncoveredIn = %+v, want %+v", got, want)

@@ -46,7 +46,7 @@ func proseRun(t *testing.T, b llm.Prose, extra ...string) (result, string) {
 func TestAFailedProseCallLeavesTheTemplatesAndTheRestOfTheRun(t *testing.T) {
 	b := &scripted{errs: []error{nil, llm.ErrTruncated}}
 	r, out := proseRun(t, b)
-	if r.code != 0 || b.calls != 4 {
+	if r.code != 0 || b.calls != 8 {
 		t.Fatalf("exit %d after %d calls: %s", r.code, b.calls, r.stderr)
 	}
 	if !strings.Contains(r.stderr, "template steps stand alone") || !strings.Contains(r.stderr, "cut off") {

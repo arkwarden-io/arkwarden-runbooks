@@ -147,7 +147,7 @@ func (p *parser) items(n *yaml.Node, at string, fn func(v *yaml.Node)) {
 // clean checks a scalar that may be printed in a document.
 func (p *parser) clean(n *yaml.Node, at string) bool {
 	switch {
-	case looksLikeCredential(n.Value):
+	case LooksLikeCredential(n.Value):
 		p.failf(n.Line, "%s looks like a credential; the documents are committed, so say where it is kept instead", at)
 	case strings.ContainsRune(n.Value, '`') || strings.Contains(n.Value, "](") ||
 		strings.ContainsFunc(n.Value, func(r rune) bool { return unicode.IsControl(r) && !unicode.IsSpace(r) }):

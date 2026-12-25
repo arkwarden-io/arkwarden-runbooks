@@ -1,6 +1,6 @@
 # Usage
 
-ArkWarden Runbooks reads the Terraform in a repository, and the `inventory/v1` and `graph/v1` files [ArkWarden Import](https://github.com/arkwarden-io/arkwarden-import) exports when you have them, and writes Markdown documents under `docs/arkwarden`: an architecture overview and a resource catalogue per environment, and, when you ask for them, runbooks and a control mapping. It then checks that every Terraform address and file the documents name exists at that commit. The design is in [architecture.md](architecture.md).
+ArkWarden Runbooks reads the Terraform in a repository, and the `inventory/v1` and `graph/v1` files [ArkWarden Import](https://github.com/arkwarden-io/arkwarden-import) exports when you have them, and writes Markdown documents under `docs/arkwarden`: a start page (`index.md`), an architecture overview, a resource catalogue and the [handbook pages](#handbook-pages) per environment, and, when you ask for them, runbooks and a control mapping. It then checks that every Terraform address and file the documents name exists at that commit. The design is in [architecture.md](architecture.md).
 
 ## Install
 
@@ -23,6 +23,7 @@ The identity names the workflow file and the tag it ran for, so a checksums file
 ## Commands
 
 ```
+arkwarden-runbooks init     [--repo .] [--inventory FILE] [--graph FILE] [--exclude GLOB]...   # a first facts file
 arkwarden-runbooks generate [--repo .] [--inventory FILE] [--graph FILE] [--exclude GLOB]... [--out docs/arkwarden]
                             [--runbooks] [--controls] [--prose managed|key|none] [--yes]
                             [--max-calls N] [--max-tokens N]
@@ -33,28 +34,124 @@ arkwarden-runbooks version
 
 | Flag | Meaning |
 | --- | --- |
-| `--repo` | The Terraform repository to read. Default `.`. Terraform is read for addresses, types, files, lines, module calls and references, never for attribute values. It reads `*.tf`, `*.tofu` and the JSON forms `*.tf.json` and `*.tofu.json` (a `.tofu` file replaces the `.tf` file of the same name), and skips hidden and `node_modules` directories. A file whose path or syntax it cannot read is skipped with a warning on stderr, unless it is in a root module or a module a root calls, or nothing else could be read: then the run fails. Local modules may nest 32 levels deep and a root may expand to 50,000 resources and module calls. |
+| `--repo` | The Terraform repository to read. Default `.`. Terraform is read for addresses, types, files, lines, module calls, references and `moved` blocks, and for what the [handbook pages](#handbook-pages) show. The only attribute value printed is a resource's name (see [Names, renames and other teams](#names-renames-and-other-teams)). It reads `*.tf`, `*.tofu` and the JSON forms `*.tf.json` and `*.tofu.json` (a `.tofu` file replaces the `.tf` file of the same name), and skips hidden and `node_modules` directories. A file whose path or syntax it cannot read is skipped with a warning on stderr, unless it is in a root module or a module a root calls, or nothing else could be read: then the run fails. Local modules may nest 32 levels deep and a root may expand to 50,000 resources and module calls. |
 | `--inventory` | An `inventory/v1` file from ArkWarden Import. |
 | `--graph` | A `graph/v1` file from ArkWarden Import. Its environments are used when present; otherwise environments come from the root directories (`envs/<name>`, `environments/<name>`, `vars/<name>`), else `default`. |
 | `--exclude` | A path or glob, relative to `--repo`, whose Terraform is not read, such as `templates` or `*/fixtures`; a directory excludes everything under it. Repeat the flag for more. `verify` rebuilds the estate to check the documents, so give it the same `--exclude` flags `generate` was given. |
 | `--out` | Where the documents go, inside `--repo`: a relative path is read from `--repo`, wherever the command runs from. Default `docs/arkwarden`. Documents from an earlier run that this run no longer writes are removed; only files listed in the previous `manifest.json` are ever removed, and only while they still hold what it recorded: a file you edited is kept and named on stderr. Everything under `--out` is read, written and removed through that directory alone: a path in `manifest.json` that is absolute, uses `\` or has a `..` element is refused, and a symbolic link that leads out of it is never followed. |
-| `--runbooks` | Also write the runbooks, `<out>/<env>/runbooks/<id>.md`. Without it only the overview and the catalogue are written. |
-| `--controls` | Also write the control mapping, `<out>/<env>/controls.md` (NIS2, DORA, CRA and ISO 27001 references). It links to the runbooks, so it writes them too. It also lists the resource types that have runbooks, and the resources of the environment that hold data or state (DynamoDB tables, EFS file systems, Redis caches and the like) but have none, so the mapping is not read as covering the whole estate. |
+| `--runbooks` | Also write the runbooks, `<out>/<env>/runbooks/<id>.md`. Without it only the start page, the overview, the catalogue and the handbook pages are written. |
+| `--controls` | Also write the control mapping, `<out>/<env>/controls.md` (NIS2, DORA, CRA and ISO 27001 references). It links to the runbooks, so it writes them too. It also lists the resource types that have runbooks, and the resources of the environment that hold data but have none (retired services such as Azure's single-server databases), so the mapping is not read as covering the whole estate. |
 | `--prose` | Where extra text for the runbook steps comes from: `none` (the default) writes them from templates alone with no model call, `managed` uses ArkWarden's proxy, `key` uses your own model key from the environment. `managed` and `key` need `--runbooks` or `--controls`, because the text is added to the runbooks. Each note the model wrote sits under its step after a `*Model-written note:*` line, so a reader can tell it from the template text. |
 | `--max-calls`, `--max-tokens` | The most model calls (100 by default) and input plus output tokens (2,000,000) a run may use. A runbook of more than 40 steps goes in several calls, so each reply fits the output limit. `generate` refuses an estimate above either ceiling even with `--yes` or `CI=true`, and a run stops calling when it reaches one. A call that fails because the model is overloaded or rate limited (HTTP 429, 5xx, 529) or times out is repeated twice with a pause. A call that still fails, a reply cut off at the output limit or a spent ceiling or budget leaves that runbook's steps without notes and prints a warning; the run goes on and writes every document. A refused token, plan or key stops the run. |
 | `--yes` | `generate` only. With `--prose managed` or `key` it prints the estimate first and makes the calls only with `--yes`, or when `CI=true` is set. |
 
 The credentials come from the environment: `ARKWARDEN_PROXY_URL` and `ARKWARDEN_PROXY_TOKEN` for `managed`, `ANTHROPIC_API_KEY` for `key`. `managed` sends `POST {ARKWARDEN_PROXY_URL}/v1/messages` in the Anthropic Messages format with `Authorization: Bearer $ARKWARDEN_PROXY_TOKEN`, the short-lived `tmpx_` token the ArkWarden Cloud mints (it lives at most an hour). It names no model: the proxy chooses it. When the proxy refuses, the error says why and never prints the token or the response: a 401 means the token is missing, invalid or expired, and a 402 means the plan covers managed prose but its budget or balance is used up (top it up in ArkWarden Cloud), and a 403 means managed prose needs an ArkWarden Cloud plan of Team or above (use `--prose none` or `--prose key` to run without ArkWarden). `generate` writes nothing when the check of its own output fails; it exits 1 and lists each problem as `file:line: message`. It also writes `<out>/manifest.json`: the tool version and the SHA-256 of every file, sorted by path. It holds nothing that differs from run to run, no commit and no time, so with `--prose none` it changes only when a document does, or when you upgrade the tool.
 
-`estimate` takes the same flags as `generate` except `--yes`, and prints the tokens and cost the prose would use, without calling anything; with `--prose none` there is nothing to estimate and it says so. Every command exits 0 on success, 1 when the run fails or a document does not check out, and 2 when the command line cannot be used. `verify` also fails when a file differs from `manifest.json` (line ends are compared as LF, so a CRLF checkout passes) or when a Markdown file under `--out` is not listed in it; every Markdown file is checked whether or not the manifest lists it. A fenced block in a block quote or list item, a fence in any language but hcl, json, yaml, text or mermaid, and an indented code block are checked or refused like a plain `sh` fence. `--out` must be a directory of its own below `--repo`: the repository itself and a path through a symbolic link are refused. Give it the `--inventory` and `--graph` that `generate` was given when the graph names environments that the directories do not. `verify` fails when a document names a Terraform address or file that does not exist at that commit, or a command the runbook package cannot emit. It does not find a resource a document leaves out: to see whether the documents are out of date, run `generate` and look at what changes, as the Action does. A passing `verify` says so in a `note:` line on stdout, and says which of `--inventory` and `--graph` it was not given; the exit code is 0 either way. With `--prose none` the output is deterministic: the same inputs give byte-identical files, with no timestamps in the documents or the manifest. See [Determinism and model-written prose](#determinism-and-model-written-prose) for `--prose key` and `managed`.
+`estimate` takes the same flags as `generate` except `--yes`, and prints the tokens and cost the prose would use, without calling anything; with `--prose none` there is nothing to estimate and it says so. Every command exits 0 on success, 1 when the run fails or a document does not check out, and 2 when the command line cannot be used. `verify` also fails when a file differs from `manifest.json` (line ends are compared as LF, so a CRLF checkout passes) or when a Markdown file under `--out` is not listed in it; every Markdown file is checked whether or not the manifest lists it. A fenced block in a block quote or list item, a fence in any language but hcl, json, yaml, text or mermaid, and an indented code block are checked or refused like a plain `sh` fence. A line in a data fence or in raw HTML that reads as a command is checked too. Each runbook step with a command is labelled *Read*, *Change* or *Destroy*; `verify` fails when a label does not match its command. `--out` must be a directory of its own below `--repo`: the repository itself and a path through a symbolic link are refused. Give it the `--inventory` and `--graph` that `generate` was given when the graph names environments that the directories do not. `verify` fails when a document names a Terraform address or file that does not exist at that commit, or a command the runbook package cannot emit. It does not find a resource a document leaves out: to see whether the documents are out of date, run `generate` and look at what changes, as the Action does. A passing `verify` says so in a `note:` line on stdout, and says which of `--inventory` and `--graph` it was not given; the exit code is 0 either way. With `--prose none` the output is deterministic: the same inputs give byte-identical files, with no timestamps in the documents or the manifest. See [Determinism and model-written prose](#determinism-and-model-written-prose) for `--prose key` and `managed`.
+
+### The procedures
+
+A procedure is written only when the environment has a resource it applies to, and it names that resource. Read-only checks come before any change.
+
+| Runbook | What it holds |
+| --- | --- |
+| `db-restore`, `storage-restore`, `data-restore` | Restore from a backup or a point in time into something new, check it, then move traffic and the Terraform address. `data-restore` covers DynamoDB, DocumentDB, Neptune, Redshift, ElastiCache, OpenSearch, EBS, EFS, Cosmos DB, managed disks, SQL Managed Instance, Azure Cache for Redis, AlloyDB, BigQuery, Bigtable, persistent disks, Filestore, Firestore, Memorystore and Spanner. |
+| `secret-rotate`, `key-rotate`, `cert-renew` | Rotate or renew, check, and go back. |
+| `service-scale`, `region-failover` | Change capacity, or move to another region. |
+| `state-recover` | For each root module: unlock, copy the state, restore an earlier version and finish with a plan that shows no change. The steps follow the backend type: S3, azurerm, GCS, HCP Terraform, local or another. |
+| `service-diagnose` | First checks of a failing service. Everything is read-only; the Kubernetes steps also write your own kubeconfig. |
+| `service-restart` | Restart, check, and the way back. |
+| `dns-change` | Save the zone, change the record in code, apply the saved plan, check the answer, revert. |
+| `resource-decommission` | What the code shows referring to it, a backup, then a `removed` block or a destroy. |
+
+Some commands use tools beyond the cloud CLIs: `bq`, `kubectl`, `git`, `dig`, `pg_dump` and `mysqldump`.
+
+`init` writes `arkwarden-runbooks.yaml` at the root of `--repo`, with every environment, the resources that should have recovery targets and the runbooks that apply, and the answers empty. It never overwrites a file of that name.
+
+### The facts file
+
+`arkwarden-runbooks.yaml` holds what no scan of the code can find. The team writes it; the tool reads it and never changes it. It is optional, and every key in it is optional. A missing fact prints "Not recorded", and each `index.md` counts and lists them.
+
+```yaml
+environments:
+  production:
+    purpose: Order intake and fulfilment for the online shop
+    owner: payments-platform
+    support_hours: Monday to Friday, 08:00 to 18:00
+    escalation:
+      - { name: On-call engineer, contact: "https://example.com/oncall" }
+    review: { last: 2026-12-01, every: 90d }
+    critical:
+      - aws_ecs_service.api
+    recovery:
+      module.database.aws_db_instance.this: { rto: 4h, rpo: 15m, last_test: 2026-11-10, result: passed }
+    procedures:
+      db-restore: { last_test: 2026-11-10, result: passed, expected_duration: 2h }
+    vendors:
+      - { name: Example Payments, support: "https://example.com/support", renews: 2027-06-30 }
+    maintenance:
+      cert-expiry-check: 90d
+    access:
+      request: Raise a ticket in the platform queue
+      emergency:
+        - { name: Break-glass role, contact: The head of platform holds it }
+    decisions: docs/decisions in this repository
+```
+
+| Key | Value |
+| --- | --- |
+| `purpose`, `owner`, `support_hours`, `decisions` | Plain text. |
+| `escalation` | A list of `name` and `contact`, in the order to try them. |
+| `review` | `last` (a date) and `every` (an interval). |
+| `critical` | Resource or module addresses. |
+| `recovery` | By resource address: `rto`, `rpo`, `last_test`, `result`. |
+| `procedures` | By runbook id, such as `db-restore`: `last_test`, `result`, `expected_duration`. A duration is printed only when you give one. |
+| `vendors` | A list of `name`, `support` and `renews`. |
+| `maintenance` | By task id, as `maintenance.md` lists them: an interval, in place of the default. |
+| `teams` | A list of other teams with `name`, as the inventory gives it, and `contact`. The catalogue prints the contact beside what the team manages. |
+| `access` | `request` (how to ask for access) and `emergency`, a list of `name` and `contact`. Never a credential. |
+
+Dates are `2026-12-01`. Intervals are `90d`, `2w`, `6mo` or `1y`; times are `15m`, `4h` or `1h30m`; a result is `passed`, `failed` or `partial`.
+
+- The schema is closed. An unknown or repeated key, a value of the wrong form or a YAML alias fails the run, with the line number.
+- A value that looks like a credential is refused, and the message does not repeat it. This is a safety net, not a secret scanner.
+- Values are plain text: no backticks or Markdown links.
+- `generate` and `verify` fail when the file names an environment, address or procedure that is not there. Write an address as the catalogue does, without an index. If environments come from a graph, give the same `--graph`.
+- `verify` prints a `note:` when `review.last` plus `review.every` has passed. It does not fail. This is the only thing that depends on today's date, and no date is computed into a document.
 
 ### Determinism and model-written prose
 
-With `--prose none` (the default) a run is a pure function of the Terraform and of the `--inventory` and `--graph` files: an unchanged estate gives byte-identical documents and manifest, so a regenerated copy differs from the committed one only when the estate does.
+With `--prose none` (the default) a run is a pure function of the Terraform, the facts file and the `--inventory` and `--graph` files: an unchanged estate gives byte-identical documents and manifest, so a regenerated copy differs from the committed one only when the estate does.
 
 `--prose key` and `--prose managed` are not deterministic. The runbooks' step text comes from a model call, the answers are not cached, and the model words each note a little differently every run. The documents and the manifest's hashes then change on a run with no change to the estate, and each run is a paid model call. `verify` still passes, because it checks the documents against the manifest `generate` wrote, but a committed copy will not match a fresh run.
 
 In the Action this decides how you schedule it. With `prose: none` a scheduled or push-triggered run opens or updates a pull request only when the estate changed. With `prose: key` or `managed` and `pull-request: "true"` the pull request is updated on every run, and `CI=true` on a runner makes the calls without `--yes`. Run model-written prose when the estate changes (a push that touches the Terraform, or `workflow_dispatch`), not on a timer, or keep the scheduled run on `prose: none`.
+
+## Handbook pages
+
+Each is written per environment, from the repository alone, and only when the environment has something it is about.
+
+| Page | What it holds |
+| --- | --- |
+| `delivery.md` | Each root module with its plan and apply commands, state backend type, engine version, providers with constraints and locked versions, and input variables (name, type, description, required or optional, sensitive, where declared). The repository's pipelines from `.github/workflows/`, `.gitlab-ci.yml` and `azure-pipelines*.yml` (or the `azure-pipelines/` and `.azure-pipelines/` directories), with triggers, environments and secret names. |
+| `access.md` | Roles and service identities, secret stores, encryption keys, long-lived credentials and certificates, each with what refers to it and the procedure that rotates or renews it. |
+| `monitoring.md` | Alarms, checks, log stores and dashboards, and the databases and services no alarm refers to. |
+| `network.md` | Networks, subnets, routes, peering, gateways, private endpoints and DNS zones, with what refers to each. The documents hold no address range; read-only commands print them. |
+| `maintenance.md` | A calendar with a row only for what the environment needs: task id, default interval, reason, and the command or procedure. |
+
+References are followed through locals, data sources, module variables and module outputs. A name written as plain text is not a reference.
+
+Never shown: a variable's default, a backend's bucket, key or other settings, an attribute value other than a resource's name, the contents of a `.tfvars` file or a secret's value. A description that looks like it holds a credential is left out. A pipeline file over 512 KiB, one that expands too far through YAML aliases or one that is not valid YAML is listed as not read. Files a pipeline includes are not read.
+
+## Names, renames and other teams
+
+The catalogue shows each resource's name in the cloud. It takes the name from `inventory/v1` when the graph links the resource to it. Otherwise it takes a literal in the type's naming argument (`name`, `bucket`, `function_name`, `identifier` and so on), also through a local or a called module's variable. When the code does not settle the name, it says what sets it, such as ``set by `var.name` ``. Values that look like secrets are left out.
+
+"Renamed or moved" lists earlier addresses from `moved` blocks, and names that differ between the code and the inventory. Runbooks cannot tell whether such a change is still to be applied or the inventory is older than the code, and says so.
+
+An inventory resource with `owner` set to `team` (with `team`) is listed under "Managed by other teams". One set to `unclear` (with `team_hint`) is listed under "No owner decided". No runbook targets another team's resource, even when the code declares it. One with no owner decided gets runbooks when the code declares it, because this repository runs it. Older inventories without these fields still read as before.
+
+Under each table, "References" shows what a resource refers to and what refers to it, up to four of each.
 
 ## GitHub Action
 

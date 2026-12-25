@@ -2,11 +2,26 @@
 
 Restore into a new database from a backup or a point in time, check it, then move traffic and the Terraform address to it. The live database is never overwritten.
 
-Run the commands from the repository root. They use `terraform`; use `tofu` if you run OpenTofu. A value in angle brackets is not in the code or the inventory: fill it in from the table below. Each resource has its own steps; the same placeholder takes that resource's value.
+Run the commands from the repository root. They use `terraform`; use `tofu` if you run OpenTofu. A value in angle brackets is not in the code or the inventory: fill it in from the table below. Each resource has its own steps; the same placeholder takes that resource's value. A step with a command says what it does: *Read* changes nothing in the cloud or the state, *Change* creates or alters something, *Destroy* deletes, overwrites, stops, promotes, unlocks or cannot be taken back.
 
 ## Resources
 
 - `module.database.aws_db_instance.this`
+
+## Before you start
+
+- Owner: Not recorded
+- Escalation: Not recorded
+- Last tested: Not recorded
+- Service impact: The live database keeps serving while the copy is restored. The cut-over interrupts the application, and writes made after the restore point are not in the copy.
+- Recovery targets: Not recorded
+
+### Permissions needed
+
+For the commands below, on the resources they name. Encrypted data can also need use of its key.
+
+- Terraform: Read and write the state; read the root module's resources through its providers
+- AWS: `rds:AddTagsToResource`, `rds:CreateDBSnapshot`, `rds:DescribeDBInstances`, `rds:DescribeDBSnapshots`, `rds:RestoreDBInstanceFromDBSnapshot`, `rds:RestoreDBInstanceToPointInTime`
 
 ## Values to fill in
 
@@ -25,110 +40,148 @@ Run the commands from the repository root. They use `terraform`; use `tofu` if y
 
 ## Steps
 
-1. `module.database.aws_db_instance.this`: Confirm Terraform tracks the instance you are about to restore.
+1. `module.database.aws_db_instance.this`: *Read.* Confirm Terraform tracks the instance you are about to restore.
 
    ```sh
    terraform -chdir=envs/dev state show module.database.aws_db_instance.this
    ```
 
-2. `module.database.aws_db_subnet_group.this`: Read the DB subnet group the database uses: its name is the value of `<DB_SUBNET_GROUP>` in the restore commands below.
+   Expected: The resource's recorded attributes are printed. "No instance found" means the address or root is wrong: stop.
+
+2. `module.database.aws_db_subnet_group.this`: *Read.* Read the DB subnet group the database uses: its name is the value of `<DB_SUBNET_GROUP>` in the restore commands below.
 
    ```sh
    terraform -chdir=envs/dev state show module.database.aws_db_subnet_group.this
    ```
 
-3. `module.database.aws_security_group.this`: Read the id of this security group; it goes in `<SECURITY_GROUP_IDS>` in the restore commands below, with the ids of any other security groups the database uses.
+   Expected: The resource's recorded attributes are printed. "No instance found" means the address or root is wrong: stop.
+
+3. `module.database.aws_security_group.this`: *Read.* Read the id of this security group; it goes in `<SECURITY_GROUP_IDS>` in the restore commands below, with the ids of any other security groups the database uses.
 
    ```sh
    terraform -chdir=envs/dev state show module.database.aws_security_group.this
    ```
 
-4. `module.database.aws_db_parameter_group.this`: Read the DB parameter group the database uses: its name is the value of `<DB_PARAMETER_GROUP>` in the restore commands below.
+   Expected: The resource's recorded attributes are printed. "No instance found" means the address or root is wrong: stop.
+
+4. `module.database.aws_db_parameter_group.this`: *Read.* Read the DB parameter group the database uses: its name is the value of `<DB_PARAMETER_GROUP>` in the restore commands below.
 
    ```sh
    terraform -chdir=envs/dev state show module.database.aws_db_parameter_group.this
    ```
 
-5. `module.database.aws_db_instance.this`: Check that backups are on and note the latest restorable time.
+   Expected: The resource's recorded attributes are printed. "No instance found" means the address or root is wrong: stop.
+
+5. `module.database.aws_db_instance.this`: *Read.* Check that backups are on and note the latest restorable time.
 
    ```sh
    aws rds describe-db-instances --region <REGION> --db-instance-identifier <DB_INSTANCE_ID> --query "DBInstances[0].[DBInstanceStatus,BackupRetentionPeriod,LatestRestorableTime]" --output text
    ```
 
-6. `module.database.aws_db_instance.this`: Snapshot the live instance so the restore can be undone.
+   Expected: The status is available, the retention is above 0 and a latest restorable time is shown.
+
+6. `module.database.aws_db_instance.this`: *Change.* Snapshot the live instance so the restore can be undone.
 
    ```sh
    aws rds create-db-snapshot --region <REGION> --db-instance-identifier <DB_INSTANCE_ID> --db-snapshot-identifier <BEFORE_RESTORE_SNAPSHOT_ID>
    ```
 
-7. `module.database.aws_db_instance.this`: Restore to a new instance at a time just before the damage. Set the subnet group, security groups and parameter group yourself: a restore otherwise gets the defaults.
+   Expected: The snapshot is returned with the status creating.
+
+7. `module.database.aws_db_instance.this`: *Change.* Restore to a new instance at a time just before the damage. Set the subnet group, security groups and parameter group yourself: a restore otherwise gets the defaults.
 
    ```sh
    aws rds restore-db-instance-to-point-in-time --region <REGION> --source-db-instance-identifier <DB_INSTANCE_ID> --target-db-instance-identifier <RESTORED_DB_INSTANCE_ID> --restore-time <RESTORE_TIME_UTC> --db-subnet-group-name <DB_SUBNET_GROUP> --vpc-security-group-ids <SECURITY_GROUP_IDS> --db-parameter-group-name <DB_PARAMETER_GROUP>
    ```
 
-8. `module.database.aws_db_instance.this`: To restore a snapshot instead, list them.
+   Expected: The new instance is returned with the status creating.
+
+8. `module.database.aws_db_instance.this`: *Read.* To restore a snapshot instead, list them.
 
    ```sh
    aws rds describe-db-snapshots --region <REGION> --db-instance-identifier <DB_INSTANCE_ID> --query "DBSnapshots[].[DBSnapshotIdentifier,SnapshotCreateTime,Status]" --output table
    ```
 
-9. `module.database.aws_db_instance.this`: Restore the chosen snapshot to a new instance, with the same three settings.
+   Expected: A table of snapshots with their times. Choose one marked available from before the damage.
+
+9. `module.database.aws_db_instance.this`: *Change.* Restore the chosen snapshot to a new instance, with the same three settings.
 
    ```sh
    aws rds restore-db-instance-from-db-snapshot --region <REGION> --db-instance-identifier <RESTORED_DB_INSTANCE_ID> --db-snapshot-identifier <SNAPSHOT_ID> --db-subnet-group-name <DB_SUBNET_GROUP> --vpc-security-group-ids <SECURITY_GROUP_IDS> --db-parameter-group-name <DB_PARAMETER_GROUP>
    ```
 
-10. `module.database.aws_db_instance.this`: Wait until the new instance is available.
+   Expected: The new instance is returned with the status creating.
+
+10. `module.database.aws_db_instance.this`: *Read.* Wait until the new instance is available.
 
     ```sh
     aws rds wait db-instance-available --region <REGION> --db-instance-identifier <RESTORED_DB_INSTANCE_ID>
     ```
 
-11. `module.database.aws_db_instance.this`: Get its endpoint. Check row counts and the newest rows before anything points at it.
+    Expected: The command returns with no output once the instance is available.
+
+11. `module.database.aws_db_instance.this`: *Read.* Get its endpoint. Check row counts and the newest rows before anything points at it.
 
     ```sh
     aws rds describe-db-instances --region <REGION> --db-instance-identifier <RESTORED_DB_INSTANCE_ID> --query "DBInstances[0].Endpoint.Address" --output text
     ```
 
+    Expected: One host name is printed.
+
 12. `module.database.aws_db_instance.this`: Cut over: repoint the application or the DNS record at the new endpoint, then watch error rates.
 
-13. `module.database.aws_db_instance.this`: Terraform: release the address from the old instance. It keeps running; delete it by hand once the new one has carried traffic.
+13. `module.database.aws_db_instance.this`: *Change.* Terraform: release the address from the old instance. It keeps running; delete it by hand once the new one has carried traffic.
 
     ```sh
     terraform -chdir=envs/dev state rm module.database.aws_db_instance.this
     ```
 
-14. `module.database.aws_db_instance.this`: Import the restored instance under the same address. `<IMPORT_ID>` is its identifier.
+    Expected: Terraform reports that it removed one resource instance. The resource itself keeps running.
+
+14. `module.database.aws_db_instance.this`: *Change.* Import the restored instance under the same address. `<IMPORT_ID>` is its identifier.
 
     ```sh
     terraform -chdir=envs/dev import module.database.aws_db_instance.this <IMPORT_ID>
     ```
 
+    Expected: Terraform reports "Import successful".
+
 15. `module.database.aws_db_instance.this`: Change the name in the code to the restored one, and any setting the restore changed.
 
-16. `module.database.aws_db_instance.this`: Plan: expect no changes. A diff means the code and the restored instance disagree: fix the code, not the instance.
+16. `module.database.aws_db_instance.this`: *Read.* Plan: expect no changes. A diff means the code and the restored instance disagree: fix the code, not the instance.
 
     ```sh
     terraform -chdir=envs/dev plan -target=module.database.aws_db_instance.this
     ```
 
-17. `module.database.aws_db_instance.this`: Terraform: plan the whole root module. The targeted plan above hides what depends on the instance, such as cluster instances, replicas and parameter or subnet groups. Exit code 2 means a diff: read every replace or destroy among those dependents, and fix the code or import them, before anything is applied.
+    Expected: The plan ends without an error. Compare every change it lists with what the step says to expect.
+
+17. `module.database.aws_db_instance.this`: *Read.* Terraform: plan the whole root module. The targeted plan above hides what depends on the instance, such as cluster instances, replicas and parameter or subnet groups. Exit code 2 means a diff: read every replace or destroy among those dependents, and fix the code or import them, before anything is applied.
 
     ```sh
     terraform -chdir=envs/dev plan -detailed-exitcode
     ```
 
-18. `module.database.aws_db_instance.this`: Rollback: point the application back at the old instance's endpoint. Do this first; it is the only step that restores service.
+    Expected: Exit code 0 means no changes, 2 means there is a diff to read, and 1 means the plan failed.
 
-19. `module.database.aws_db_instance.this`: Rollback: release the address from the restored instance.
+## Rolling back
 
-    ```sh
-    terraform -chdir=envs/dev state rm module.database.aws_db_instance.this
-    ```
+Only to undo the steps above. These are not part of a normal run.
 
-20. `module.database.aws_db_instance.this`: Rollback: import the old instance back under the address, and revert the code change. `<IMPORT_ID>` is its identifier.
+1. `module.database.aws_db_instance.this`: Point the application back at the old instance. Do this first; it is the only step that restores service.
 
-    ```sh
-    terraform -chdir=envs/dev import module.database.aws_db_instance.this <IMPORT_ID>
-    ```
+2. `module.database.aws_db_instance.this`: *Change.* Release the address from the restored instance.
+
+   ```sh
+   terraform -chdir=envs/dev state rm module.database.aws_db_instance.this
+   ```
+
+   Expected: Terraform reports that it removed one resource instance. The resource itself keeps running.
+
+3. `module.database.aws_db_instance.this`: *Change.* Import the old instance back under the address, and revert the code change. `<IMPORT_ID>` is its identifier.
+
+   ```sh
+   terraform -chdir=envs/dev import module.database.aws_db_instance.this <IMPORT_ID>
+   ```
+
+   Expected: Terraform reports "Import successful".

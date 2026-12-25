@@ -2,11 +2,26 @@
 
 Create a new key version. Existing data stays readable with the old version.
 
-Run the commands from the repository root. They use `terraform`; use `tofu` if you run OpenTofu. A value in angle brackets is not in the code or the inventory: fill it in from the table below. Each resource has its own steps; the same placeholder takes that resource's value.
+Run the commands from the repository root. They use `terraform`; use `tofu` if you run OpenTofu. A value in angle brackets is not in the code or the inventory: fill it in from the table below. Each resource has its own steps; the same placeholder takes that resource's value. A step with a command says what it does: *Read* changes nothing in the cloud or the state, *Change* creates or alters something, *Destroy* deletes, overwrites, stops, promotes, unlocks or cannot be taken back.
 
 ## Resources
 
 - `aws_kms_key.data`
+
+## Before you start
+
+- Owner: Not recorded
+- Escalation: Not recorded
+- Last tested: Not recorded
+- Service impact: None expected: old versions keep decrypting. A consumer that names a key version needs the new one.
+- Recovery targets: Not recorded
+
+### Permissions needed
+
+For the commands below, on the resources they name. Encrypted data can also need use of its key.
+
+- Terraform: Read the root module's resources through its providers; read the state
+- AWS: `kms:DisableKeyRotation`, `kms:EnableKeyRotation`, `kms:GetKeyRotationStatus`, `kms:ListKeyRotations`, `kms:RotateKeyOnDemand`
 
 ## Values to fill in
 
@@ -16,40 +31,56 @@ Run the commands from the repository root. They use `terraform`; use `tofu` if y
 
 ## Steps
 
-1. `aws_kms_key.data`: Check whether automatic rotation is on. It applies to symmetric encryption keys only.
+1. `aws_kms_key.data`: *Read.* Check whether automatic rotation is on. It applies to symmetric encryption keys only.
 
    ```sh
    aws kms get-key-rotation-status --region eu-west-1 --key-id <KMS_KEY_ID>
    ```
 
-2. `aws_kms_key.data`: If it is off, turn it on, and set it in the code too.
+   Expected: KeyRotationEnabled is shown as true or false.
+
+2. `aws_kms_key.data`: *Change.* If it is off, turn it on, and set it in the code too.
 
    ```sh
    aws kms enable-key-rotation --region eu-west-1 --key-id <KMS_KEY_ID>
    ```
 
-3. `aws_kms_key.data`: Rotate now.
+   Expected: The command returns with no output.
+
+3. `aws_kms_key.data`: *Change.* Rotate now.
 
    ```sh
    aws kms rotate-key-on-demand --region eu-west-1 --key-id <KMS_KEY_ID>
    ```
 
-4. `aws_kms_key.data`: Check the new rotation is listed.
+   Expected: The key id is returned.
+
+4. `aws_kms_key.data`: *Read.* Check the new rotation is listed.
 
    ```sh
    aws kms list-key-rotations --region eu-west-1 --key-id <KMS_KEY_ID>
    ```
 
+   Expected: A rotation with today's date is listed. It can take a few minutes.
+
 5. `aws_kms_key.data`: The key ID and ARN do not change and old ciphertext still decrypts: no consumer needs a change.
 
-6. `aws_kms_key.data`: Terraform: expect no changes. A diff on key rotation means the code disagrees with the key: set it in the code.
+6. `aws_kms_key.data`: *Read.* Terraform: expect no changes. A diff on key rotation means the code disagrees with the key: set it in the code.
 
    ```sh
    terraform -chdir=envs/prod plan -target=aws_kms_key.data
    ```
 
-7. `aws_kms_key.data`: Rollback: a rotation cannot be undone, and nothing breaks if it stays. To stop automatic rotation, turn it off and set it in the code.
+   Expected: The plan ends without an error. Compare every change it lists with what the step says to expect.
+
+## Rolling back
+
+Only to undo the steps above. These are not part of a normal run.
+
+1. `aws_kms_key.data`: *Change.* A rotation cannot be undone, and nothing breaks if it stays. To stop automatic rotation, turn it off and set it in the code.
 
    ```sh
    aws kms disable-key-rotation --region eu-west-1 --key-id <KMS_KEY_ID>
    ```
+
+   Expected: The command returns with no output.

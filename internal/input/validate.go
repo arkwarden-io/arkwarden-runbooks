@@ -145,6 +145,9 @@ func validateInventory(file string, inv *inventoryDoc) error {
 		c.optional(at("type"), r.Type, validIdent, "a Terraform identifier")
 		c.optional(at("id"), r.ID, validText, "printable text")
 		c.optional(at("account"), r.Account, matches(placeRE), "an account, subscription or project id")
+		c.optional(at("region"), r.Region, matches(placeRE), "a region name")
+		c.optional(at("team"), r.Team, validText, "printable text")
+		c.optional(at("team_hint"), r.TeamHint, validText, "printable text")
 		for _, k := range slices.Sorted(maps.Keys(r.Tags)) {
 			c.check(at("tags key"), k, validText, "printable text")
 			c.optional(at("tags["+k+"]"), r.Tags[k], validText, "printable text")

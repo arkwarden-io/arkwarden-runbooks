@@ -28,13 +28,12 @@ var examples = []example{
 	{"aws-with-import", true},
 }
 
-// canaries are values the examples' Terraform holds as attributes (tags, names,
-// a placeholder secret). The tool never reads attribute values, so none of them
-// may reach a document. Every one is spelled with "canary" so that a new one is
+// canaries are values the examples' Terraform holds as attributes (tags and a
+// placeholder secret). The tool keeps no attribute value but a resource's name,
+// so none of them may reach a document. Every one is spelled with "canary" so that a new one is
 // caught by the last check of TestExamples too.
 var canaries = []string{
 	"cost-centre-canary-4471",
-	"orderscanary9921",
 	"replace-me-canary-Zx81Qv",
 }
 

@@ -158,7 +158,7 @@ const (
 	gcGKEDescribe = `gcloud container node-pools describe <NODE_POOL_NAME> --cluster <CLUSTER_NAME> --location {region} --project {account} --format="yaml(initialNodeCount,autoscaling)"`
 	gcGKEResize   = `gcloud container clusters resize <CLUSTER_NAME> --node-pool <NODE_POOL_NAME> --num-nodes <NUM_NODES> --location {region} --project {account}`
 	gcGKEBounds   = `gcloud container clusters update <CLUSTER_NAME> --node-pool <NODE_POOL_NAME> --enable-autoscaling --min-nodes <MIN_NODES> --max-nodes <MAX_NODES> --location {region} --project {account}`
-	gcRunDescribe = `gcloud run services describe <SERVICE_NAME> --region {region} --project {account} --format=export`
+	gcRunDescribe = `gcloud run services describe <SERVICE_NAME> --region {region} --project {account} --format="yaml(metadata.annotations,spec.template.metadata.annotations,status.conditions,status.latestReadyRevisionName,status.traffic)"`
 	gcRunUpdate   = `gcloud run services update <SERVICE_NAME> --region {region} --project {account} --min-instances <MIN_INSTANCES> --max-instances <MAX_INSTANCES>`
 
 	// Region failover.
@@ -218,7 +218,7 @@ var Placeholders = map[string]string{ //nolint:gosec // G101: CLI placeholder de
 	"<INSTANCE_KEY>":               "The index of the instance, inside the brackets: a number for count, such as 0, or a quoted key for for_each, such as \"eu\". The address is in single quotes, so the quotes of a key stay as written.",
 	"<IMPORT_ID>":                  "The ID the provider's Import section documents for this resource type.",
 	"<DB_INSTANCE_ID>":             "Identifier of the RDS instance, from the console or `aws rds describe-db-instances`.",
-	"<DB_CLUSTER_ID>":              "Identifier of the Aurora or RDS cluster.",
+	"<DB_CLUSTER_ID>":              "Identifier of the database cluster.",
 	"<RESTORED_DB_INSTANCE_ID>":    "Name for the restored instance. It must not exist yet.",
 	"<RESTORED_DB_CLUSTER_ID>":     "Name for the restored cluster. It must not exist yet.",
 	"<BEFORE_RESTORE_SNAPSHOT_ID>": "Name for the safety snapshot of the live database.",
@@ -232,14 +232,14 @@ var Placeholders = map[string]string{ //nolint:gosec // G101: CLI placeholder de
 	"<ENGINE>":                     "Database engine of the cluster, such as aurora-postgresql.",
 	"<RESOURCE_GROUP>":             "Azure resource group that holds the resource.",
 	"<SQL_SERVER_NAME>":            "Name of the Azure SQL logical server.",
-	"<DATABASE_NAME>":              "Name of the live Azure SQL database.",
+	"<DATABASE_NAME>":              "Name of the live database.",
 	"<RESTORED_DATABASE_NAME>":     "Name for the restored database. It must not exist yet.",
 	"<SERVER_NAME>":                "Name of the live flexible server.",
 	"<RESTORED_SERVER_NAME>":       "Name for the restored flexible server. It must not exist yet.",
 	"<INSTANCE_NAME>":              "Cloud SQL instance ID of the live instance.",
 	"<CLONE_INSTANCE_NAME>":        "Cloud SQL instance ID for the clone. It must not exist yet.",
 	"<SCRATCH_INSTANCE_NAME>":      "Cloud SQL instance you create for the restore, with the same database version and at least as much storage as the live one. The backup overwrites it. Never the live instance.",
-	"<BACKUP_ID>":                  "Backup run ID from `gcloud sql backups list`.",
+	"<BACKUP_ID>":                  "ID of the backup to restore from, from the backup list.",
 	"<BUCKET_NAME>":                "Name of the bucket.",
 	"<OBJECT_KEY_PREFIX>":          "Key prefix of the objects to look for.",
 	"<OBJECT_KEY>":                 "Key of the object to restore.",
@@ -349,8 +349,24 @@ const (
 var tokenRE = regexp.MustCompile(`\{(address|instance|root|region|account)\}`)
 
 type compiled struct {
+	tpl   string
 	re    *regexp.Regexp
 	holes []string // the kind of each capture group, in order
+	text  []string // the fixed text around the holes, in order
+}
+
+// may reports whether line can match: it is far cheaper than the expression,
+// which most lines and templates never reach.
+func (c compiled) may(line string) bool {
+	if !strings.HasPrefix(line, c.text[0]) || !strings.HasSuffix(line, c.text[len(c.text)-1]) {
+		return false
+	}
+	for _, t := range c.text {
+		if !strings.Contains(line, t) {
+			return false
+		}
+	}
+	return true
 }
 
 var (
@@ -361,11 +377,12 @@ var (
 func compileTemplates() {
 	for _, tpl := range CommandTemplates {
 		var sb strings.Builder
-		var c compiled
+		c := compiled{tpl: tpl}
 		sb.WriteString("^")
 		last := 0
 		for _, m := range tokenRE.FindAllStringSubmatchIndex(tpl, -1) {
 			sb.WriteString(regexp.QuoteMeta(tpl[last:m[0]]))
+			c.text = append(c.text, tpl[last:m[0]])
 			kind := tpl[m[2]:m[3]]
 			c.holes = append(c.holes, kind)
 			if kind == "region" || kind == "account" {
@@ -376,6 +393,7 @@ func compileTemplates() {
 			last = m[1]
 		}
 		sb.WriteString(regexp.QuoteMeta(tpl[last:]))
+		c.text = append(c.text, tpl[last:])
 		sb.WriteString("$")
 		c.re = regexp.MustCompile(sb.String())
 		patterns = append(patterns, c)
@@ -397,6 +415,9 @@ func MatchCommand(line string) (Match, bool) {
 	compileOnce.Do(compileTemplates)
 	line = strings.TrimSpace(line)
 	for _, c := range patterns {
+		if !c.may(line) {
+			continue
+		}
 		m := c.re.FindStringSubmatch(line)
 		if m == nil {
 			continue
@@ -427,6 +448,17 @@ func MatchCommand(line string) (Match, bool) {
 		return out, true
 	}
 	return Match{}, false
+}
+
+// templateOf returns the template a command was filled from.
+func templateOf(line string) (string, bool) {
+	compileOnce.Do(compileTemplates)
+	for _, c := range patterns {
+		if c.may(line) && c.re.MatchString(line) {
+			return c.tpl, true
+		}
+	}
+	return "", false
 }
 
 func isFallback(v string) bool { return strings.HasPrefix(v, "<") }

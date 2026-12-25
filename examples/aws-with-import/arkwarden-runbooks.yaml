@@ -1,0 +1,32 @@
+# Facts about this estate that no scan of the code can find.
+# The team owns this file: arkwarden-runbooks reads it and never changes it.
+# The names and addresses below are made up for the example.
+
+environments:
+  production:
+    purpose: Order intake and fulfilment for the online shop
+    owner: payments-platform
+    support_hours: Monday to Friday, 08:00 to 18:00 UK time; on call outside them
+    escalation:
+      - { name: On-call engineer, contact: "https://example.com/oncall" }
+      - { name: Head of platform, contact: platform-lead@example.com }
+    review: { last: 2026-12-01, every: 90d }
+    critical:
+      - aws_ecs_service.api
+      - module.database.aws_db_instance.this
+    recovery:
+      module.database.aws_db_instance.this: { rto: 4h, rpo: 15m, last_test: 2026-11-10, result: passed }
+      aws_s3_bucket.assets: { rto: 1h, rpo: 0, last_test: 2026-10-05, result: passed }
+    procedures:
+      db-restore: { last_test: 2026-11-10, result: passed, expected_duration: 2h }
+    vendors:
+      - { name: Example Payments, support: "https://example.com/support", renews: 2027-06-30 }
+    maintenance:
+      cert-expiry-check: 14d
+    teams:
+      - { name: platform, contact: platform-team@example.com }
+    access:
+      request: Raise a ticket in the platform queue
+      emergency:
+        - { name: Break-glass role, contact: The head of platform holds it }
+    decisions: docs/decisions in this repository

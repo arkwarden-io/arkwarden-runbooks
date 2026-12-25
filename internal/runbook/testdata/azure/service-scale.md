@@ -2,13 +2,28 @@
 
 Change capacity by hand, then bring the code in line so the next apply does not undo it.
 
-Run the commands from the repository root. They use `terraform`; use `tofu` if you run OpenTofu. A value in angle brackets is not in the code or the inventory: fill it in from the table below. Each resource has its own steps; the same placeholder takes that resource's value.
+Run the commands from the repository root. They use `terraform`; use `tofu` if you run OpenTofu. A value in angle brackets is not in the code or the inventory: fill it in from the table below. Each resource has its own steps; the same placeholder takes that resource's value. A step with a command says what it does: *Read* changes nothing in the cloud or the state, *Change* creates or alters something, *Destroy* deletes, overwrites, stops, promotes, unlocks or cannot be taken back.
 
 ## Resources
 
 - `azurerm_kubernetes_cluster.main`
 - `azurerm_kubernetes_cluster_node_pool.batch`
 - `azurerm_service_plan.web`
+
+## Before you start
+
+- Owner: Not recorded
+- Escalation: Not recorded
+- Last tested: Not recorded
+- Service impact: Scaling out adds capacity without interruption. Scaling in can end requests in progress, and some changes restart instances.
+- Recovery targets: Not recorded
+
+### Permissions needed
+
+For the commands below, on the resources they name. Encrypted data can also need use of its key.
+
+- Terraform: Read the root module's resources through its providers; read the state
+- Azure: `Microsoft.ContainerService/managedClusters/agentPools/read`, `Microsoft.ContainerService/managedClusters/agentPools/write`, `Microsoft.Web/serverfarms/read`, `Microsoft.Web/serverfarms/write`
 
 ## Values to fill in
 
@@ -25,92 +40,124 @@ Run the commands from the repository root. They use `terraform`; use `tofu` if y
 
 ## Steps
 
-1. `azurerm_kubernetes_cluster.main`: Record the node count, bounds and whether the autoscaler is on. You need them to roll back.
+1. `azurerm_kubernetes_cluster.main`: *Read.* Record the node count, bounds and whether the autoscaler is on. You need them to roll back.
 
    ```sh
    az aks nodepool show --subscription 00000000-0000-0000-0000-000000000001 --resource-group <RESOURCE_GROUP> --cluster-name <AKS_CLUSTER_NAME> --name <NODEPOOL_NAME> --query "{count:count,min:minCount,max:maxCount,autoscaler:enableAutoScaling}"
    ```
 
-2. `azurerm_kubernetes_cluster.main`: Set the node count. This fails while the autoscaler is on.
+   Expected: The node count, bounds and autoscaler setting are shown.
+
+2. `azurerm_kubernetes_cluster.main`: *Change.* Set the node count. This fails while the autoscaler is on.
 
    ```sh
    az aks nodepool scale --subscription 00000000-0000-0000-0000-000000000001 --resource-group <RESOURCE_GROUP> --cluster-name <AKS_CLUSTER_NAME> --name <NODEPOOL_NAME> --node-count <NODE_COUNT>
    ```
 
-3. `azurerm_kubernetes_cluster.main`: With the autoscaler on, change its bounds instead.
+   Expected: The pool is returned with the new count.
+
+3. `azurerm_kubernetes_cluster.main`: *Change.* With the autoscaler on, change its bounds instead.
 
    ```sh
    az aks nodepool update --subscription 00000000-0000-0000-0000-000000000001 --resource-group <RESOURCE_GROUP> --cluster-name <AKS_CLUSTER_NAME> --name <NODEPOOL_NAME> --update-cluster-autoscaler --min-count <MIN_COUNT> --max-count <MAX_COUNT>
    ```
 
-4. `azurerm_kubernetes_cluster.main`: Check the pool has the new count.
+   Expected: The pool is returned with the new bounds.
+
+4. `azurerm_kubernetes_cluster.main`: *Read.* Check the pool has the new count.
 
    ```sh
    az aks nodepool show --subscription 00000000-0000-0000-0000-000000000001 --resource-group <RESOURCE_GROUP> --cluster-name <AKS_CLUSTER_NAME> --name <NODEPOOL_NAME> --query "{count:count,min:minCount,max:maxCount,autoscaler:enableAutoScaling}"
    ```
 
-5. `azurerm_kubernetes_cluster.main`: Terraform: plan. A diff on the node count or bounds is your manual change. For a temporary change, leave it and revert it below. For a permanent one, change the code to match, or the next apply undoes it.
+   Expected: The node count, bounds and autoscaler setting are shown.
+
+5. `azurerm_kubernetes_cluster.main`: *Read.* Terraform: plan. A diff on the node count or bounds is your manual change. For a temporary change, leave it and undo it as Rolling back says. For a permanent one, change the code to match, or the next apply undoes it.
 
    ```sh
    terraform -chdir=envs/prod plan -target=azurerm_kubernetes_cluster.main
    ```
 
-6. `azurerm_kubernetes_cluster.main`: Rollback: run the same command again with the recorded values.
+   Expected: The plan ends without an error. Compare every change it lists with what the step says to expect.
 
-7. `azurerm_kubernetes_cluster_node_pool.batch`: Record the node count, bounds and whether the autoscaler is on. You need them to roll back.
+6. `azurerm_kubernetes_cluster_node_pool.batch`: *Read.* Record the node count, bounds and whether the autoscaler is on. You need them to roll back.
 
    ```sh
    az aks nodepool show --subscription 00000000-0000-0000-0000-000000000001 --resource-group <RESOURCE_GROUP> --cluster-name <AKS_CLUSTER_NAME> --name <NODEPOOL_NAME> --query "{count:count,min:minCount,max:maxCount,autoscaler:enableAutoScaling}"
    ```
 
-8. `azurerm_kubernetes_cluster_node_pool.batch`: Set the node count. This fails while the autoscaler is on.
+   Expected: The node count, bounds and autoscaler setting are shown.
+
+7. `azurerm_kubernetes_cluster_node_pool.batch`: *Change.* Set the node count. This fails while the autoscaler is on.
 
    ```sh
    az aks nodepool scale --subscription 00000000-0000-0000-0000-000000000001 --resource-group <RESOURCE_GROUP> --cluster-name <AKS_CLUSTER_NAME> --name <NODEPOOL_NAME> --node-count <NODE_COUNT>
    ```
 
-9. `azurerm_kubernetes_cluster_node_pool.batch`: With the autoscaler on, change its bounds instead.
+   Expected: The pool is returned with the new count.
+
+8. `azurerm_kubernetes_cluster_node_pool.batch`: *Change.* With the autoscaler on, change its bounds instead.
 
    ```sh
    az aks nodepool update --subscription 00000000-0000-0000-0000-000000000001 --resource-group <RESOURCE_GROUP> --cluster-name <AKS_CLUSTER_NAME> --name <NODEPOOL_NAME> --update-cluster-autoscaler --min-count <MIN_COUNT> --max-count <MAX_COUNT>
    ```
 
-10. `azurerm_kubernetes_cluster_node_pool.batch`: Check the pool has the new count.
+   Expected: The pool is returned with the new bounds.
 
-    ```sh
-    az aks nodepool show --subscription 00000000-0000-0000-0000-000000000001 --resource-group <RESOURCE_GROUP> --cluster-name <AKS_CLUSTER_NAME> --name <NODEPOOL_NAME> --query "{count:count,min:minCount,max:maxCount,autoscaler:enableAutoScaling}"
-    ```
+9. `azurerm_kubernetes_cluster_node_pool.batch`: *Read.* Check the pool has the new count.
 
-11. `azurerm_kubernetes_cluster_node_pool.batch`: Terraform: plan. A diff on the node count or bounds is your manual change. For a temporary change, leave it and revert it below. For a permanent one, change the code to match, or the next apply undoes it.
+   ```sh
+   az aks nodepool show --subscription 00000000-0000-0000-0000-000000000001 --resource-group <RESOURCE_GROUP> --cluster-name <AKS_CLUSTER_NAME> --name <NODEPOOL_NAME> --query "{count:count,min:minCount,max:maxCount,autoscaler:enableAutoScaling}"
+   ```
+
+   Expected: The node count, bounds and autoscaler setting are shown.
+
+10. `azurerm_kubernetes_cluster_node_pool.batch`: *Read.* Terraform: plan. A diff on the node count or bounds is your manual change. For a temporary change, leave it and undo it as Rolling back says. For a permanent one, change the code to match, or the next apply undoes it.
 
     ```sh
     terraform -chdir=envs/prod plan -target=azurerm_kubernetes_cluster_node_pool.batch
     ```
 
-12. `azurerm_kubernetes_cluster_node_pool.batch`: Rollback: run the same command again with the recorded values.
+    Expected: The plan ends without an error. Compare every change it lists with what the step says to expect.
 
-13. `azurerm_service_plan.web`: Record the SKU and worker count. You need them to roll back.
+11. `azurerm_service_plan.web`: *Read.* Record the SKU and worker count. You need them to roll back.
 
     ```sh
     az appservice plan show --subscription 00000000-0000-0000-0000-000000000001 --resource-group <RESOURCE_GROUP> --name <APP_SERVICE_PLAN_NAME> --query "{sku:sku.name,workers:sku.capacity}"
     ```
 
-14. `azurerm_service_plan.web`: Set the number of workers. Changing the SKU needs a different command and may restart apps.
+    Expected: The SKU and worker count are shown.
+
+12. `azurerm_service_plan.web`: *Change.* Set the number of workers. Changing the SKU needs a different command and may restart apps.
 
     ```sh
     az appservice plan update --subscription 00000000-0000-0000-0000-000000000001 --resource-group <RESOURCE_GROUP> --name <APP_SERVICE_PLAN_NAME> --number-of-workers <WORKER_COUNT>
     ```
 
-15. `azurerm_service_plan.web`: Check the plan has the new worker count.
+    Expected: The plan is returned with the new worker count.
+
+13. `azurerm_service_plan.web`: *Read.* Check the plan has the new worker count.
 
     ```sh
     az appservice plan show --subscription 00000000-0000-0000-0000-000000000001 --resource-group <RESOURCE_GROUP> --name <APP_SERVICE_PLAN_NAME> --query "{sku:sku.name,workers:sku.capacity}"
     ```
 
-16. `azurerm_service_plan.web`: Terraform: plan. A diff on the SKU capacity is your manual change. For a temporary change, leave it and revert it below. For a permanent one, change the code to match, or the next apply undoes it.
+    Expected: The SKU and worker count are shown.
+
+14. `azurerm_service_plan.web`: *Read.* Terraform: plan. A diff on the SKU capacity is your manual change. For a temporary change, leave it and undo it as Rolling back says. For a permanent one, change the code to match, or the next apply undoes it.
 
     ```sh
     terraform -chdir=envs/prod plan -target=azurerm_service_plan.web
     ```
 
-17. `azurerm_service_plan.web`: Rollback: run the update again with the recorded worker count.
+    Expected: The plan ends without an error. Compare every change it lists with what the step says to expect.
+
+## Rolling back
+
+Only to undo the steps above. These are not part of a normal run.
+
+1. `azurerm_kubernetes_cluster.main`: Run the same command again with the recorded values.
+
+2. `azurerm_kubernetes_cluster_node_pool.batch`: Run the same command again with the recorded values.
+
+3. `azurerm_service_plan.web`: Run the update again with the recorded worker count.

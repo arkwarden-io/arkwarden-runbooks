@@ -8,6 +8,7 @@ import (
 	"strings"
 
 	"github.com/arkwarden-io/arkwarden-runbooks/internal/estate"
+	"github.com/arkwarden-io/arkwarden-runbooks/internal/facts"
 	"github.com/arkwarden-io/arkwarden-runbooks/internal/md"
 )
 
@@ -31,6 +32,9 @@ type Runbook struct {
 	Title     string
 	Resources []string // Terraform addresses, sorted
 	Steps     []Step
+	// Facts is what the team wrote about the environment; nil without a facts
+	// file.
+	Facts *facts.Environment
 }
 
 // Step is one numbered step. Address is the Terraform address the step is
@@ -73,6 +77,24 @@ var procedures = []procedure{
 	{RegionFailover, "Fail over to another region",
 		"Move traffic to the surviving region and reconcile Terraform afterwards. The model does not say which region is primary: decide that first.",
 		nil},
+	{DataRestore, "Restore a data store",
+		"Restore into a new copy from a backup or a point in time, check it, then move traffic and the Terraform address to it. The live data is never overwritten.",
+		dataRecipes},
+	{StateRecover, "Recover Terraform state",
+		"Bring back state that is locked, damaged or lost. Stop every plan and apply first. Copy the state before changing it, and finish with a plan that shows no change.",
+		nil},
+	{ServiceDiagnose, "Diagnose a failing service",
+		"First checks, all read-only. Note what you see and when before you change anything.",
+		diagnoseRecipes},
+	{ServiceRestart, "Restart a service",
+		"Restart one service, check it, and know the way back. Run the diagnosis first: a restart can remove the evidence.",
+		restartRecipes},
+	{DNSChange, "Change a DNS record",
+		"Save the zone, change the record in code, apply the saved plan and check the answer. The way back is the previous code.",
+		dnsRecipes},
+	{Decommission, "Decommission a resource",
+		"Find what refers to it, back it up, then either take it out of Terraform and keep it, or destroy it.",
+		retireRecipes},
 	{FindingRespond, "Respond to a finding", "", nil},
 }
 
@@ -89,7 +111,7 @@ func procedureByID(id string) (procedure, bool) {
 // least one matching resource, in a fixed order, each listing those resources.
 // It is deterministic.
 func Plan(env estate.Environment) []Runbook {
-	resources := append([]estate.Resource(nil), env.Resources...)
+	resources := env.Targets()
 	sort.SliceStable(resources, func(i, j int) bool {
 		if resources[i].Address != resources[j].Address {
 			return resources[i].Address < resources[j].Address
@@ -97,23 +119,27 @@ func Plan(env estate.Environment) []Runbook {
 		return resources[i].Root < resources[j].Root
 	})
 
+	idx := newIndex(env, resources)
 	var out []Runbook
 	for _, p := range procedures {
 		var rb Runbook
 		switch {
 		case p.id == RegionFailover:
 			rb = planFailover(p, resources)
+		case p.id == StateRecover:
+			rb = planState(p, env, resources)
 		case p.recipes != nil:
-			rb = planByType(p, env, resources)
+			rb = planByType(p, env, resources, idx)
 		}
 		if len(rb.Resources) > 0 {
+			rb.Facts = env.Facts
 			out = append(out, rb)
 		}
 	}
 	return out
 }
 
-func planByType(p procedure, env estate.Environment, resources []estate.Resource) Runbook {
+func planByType(p procedure, env estate.Environment, resources []estate.Resource, idx index) Runbook {
 	rb := Runbook{ID: p.id, Title: p.title}
 	// An address is unique only within a root module: two roots of one
 	// environment can call the same module. Each (root, address) gets its own
@@ -142,8 +168,9 @@ func planByType(p procedure, env estate.Environment, resources []estate.Resource
 		}
 		steps := fn(r)
 		if p.id == DBRestore {
-			steps = append(indexNote(r), withRestoreSettings(r, steps, env, resources)...)
+			steps = append(indexNote(r), withRestoreSettings(r, steps, idx)...)
 		}
+		steps = withContext(p.id, r, steps, idx)
 		if p.id == ServiceScale && r.Type == "aws_ecs_service" {
 			steps = withECSAutoscaling(r, steps, env, resources)
 		}
@@ -227,5 +254,5 @@ func sortStrings(s []string) { sort.Strings(s) }
 // command to a key ring that does not exist.
 func needsLocation(typ string) bool {
 	return strings.HasPrefix(typ, "google_cloud_run_") || strings.HasPrefix(typ, "google_container_") ||
-		strings.HasPrefix(typ, "google_kms_")
+		strings.HasPrefix(typ, "google_kms_") || zonalOrRegional(typ)
 }

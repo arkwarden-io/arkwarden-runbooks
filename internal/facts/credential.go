@@ -19,7 +19,7 @@ var credentialREs = []*regexp.Regexp{
 	regexp.MustCompile(`\beyJ[A-Za-z0-9_-]+\.eyJ[A-Za-z0-9_-]+\.`),      // a JSON web token
 	regexp.MustCompile(`(?i)\b[a-z][a-z0-9+.-]*://[^/\s:@]+:[^/\s@]+@`), // a password in a URL
 	regexp.MustCompile(`(?i)[?&;](access_token|token|key|apikey|api_key|secret|sig|signature|password|pwd)=[^&\s]+`),
-	regexp.MustCompile(`(?i)\b(password|passwd|pwd|secret|token|api[_ -]?key|accountkey|client[_ -]?secret|access[_ -]?key)\s*[:=]\s*\S+`),
+	regexp.MustCompile(`(?i)(password|passwd|pwd|secret|token|api[_ -]?key|accountkey|client[_ -]?secret|access[_ -]?key)\s*[:=]\s*\S+`),
 }
 
 // webhookURLs are the addresses of webhooks, whose path is the credential.
@@ -35,9 +35,9 @@ var (
 	randomRE = regexp.MustCompile(`[A-Za-z0-9+]{32,}={0,2}|[A-Za-z0-9+/]{40,}={0,2}`)
 )
 
-// looksLikeCredential reports whether a value should not be copied into a
+// LooksLikeCredential reports whether a value should not be copied into a
 // committed document.
-func looksLikeCredential(s string) bool {
+func LooksLikeCredential(s string) bool {
 	lower := strings.ToLower(s)
 	if slices.ContainsFunc(webhookURLs, func(u string) bool { return strings.Contains(lower, u) }) {
 		return true
