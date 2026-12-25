@@ -178,7 +178,7 @@ runs:
       env:
         VERSION: ${{ inputs.version }}
         GH_TOKEN: ${{ inputs.token }}
-      run: |
+      run: | # zizmor: ignore[github-env]
         case "$RUNNER_OS" in
           Linux) os=linux ext=tar.gz ;;
           macOS) os=darwin ext=tar.gz ;;
@@ -214,6 +214,8 @@ runs:
         else
           powershell -NoProfile -NonInteractive -Command "Expand-Archive -Force -LiteralPath '$archive' -DestinationPath ."
         fi
+        # The directory is this step's own, filled only with the verified
+        # archive, and no input reaches its path.
         echo "$dir" >> "$GITHUB_PATH"
     - name: Get a managed proxy token
       if: inputs.prose == 'managed'

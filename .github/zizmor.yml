@@ -15,13 +15,6 @@ rules:
       - cla.yml
       - action-release.yml
 
-  # The Action puts its own install directory, $RUNNER_TEMP/arkwarden-runbooks,
-  # on PATH after verifying the archive's signature and checksum. No input
-  # reaches the path.
-  github-env:
-    ignore:
-      - action.yml:181
-
   # The smoke and release workflows call the Action and the reusable build
   # workflow from the checked-out tree with `./`. Moving to the `$/`
   # self-repository syntax is a change of its own.
