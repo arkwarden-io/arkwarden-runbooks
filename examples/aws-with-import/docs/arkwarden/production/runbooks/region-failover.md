@@ -16,7 +16,7 @@ Run the commands from the repository root. They use `terraform`; use `tofu` if y
 - Owner: payments-platform
 - Escalation: On-call engineer (https://example.com/oncall), then Head of platform (platform-lead@example.com)
 - Last tested: see the recovery targets below
-- Service impact: An interruption for clients until DNS answers change. Writes not yet replicated are lost, and a promotion cannot be undone.
+- Service impact: An interruption for clients until DNS answers change. Writes not yet replicated are lost, and promoting a replica cannot be undone.
 
 ### Recovery targets
 

@@ -36,6 +36,12 @@ func moreAWS(env estate.Environment) estate.Environment {
 }
 
 func moreAzure(env estate.Environment) estate.Environment {
+	const sub = "00000000-0000-0000-0000-000000000001"
+	// The second region of each database, and a failover group, which has none.
+	for _, t := range []string{"azurerm_mssql_database", "azurerm_postgresql_flexible_server", "azurerm_mysql_flexible_server"} {
+		env.Resources = append(env.Resources, res(t+".dr", t, "northeurope", sub))
+	}
+	env.Resources = append(env.Resources, res("azurerm_mssql_failover_group.app", "azurerm_mssql_failover_group", "", sub))
 	return withMore(env, "azurerm", "westeurope", "00000000-0000-0000-0000-000000000001",
 		"azurerm_cosmosdb_account", "azurerm_managed_disk", "azurerm_mssql_managed_instance", "azurerm_redis_cache",
 		"azurerm_linux_web_app", "azurerm_windows_web_app", "azurerm_linux_function_app", "azurerm_windows_function_app",
@@ -45,6 +51,9 @@ func moreAzure(env estate.Environment) estate.Environment {
 }
 
 func moreGoogle(env estate.Environment) estate.Environment {
+	for _, t := range []string{"google_sql_database_instance", "google_alloydb_cluster"} {
+		env.Resources = append(env.Resources, res(t+".dr", t, "europe-west1", "acme-prod-1234"))
+	}
 	return withMore(env, "gcs", "europe-west2", "acme-prod-1234",
 		"google_alloydb_cluster", "google_bigquery_dataset", "google_bigtable_instance", "google_compute_disk",
 		"google_filestore_instance", "google_firestore_database", "google_redis_instance", "google_spanner_instance",

@@ -37,6 +37,14 @@ func planFailover(p procedure, resources []estate.Resource) Runbook {
 	}
 	sort.Strings(types)
 
+	// A failover group spans two regions by itself and has no region of its own.
+	var groups []estate.Resource
+	for _, r := range resources {
+		if r.Type == failoverGroup {
+			groups = append(groups, r)
+		}
+	}
+
 	rb := Runbook{ID: p.id, Title: p.title}
 	var all []estate.Resource
 	for _, t := range types {
@@ -52,8 +60,14 @@ func planFailover(p procedure, resources []estate.Resource) Runbook {
 			case "aws_rds_cluster":
 				rb.Steps = append(rb.Steps, cmd(r, "If this is the replica cluster and the primary region is down, promote it. Promotion is one way: it leaves replication for good. A member of an Aurora global database is not promoted this way: use `failover-global-cluster` instead.", awsAuroraPromote),
 					cmd(r, "Wait for the promotion: repeat until the status is available and no replication source is shown. Only then send clients there.", awsAuroraPromoted))
+			default:
+				rb.Steps = append(rb.Steps, promotion(r)...)
 			}
 		}
+	}
+	for _, r := range groups {
+		all = append(all, r)
+		rb.Steps = append(rb.Steps, promotion(r)...)
 	}
 	for _, r := range all {
 		rb.Resources = append(rb.Resources, r.Address)
@@ -109,11 +123,79 @@ func planFailover(p procedure, resources []estate.Resource) Runbook {
 		rb.Steps = append(rb.Steps, global(cmd(roots[k], "Terraform: plan the root module. Exit code 2 lists the drift the failover caused, such as a promoted replica. Reconcile it in code or with an import; do not apply before you have read it.", tfPlanExitcode)))
 	}
 
-	rb.Steps = append(rb.Steps, note0("Rollback: fail back. Once the failed region is healthy and in sync, reverse the traffic change of the steps with the values you noted. A promoted replica cannot rejoin replication: rebuild it as a new replica of the surviving primary."))
+	back := "Rollback: fail back. Once the failed region is healthy and in sync, reverse the traffic change of the steps with the values you noted. A promoted replica cannot rejoin replication: rebuild it as a new replica of the surviving primary."
+	failBack := failBacks(all)
+	if len(failBack) > 0 {
+		back += " Azure SQL is different: the old primary rejoins as the secondary by itself."
+	}
+	rb.Steps = append(rb.Steps, note0(back))
+	rb.Steps = append(rb.Steps, failBack...)
 	if r, ok := first["azure"]; ok {
 		rb.Steps = append(rb.Steps, global(cmd(r, "Rollback: re-enable the endpoint.", azTMEnable)))
 	}
 	return rb
+}
+
+// failBacks moves an Azure SQL primary back, the one promotion that can be
+// reversed without rebuilding a replica.
+func failBacks(all []estate.Resource) []Step {
+	var out []Step
+	for _, r := range all {
+		var tpl string
+		switch r.Type {
+		case failoverGroup:
+			tpl = azGroupFailBack
+		case "azurerm_mssql_database":
+			tpl = azSQLFailBack
+		default:
+			continue
+		}
+		out = append(out, cmd(r, "Rollback: only when the old primary is back and has caught up as the secondary, move the primary back. No data is lost. <SQL_SERVER_NAME> is the old primary's server.", tpl))
+	}
+	return out
+}
+
+const failoverGroup = "azurerm_mssql_failover_group"
+
+// promotion is the steps that make the database in the surviving region the
+// one that takes writes, and wait for it. Nothing in the estate says which
+// copy is the replica, so each step says when it applies.
+func promotion(r estate.Resource) []Step {
+	switch r.Type {
+	case failoverGroup:
+		return []Step{
+			cmd(r, "Read the role of the server in the surviving region. Secondary: go on. Primary: the group has already failed over.", azGroupRole),
+			cmd(r, "If the primary region is down, force the group over. Transactions not yet replicated are lost. With the primary up, leave out --allow-data-loss and none are.", azGroupPromote),
+			cmd(r, "Wait until it reads Primary. The group's listener names follow it.", azGroupRole),
+		}
+	case "azurerm_mssql_database":
+		return []Step{
+			cmd(r, "If this database is a geo-replica, read its links on the surviving server. A member of a failover group cannot be failed over alone: use the group's steps.", azSQLLinks),
+			cmd(r, "If the primary region is down, make the secondary primary. Transactions not yet replicated are lost. With the primary up, leave out --allow-data-loss and none are.", azSQLPromote),
+			cmd(r, "Wait until its role reads Primary. Then send clients to this server's name.", azSQLLinks),
+		}
+	case "azurerm_postgresql_flexible_server":
+		return []Step{
+			cmd(r, "If there is a read replica and the primary region is down, promote it. Promotion is one way: it becomes a standalone server. Writes not yet replicated are lost. With the primary up, use --promote-option planned instead, which syncs first.", azPGPromote),
+			cmd(r, "Wait for the promotion: repeat until it reads Ready with no replication role. Only then send clients there.", azPGPromoted),
+		}
+	case "azurerm_mysql_flexible_server":
+		return []Step{
+			cmd(r, "If there is a read replica and the primary region is down, stop its replication. This is one way: it becomes a standalone server. Writes not yet replicated are lost. It has no high availability until you turn it on.", azMySQLPromote),
+			cmd(r, "Wait for the promotion: repeat until it reads Ready with no replication role. Only then send clients there.", azMySQLPromoted),
+		}
+	case "google_sql_database_instance":
+		return []Step{
+			cmd(r, "If there is a read replica and the primary region is down, promote it. Promotion is one way: it becomes a standalone primary. Writes not yet replicated are lost. With the primary up, stop writes and let the replica lag reach 0 first.", gcSQLPromote),
+			cmd(r, "Wait for the promotion: repeat until it reads RUNNABLE with no primary instance. Only then send clients there.", gcSQLPromoted),
+		}
+	case "google_alloydb_cluster":
+		return []Step{
+			cmd(r, "If there is a secondary cluster and the primary region is down, promote it. Promotion is one way: it becomes an independent primary cluster. Writes not yet replicated are lost. With the primary up, use an AlloyDB switchover instead, which loses none.", gcAlloyPromote),
+			cmd(r, "Wait for the promotion: repeat until it reads PRIMARY and READY. Only then send clients there.", gcAlloyPromoted),
+		}
+	}
+	return nil
 }
 
 func note0(text string) Step { return Step{Text: text} }
@@ -143,6 +225,9 @@ func regionSummary(t string, rs []estate.Resource) string {
 // has steps for the type: the ones a second region can stand in for. Diagnosis,
 // restart, DNS, decommission and data restore do not make a failover pair.
 func hasRecipe(typ string) bool {
+	if typ == "google_alloydb_cluster" { // only its restore is a recipe, but it has secondaries
+		return true
+	}
 	for _, p := range procedures {
 		if _, ok := p.recipes[typ]; ok && failsOver(p.id) {
 			return true

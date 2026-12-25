@@ -16,7 +16,7 @@ Run the commands from the repository root. They use `terraform`; use `tofu` if y
 - Owner: Not recorded
 - Escalation: Not recorded
 - Last tested: Not recorded
-- Service impact: An interruption for clients until DNS answers change. Writes not yet replicated are lost, and a promotion cannot be undone.
+- Service impact: An interruption for clients until DNS answers change. Writes not yet replicated are lost, and promoting a replica cannot be undone.
 - Recovery targets: Not recorded
 
 ### Permissions needed

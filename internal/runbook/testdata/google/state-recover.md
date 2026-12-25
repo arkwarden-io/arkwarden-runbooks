@@ -6,7 +6,7 @@ Run the commands from the repository root. They use `terraform`; use `tofu` if y
 
 ## Resources
 
-Every resource of this environment (26): the catalogue lists them.
+Every resource of this environment (28): the catalogue lists them.
 
 ## Before you start
 
@@ -128,7 +128,7 @@ For the commands below, on the resources they name. Encrypted data can also need
 
     Expected: The copy completes without an error.
 
-13. *Read.* Check what the state now holds. It should list `google_alloydb_cluster.x` and the other resources of this root module.
+13. *Read.* Check what the state now holds. It should list `google_alloydb_cluster.dr` and the other resources of this root module.
 
     ```sh
     terraform -chdir=envs/prod state list
@@ -136,10 +136,10 @@ For the commands below, on the resources they name. Encrypted data can also need
 
     Expected: One address per line.
 
-14. `google_alloydb_cluster.x`: *Change.* Anything missing was created after that version. Import each one, as here for this resource. `<IMPORT_ID>` is its identifier in the cloud.
+14. `google_alloydb_cluster.dr`: *Change.* Anything missing was created after that version. Import each one, as here for this resource. `<IMPORT_ID>` is its identifier in the cloud.
 
     ```sh
-    terraform -chdir=envs/prod import google_alloydb_cluster.x <IMPORT_ID>
+    terraform -chdir=envs/prod import google_alloydb_cluster.dr <IMPORT_ID>
     ```
 
     Expected: Terraform reports "Import successful".
