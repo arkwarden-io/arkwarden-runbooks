@@ -143,8 +143,9 @@ func (c checker) document(body string) {
 				last = ln
 				code[ln] = true
 				if t := strings.TrimSpace(string(seg.Value(src))); shell {
-					c.command(ln, t)
-					c.label(ln, t, lines)
+					if m, ok := c.command(ln, t); ok {
+						c.label(ln, t, m.Class, lines)
+					}
 				} else {
 					c.hidden(ln, t)
 				}
@@ -199,14 +200,14 @@ func isFenceLine(line string) bool {
 }
 
 // command checks one line of a shell block.
-func (c checker) command(line int, text string) {
+func (c checker) command(line int, text string) (runbook.Match, bool) {
 	if text == "" || strings.HasPrefix(text, "#") {
-		return
+		return runbook.Match{}, false
 	}
 	m, ok := runbook.MatchCommand(text)
 	if !ok {
 		c.problem(line, "command is not one the runbook package emits: %s", text)
-		return
+		return m, false
 	}
 	for _, a := range m.Addresses {
 		c.address(line, a)
@@ -226,6 +227,7 @@ func (c checker) command(line int, text string) {
 	for _, a := range m.Accounts {
 		c.value(line, "account", a, c.vals.accounts)
 	}
+	return m, true
 }
 
 // hidden checks a line of a data fence or of raw HTML: it is not meant to be
@@ -238,11 +240,7 @@ func (c checker) hidden(line int, text string) {
 
 // label reports a step that says its command does something else than it does.
 // The label is on the nearest numbered line above the command.
-func (c checker) label(line int, command string, lines [][]byte) {
-	class, ok := runbook.ClassOf(command)
-	if !ok {
-		return
-	}
+func (c checker) label(line int, command string, class runbook.Class, lines [][]byte) {
 	for i := line - 2; i >= 0; i-- {
 		if !stepRE.Match(lines[i]) {
 			continue
@@ -308,18 +306,24 @@ func knownValues(env estate.Environment) values {
 func (c checker) prose(line int, text string) {
 	spans, rest := codeSpans(text)
 	for _, s := range spans {
-		if addressRE.MatchString(s) && (!c.renames || !c.earlier[s]) {
+		// An address has a dot: most spans do not, and need no expression.
+		if strings.Contains(s, ".") && addressRE.MatchString(s) && (!c.renames || !c.earlier[s]) {
 			c.address(line, s)
 		}
 		if looksLikeCommand(s) {
 			c.spanCommand(line, s)
 		}
 	}
-	for _, m := range linkRE.FindAllStringSubmatch(rest, -1) {
-		c.link(line, m[1])
+	// Looking for "](" and "]:" first spares every other line the expressions.
+	if strings.Contains(rest, "](") {
+		for _, m := range linkRE.FindAllStringSubmatch(rest, -1) {
+			c.link(line, m[1])
+		}
 	}
-	if m := definitionRE.FindStringSubmatch(rest); m != nil {
-		c.link(line, m[1])
+	if strings.Contains(rest, "]:") {
+		if m := definitionRE.FindStringSubmatch(rest); m != nil {
+			c.link(line, m[1])
+		}
 	}
 }
 

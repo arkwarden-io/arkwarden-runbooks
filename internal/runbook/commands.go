@@ -409,6 +409,7 @@ type Match struct {
 	Roots     []string // -chdir directories
 	Regions   []string
 	Accounts  []string // accounts, subscriptions or projects
+	Class     Class    // what the command does, as ClassOf says
 }
 
 // MatchCommand reports whether line is a command one of CommandTemplates can
@@ -424,7 +425,7 @@ func MatchCommand(line string) (Match, bool) {
 		if m == nil {
 			continue
 		}
-		var out Match
+		out := Match{Class: classOf(c.tpl)}
 		for i, kind := range c.holes {
 			v := unquote(m[i+1])
 			if v == "" {
