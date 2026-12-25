@@ -18,10 +18,12 @@ import (
 
 	"github.com/arkwarden-io/arkwarden-runbooks/internal/controls"
 	"github.com/arkwarden-io/arkwarden-runbooks/internal/estate"
+	"github.com/arkwarden-io/arkwarden-runbooks/internal/facts"
 	"github.com/arkwarden-io/arkwarden-runbooks/internal/input"
 	"github.com/arkwarden-io/arkwarden-runbooks/internal/llm"
 	"github.com/arkwarden-io/arkwarden-runbooks/internal/render"
 	"github.com/arkwarden-io/arkwarden-runbooks/internal/runbook"
+	"github.com/arkwarden-io/arkwarden-runbooks/internal/verify"
 )
 
 // genOptions are the flags of generate and estimate.
@@ -75,6 +77,8 @@ func (o *genOptions) wantRunbooks() bool { return o.runbooks || o.controls }
 type plan struct {
 	est      *estate.Estate
 	runbooks map[string][]runbook.Runbook // by environment name
+	handbook *input.Handbook
+	facts    *facts.File // nil without one
 }
 
 func (o *genOptions) load(wantRunbooks bool) (*plan, error) {
@@ -82,7 +86,19 @@ func (o *genOptions) load(wantRunbooks bool) (*plan, error) {
 	if err != nil {
 		return nil, err
 	}
-	p := &plan{est: est, runbooks: map[string][]runbook.Runbook{}}
+	var roots []string
+	for _, env := range est.Environments {
+		roots = append(roots, env.Roots...)
+	}
+	hb, err := input.ReadHandbook(input.Options{Repo: o.repo, Exclude: o.exclude}, roots)
+	if err != nil {
+		return nil, err
+	}
+	f, err := attachFacts(o.repo, est)
+	if err != nil {
+		return nil, err
+	}
+	p := &plan{est: est, facts: f, handbook: hb, runbooks: map[string][]runbook.Runbook{}}
 	for _, env := range est.Environments {
 		if !validEnvName.MatchString(env.Name) {
 			return nil, fmt.Errorf("the environment name %q cannot be used as a directory name", env.Name)
@@ -171,7 +187,11 @@ func (c *cli) generate(ctx context.Context, args []string) error {
 	if err != nil {
 		return err
 	}
-	if problems := checkDocs(o.repo, l, p.est, docs); len(problems) > 0 {
+	problems := checkDocs(o.repo, l, p.est, docs)
+	for _, pr := range verify.Facts(p.est, p.facts, render.MaintenanceTasks) {
+		problems = append(problems, pr.String())
+	}
+	if len(problems) > 0 {
 		for _, line := range problems {
 			fmt.Fprintln(c.stderr, line)
 		}
@@ -315,9 +335,17 @@ func renderAll(ctx context.Context, o genOptions, l layout, p *plan, prose runbo
 		if err := put("catalogue.md", func(w *bytes.Buffer) error { return render.Catalogue(w, p.est, env) }); err != nil {
 			return nil, err
 		}
+		if err := renderHandbook(o, env, p, put); err != nil {
+			return nil, err
+		}
 		if err := renderRunbooks(ctx, o, env, p.runbooks[env.Name], prose, put); err != nil {
 			return nil, err
 		}
+		index, err := indexDoc(env, docs, p.runbooks[env.Name])
+		if err != nil {
+			return nil, err
+		}
+		docs[path.Join(env.Name, "index.md")] = index
 	}
 	return docs, nil
 }
@@ -341,6 +369,23 @@ func renderRunbooks(ctx context.Context, o genOptions, env estate.Environment, r
 		return nil
 	}
 	return put("controls.md", func(w *bytes.Buffer) error { return controls.RenderCoverage(w, env, coverage) })
+}
+
+// renderHandbook writes the handbook pages that have something to say. They
+// name the procedures of the environment whether or not the runbooks are
+// written, and link them only when they are.
+func renderHandbook(o genOptions, env estate.Environment, p *plan, put func(string, func(*bytes.Buffer) error) error) error {
+	opts := render.HandbookOptions{Runbooks: runbook.Plan(env), Written: o.wantRunbooks()}
+	if env.Facts != nil {
+		opts.Intervals = env.Facts.Maintenance
+	}
+	pages := render.Handbook(env, p.handbook, opts)
+	for _, name := range sortedKeys(pages) {
+		if err := put(name, func(w *bytes.Buffer) error { _, err := w.Write(pages[name]); return err }); err != nil {
+			return err
+		}
+	}
+	return nil
 }
 
 // envOf is the environment a document belongs to: its first path element.

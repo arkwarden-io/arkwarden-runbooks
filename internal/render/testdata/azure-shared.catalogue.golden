@@ -1,6 +1,6 @@
 # Resource catalogue: `shared`
 
-9 resources in code, in 6 service areas. The file column links to the line that declares each resource.
+9 resources in code, in 6 service areas. The name is the one in the cloud where the import knows it, else the one in code. The file column links to the line that declares each resource.
 
 - [Compute](#compute): 2
 - [Databases](#databases): 2
@@ -11,42 +11,61 @@
 
 ## Compute
 
-| Address | Type | Declared in | Module | Account | Region | Owner |
+| Address | Name | Type | Declared in | Account | Region | Owner |
 | --- | --- | --- | --- | --- | --- | --- |
-| `azurerm_linux_web_app.portal` | `azurerm_linux_web_app` | [`terraform/main.tf:40`](../../../terraform/main.tf#L40) | - | 00000000-1111-2222-3333-444444444444 | uksouth | `owner=web` |
-| `azurerm_service_plan.portal` | `azurerm_service_plan` | [`terraform/main.tf:33`](../../../terraform/main.tf#L33) | - | 00000000-1111-2222-3333-444444444444 | uksouth | - |
+| `azurerm_linux_web_app.portal` | - | `azurerm_linux_web_app` | [`terraform/main.tf:40`](../../../terraform/main.tf#L40) | 00000000-1111-2222-3333-444444444444 | uksouth | `owner=web` |
+| `azurerm_service_plan.portal` | - | `azurerm_service_plan` | [`terraform/main.tf:33`](../../../terraform/main.tf#L33) | 00000000-1111-2222-3333-444444444444 | uksouth | - |
+
+References:
+
+- `azurerm_linux_web_app.portal`: uses `azurerm_key_vault.main`, `azurerm_service_plan.portal`
+- `azurerm_service_plan.portal`: used by `azurerm_linux_web_app.portal`
 
 ## Databases
 
-| Address | Type | Declared in | Module | Account | Region | Owner |
+| Address | Name | Type | Declared in | Account | Region | Owner |
 | --- | --- | --- | --- | --- | --- | --- |
-| `azurerm_mssql_database.core` | `azurerm_mssql_database` | [`terraform/main.tf:63`](../../../terraform/main.tf#L63) | - | 00000000-1111-2222-3333-444444444444 | uksouth | - |
-| `azurerm_mssql_server.core` | `azurerm_mssql_server` | [`terraform/main.tf:55`](../../../terraform/main.tf#L55) | - | 00000000-1111-2222-3333-444444444444 | uksouth | - |
+| `azurerm_mssql_database.core` | - | `azurerm_mssql_database` | [`terraform/main.tf:63`](../../../terraform/main.tf#L63) | 00000000-1111-2222-3333-444444444444 | uksouth | - |
+| `azurerm_mssql_server.core` | - | `azurerm_mssql_server` | [`terraform/main.tf:55`](../../../terraform/main.tf#L55) | 00000000-1111-2222-3333-444444444444 | uksouth | - |
+
+References:
+
+- `azurerm_mssql_database.core`: uses `azurerm_mssql_server.core`
+- `azurerm_mssql_server.core`: used by `azurerm_mssql_database.core`
 
 ## Storage
 
-| Address | Type | Declared in | Module | Account | Region | Owner |
+| Address | Name | Type | Declared in | Account | Region | Owner |
 | --- | --- | --- | --- | --- | --- | --- |
-| `azurerm_storage_account.logs` | `azurerm_storage_account` | [`terraform/main.tf:80`](../../../terraform/main.tf#L80) | - | 00000000-1111-2222-3333-444444444444 | ukwest | - |
+| `azurerm_storage_account.logs` | - | `azurerm_storage_account` | [`terraform/main.tf:80`](../../../terraform/main.tf#L80) | 00000000-1111-2222-3333-444444444444 | ukwest | - |
 
 ## Networking
 
-| Address | Type | Declared in | Module | Account | Region | Owner |
+| Address | Name | Type | Declared in | Account | Region | Owner |
 | --- | --- | --- | --- | --- | --- | --- |
-| `azurerm_subnet.apps` | `azurerm_subnet` | [`terraform/main.tf:24`](../../../terraform/main.tf#L24) | - | 00000000-1111-2222-3333-444444444444 | uksouth | - |
-| `azurerm_virtual_network.hub` | `azurerm_virtual_network` | [`terraform/main.tf:12`](../../../terraform/main.tf#L12) | - | 00000000-1111-2222-3333-444444444444 | uksouth | - |
+| `azurerm_subnet.apps` | - | `azurerm_subnet` | [`terraform/main.tf:24`](../../../terraform/main.tf#L24) | 00000000-1111-2222-3333-444444444444 | uksouth | - |
+| `azurerm_virtual_network.hub` | - | `azurerm_virtual_network` | [`terraform/main.tf:12`](../../../terraform/main.tf#L12) | 00000000-1111-2222-3333-444444444444 | uksouth | - |
+
+References:
+
+- `azurerm_subnet.apps`: uses `azurerm_virtual_network.hub`
+- `azurerm_virtual_network.hub`: used by `azurerm_subnet.apps`
 
 ## Security and identity
 
-| Address | Type | Declared in | Module | Account | Region | Owner |
+| Address | Name | Type | Declared in | Account | Region | Owner |
 | --- | --- | --- | --- | --- | --- | --- |
-| `azurerm_key_vault.main` | `azurerm_key_vault` | [`terraform/main.tf:72`](../../../terraform/main.tf#L72) | - | 00000000-1111-2222-3333-444444444444 | uksouth | - |
+| `azurerm_key_vault.main` | - | `azurerm_key_vault` | [`terraform/main.tf:72`](../../../terraform/main.tf#L72) | 00000000-1111-2222-3333-444444444444 | uksouth | - |
+
+References:
+
+- `azurerm_key_vault.main`: used by `azurerm_linux_web_app.portal`
 
 ## Management and governance
 
-| Address | Type | Declared in | Module | Account | Region | Owner |
+| Address | Name | Type | Declared in | Account | Region | Owner |
 | --- | --- | --- | --- | --- | --- | --- |
-| `azurerm_resource_group.main` | `azurerm_resource_group` | [`terraform/main.tf:3`](../../../terraform/main.tf#L3) | - | 00000000-1111-2222-3333-444444444444 | uksouth | `owner=platform` |
+| `azurerm_resource_group.main` | - | `azurerm_resource_group` | [`terraform/main.tf:3`](../../../terraform/main.tf#L3) | 00000000-1111-2222-3333-444444444444 | uksouth | `owner=platform` |
 
 ## Not brought into code
 

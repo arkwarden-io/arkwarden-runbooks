@@ -38,15 +38,21 @@ type graphNode struct {
 
 // inventoryDoc is the part of inventory/v1 the estate uses.
 type inventoryDoc struct {
-	Cloud     string `json:"cloud"`
-	Resources []struct {
-		Type    string            `json:"type"`
-		ID      string            `json:"id"`
-		Account string            `json:"account"`
-		Status  string            `json:"status"`
-		Owner   string            `json:"owner"`
-		Tags    map[string]string `json:"tags"`
-	} `json:"resources"`
+	Cloud     string              `json:"cloud"`
+	Resources []inventoryResource `json:"resources"`
+}
+
+type inventoryResource struct {
+	Type     string            `json:"type"`
+	ID       string            `json:"id"`
+	Name     string            `json:"name"`
+	Account  string            `json:"account"`
+	Region   string            `json:"region"`
+	Status   string            `json:"status"`
+	Owner    string            `json:"owner"`
+	Team     string            `json:"team"`
+	TeamHint string            `json:"team_hint"`
+	Tags     map[string]string `json:"tags"`
 }
 
 // readValidated reads a JSON file, validates it against the vendored schema

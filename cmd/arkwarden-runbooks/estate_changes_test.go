@@ -129,7 +129,9 @@ func TestRUN08MutatedEstateChangesExactlyTheAffectedDocuments(t *testing.T) {
 			t.Fatal(r.stderr)
 		}
 		got := changed(before, snapshot(t, out))
-		if fmt.Sprint(got) == "[]" || len(got) > 2 {
+		// architecture and catalogue, and the state runbook and control mapping
+		// that list every resource.
+		if fmt.Sprint(got) == "[]" || len(got) > 4 {
 			t.Errorf("an added queue changed %v", got)
 		}
 	})

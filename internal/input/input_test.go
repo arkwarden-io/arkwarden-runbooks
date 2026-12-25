@@ -71,6 +71,7 @@ func TestLoadTerraformOnly(t *testing.T) {
 	want := estate.Resource{
 		Address: "module.db.aws_db_instance.main", Type: "aws_db_instance", Provider: "aws",
 		File: "modules/db/main.tf", Line: 9, Module: "module.db", Root: "envs/dev",
+		Names: estate.Names{Code: "main"},
 	}
 	if !reflect.DeepEqual(db, want) {
 		t.Errorf("db = %+v, want %+v", db, want)
@@ -164,7 +165,8 @@ func TestDeterministicAndNoValues(t *testing.T) {
 		t.Error("two loads differ")
 	}
 	raw, _ := json.Marshal(a)
-	for _, secret := range []string{"do-not-record-this", "acme-logs", "Enabled"} {
+	// Names, such as the bucket "acme-logs", are the one value kept.
+	for _, secret := range []string{"do-not-record-this", "Enabled"} {
 		if strings.Contains(string(raw), secret) {
 			t.Errorf("estate carries attribute value %q", secret)
 		}

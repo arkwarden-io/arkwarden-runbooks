@@ -6,8 +6,10 @@ Terraform in its repository and, when present, the `inventory/v1` and
 
 | Document | File | Written by | Needs a model |
 | --- | --- | --- | --- |
+| Start page | `<out>/<env>/index.md` | `internal/render` | no |
 | Architecture overview | `<out>/<env>/architecture.md` | `internal/render` | no |
 | Resource catalogue | `<out>/<env>/catalogue.md` | `internal/render` | no |
+| Handbook pages: delivery, access, monitoring, network, maintenance | `<out>/<env>/<page>.md`, only when it has something to say | `internal/render` | no |
 | Runbooks | `<out>/<env>/runbooks/<id>.md` | `internal/runbook` | optional (prose) |
 | Control mapping | `<out>/<env>/controls.md` | `internal/controls` | no |
 | Manifest | `<out>/manifest.json`: tool version and the SHA-256 of every file | `cmd/arkwarden-runbooks` | no |
@@ -18,10 +20,30 @@ proxy check, not this code.
 
 ## Rules
 
-- **No secrets, no attribute values.** The model (`internal/estate`) carries only
-  what `graph/v1` and `inventory/v1` already carry. Terraform is read for
-  addresses, types, files, lines, module calls and references, never for
-  attribute values.
+- **No secrets; names are the one attribute value.** Terraform is read for
+  addresses, types, files, lines, module calls, references, `moved` blocks and
+  each resource's naming argument. Everything else the model (`internal/estate`)
+  carries is what `graph/v1` and `inventory/v1` already carry, plus the team's
+  own facts. A name that looks
+  like a secret, an address or a command is left out.
+  The handbook pages also read variable names, types and descriptions (never a
+  default), version constraints, lock files, the backend type (never its
+  settings) and pipeline files (names only).
+- **A name is printed only when it is certain.** The inventory's name, else a
+  literal in the type's naming argument, resolved through locals and a called
+  module's variables. A root module's variables are never resolved (a tfvars
+  file, `-var` or `TF_VAR_` can set them), nor is a sensitive variable; the
+  catalogue says what sets the name instead.
+- **Renames are not guessed.** `moved` blocks give a resource its earlier
+  addresses, chains and module moves included. `verify` accepts one only in the
+  catalogue's "Renamed or moved" section, never elsewhere and never in a
+  command. When the code and the inventory give different names, the catalogue
+  says it cannot tell which is older. Replacement is warned of only for types
+  where the provider is certain to replace.
+- **Other teams' resources are never targets.** An inventory owner of `team` or
+  `unclear` puts a resource in "Managed by other teams" or "No owner decided".
+  `estate.Environment.Targets` is what a procedure may act on. Without a graph,
+  a resource in code is matched to such an entry by its type and name.
 - **Deterministic.** With `--prose none` the same inputs give byte-identical
   output: sorted everything, no timestamps and no commit ids in the documents or
   the manifest. `manifest.json` changes only when a document does (or when the
@@ -45,6 +67,7 @@ proxy check, not this code.
 ## Commands
 
 ```
+arkwarden-runbooks init     [--repo .] [--inventory FILE] [--graph FILE] [--exclude GLOB]...
 arkwarden-runbooks generate [--repo .] [--inventory FILE] [--graph FILE] [--exclude GLOB]... [--out docs/arkwarden]
                             [--runbooks] [--controls] [--prose managed|key|none] [--yes]
                             [--max-calls N] [--max-tokens N]
@@ -53,7 +76,7 @@ arkwarden-runbooks verify   [--repo .] [--out docs/arkwarden] [--inventory FILE]
 arkwarden-runbooks version
 ```
 
-Without `--runbooks` only the overview and catalogue are written. `--prose none` (the
+Without `--runbooks` only the start page, overview and catalogue are written. `--prose none` (the
 default) writes runbooks from their templates alone, with no model call.
 
 ## Packages and the contracts between them
@@ -67,6 +90,24 @@ default) writes runbooks from their templates alone, with no model call.
   (copied from `arkwarden-io/arkwarden-import/schemas/`). Environments come from
   `graph/v1` node `environment`, else from root directories
   (`envs/<name>`, `environments/<name>`, `vars/<name>`), else `default`.
+- `input.ReadHandbook(Options, roots) (*input.Handbook, error)` reads what the
+  handbook pages need beside the estate: per root its engine, providers, backend
+  type, variables and which addresses refer to which (through locals, data
+  sources, module variables and outputs), and the repository's pipelines.
+  Pipeline files are untrusted: size limited, decoded to a node tree and walked
+  with a node budget, so aliases cannot expand without end.
+- `render.Handbook(env, handbook, HandbookOptions) map[string][]byte` returns the
+  pages that have something to say. Their commands are
+  `runbook.HandbookTemplates`, part of `CommandTemplates`, so `verify` checks
+  them like any other.
+- `internal/facts`: `Load(repo) (*File, error)` and `Parse` for
+  `arkwarden-runbooks.yaml`: a closed schema, errors by line, values that look
+  like credentials refused. It imports no other internal package. `cmd` puts
+  each environment's part in `estate.Environment.Facts` (nil without a file);
+  `Review.Due(today)` is called by `verify` alone. `verify.Facts(estate, file)`
+  checks the environments, addresses and procedure ids the file names.
+- `internal/render`: `Index(w, env, IndexInput)` writes the start page; it is
+  rendered last and links whatever else the run writes for the environment.
 - `internal/render`: `Overview(w io.Writer, e *estate.Estate, env estate.Environment) error`
   and `Catalogue(...)` with the same signature. Golden tests under `testdata/`.
 - `internal/runbook`: `Plan(env estate.Environment) []Runbook` and
@@ -74,7 +115,11 @@ default) writes runbooks from their templates alone, with no model call.
   `type Prose interface { Expand(ctx context.Context, rb Runbook) (map[int]string, error) }`
   returns extra text per step index; a nil `Prose` means templates only.
   `Runbook{ID, Title string; Resources []string; Steps []Step}`,
+  `Environment.Backends` (the type of each root's state backend),
   `Step{Text, Address, Command string}`.
+  `Runbook.Facts` carries the team's facts into "Before you start". Every
+  template in `CommandTemplates` has an entry in `permissions` and in
+  `expected`, and every procedure one in `impacts`; a test holds that.
 - `internal/verify`: `Check(repo string, env estate.Environment, files map[string][]byte) []Problem`.
 - `internal/controls`: `RenderCoverage(w io.Writer, env estate.Environment, coverage map[string][]string) error`,
   where `coverage` is each procedure id's `Runbook.Resources` from `runbook.Plan`:
@@ -103,5 +148,11 @@ Stable ids, shared by `runbook` and `controls`:
 | `key-rotate` | KMS keys (KMS, Key Vault keys, Cloud KMS) |
 | `cert-renew` | managed certificates (ACM, App Service certs, Certificate Manager) |
 | `service-scale` | compute that scales (ASG, ECS, AKS, App Service, GKE, Cloud Run) |
-| `region-failover` | a resource type that another runbook covers and that has resources in two or more regions |
+| `region-failover` | a resource type that `db-restore`, `storage-restore`, `secret-rotate`, `key-rotate`, `cert-renew` or `service-scale` covers and that has resources in two or more regions |
+| `data-restore` | other data stores: tables, caches, search, warehouses, disks and file systems |
+| `state-recover` | every root module that declares a resource, by its backend type |
+| `service-diagnose` | compute, clusters and load balancers |
+| `service-restart` | compute that can be restarted |
+| `dns-change` | DNS zones and records |
+| `resource-decommission` | databases, object storage, data stores and compute |
 | `finding-respond` | always, when Refactor findings are given (later) |

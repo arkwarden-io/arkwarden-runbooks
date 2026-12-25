@@ -13,6 +13,7 @@ import (
 
 	"github.com/arkwarden-io/arkwarden-runbooks/internal/estate"
 	"github.com/arkwarden-io/arkwarden-runbooks/internal/input"
+	"github.com/arkwarden-io/arkwarden-runbooks/internal/render"
 	"github.com/arkwarden-io/arkwarden-runbooks/internal/verify"
 )
 
@@ -55,6 +56,16 @@ func (c *cli) verify(args []string) error {
 		return err
 	}
 	lines = append(lines, checkDocs(repo, l, est, docs)...)
+	team, err := attachFacts(repo, est)
+	if err != nil {
+		return err
+	}
+	for _, pr := range verify.Facts(est, team, render.MaintenanceTasks) {
+		lines = append(lines, pr.String())
+	}
+	for _, n := range reviewNotes(team, c.now()) {
+		fmt.Fprintln(c.stdout, n)
+	}
 	if len(lines) > 0 {
 		for _, line := range lines {
 			fmt.Fprintln(c.stderr, line)

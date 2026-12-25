@@ -15,6 +15,7 @@ import (
 	"io"
 	"os"
 	"os/signal"
+	"time"
 
 	"github.com/arkwarden-io/arkwarden-runbooks/internal/llm"
 )
@@ -25,6 +26,7 @@ var version = "dev"
 const usage = `usage: arkwarden-runbooks <command> [flags]
 
 commands:
+  init       write a first facts file (arkwarden-runbooks.yaml)
   generate   write the documents under --out, then check them
   estimate   print the tokens and cost of the prose, without calling anything
   verify     check the documents under --out against the repository
@@ -56,6 +58,8 @@ type cli struct {
 	getenv         func(string) string
 	// newProse builds the model backend for --prose managed or key.
 	newProse func(kind string, limits proseLimits) (llm.Prose, error)
+	// now is today, which only verify reads: to say a review is overdue.
+	now func() time.Time
 }
 
 func main() {
@@ -67,7 +71,7 @@ func main() {
 }
 
 func newCLI(stdout, stderr io.Writer, getenv func(string) string) *cli {
-	c := &cli{stdout: stdout, stderr: stderr, getenv: getenv}
+	c := &cli{stdout: stdout, stderr: stderr, getenv: getenv, now: time.Now}
 	c.newProse = c.proseBackend
 	return c
 }
@@ -80,6 +84,8 @@ func (c *cli) run(ctx context.Context, args []string) int {
 	}
 	var err error
 	switch args[0] {
+	case "init":
+		err = c.init(args[1:])
 	case "generate":
 		err = c.generate(ctx, args[1:])
 	case "estimate":

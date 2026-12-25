@@ -30,23 +30,31 @@ func swapAddress(r estate.Resource, noun string) []Step {
 	}
 }
 
-// indexNote warns, for a database declared with count or for_each, that the
+// indexNote warns, for a resource declared with count or for_each, that the
 // state commands name one instance: the address without an index covers every
 // instance, so state rm would release them all.
 func indexNote(r estate.Resource) []Step {
 	if r.Instance == "" {
 		return nil
 	}
-	return []Step{note(r, "This address is declared with count or for_each, directly or through its module call, so it stands for several databases. The Terraform state commands name one instance: replace <INSTANCE_KEY> with the index of the one you are restoring, and restore one at a time. The address without an index would release every instance from the state.")}
+	what := "resources"
+	if _, ok := dbRecipes[r.Type]; ok {
+		what = "databases"
+	}
+	return []Step{note(r, "This address is declared with count or for_each, directly or through its module call, so it stands for several "+what+". The Terraform state commands name one instance: replace <INSTANCE_KEY> with the index of the one you are restoring, and restore one at a time. The address without an index would release every instance from the state.")}
 }
 
 // rollbackSwap undoes swapAddress.
 func rollbackSwap(r estate.Resource, noun string) []Step {
-	return []Step{
-		note(r, "Rollback: point the application back at the old "+noun+"'s endpoint. Do this first; it is the only step that restores service."),
+	var steps []Step
+	// A volume or disk is attached, not addressed: its own steps put it back.
+	if noun != "volume" && noun != "disk" {
+		steps = append(steps, note(r, "Rollback: point the application back at the old "+noun+". Do this first; it is the only step that restores service."))
+	}
+	return append(steps,
 		cmd(r, "Rollback: release the address from the restored "+noun+".", tfStateRm),
 		cmd(r, "Rollback: import the old "+noun+" back under the address, and revert the code change. <IMPORT_ID> is its identifier.", tfImport),
-	}
+	)
 }
 
 func awsDBInstance(r estate.Resource) []Step {
@@ -160,8 +168,8 @@ func azureStorage(r estate.Resource) []Step {
 	return []Step{
 		cmd(r, "Check that blob versioning, soft delete or point-in-time restore is on. Without any of them deleted blobs cannot be recovered.", azBlobProps),
 		cmd(r, "List the blobs with deleted items and versions included.", azBlobList),
-		cmd(r, "Deleted blob: undelete it (soft delete must be on and in retention).", azBlobUndelete),
-		cmd(r, "Overwritten blob: copy the good version over the current blob.", azBlobCopyBack),
+		cmd(r, "Deleted blob: undelete it (soft delete must be on and in retention). With versioning on, this brings back only deleted versions, not the blob itself: go on to the copy.", azBlobUndelete),
+		cmd(r, "Overwritten blob, or a deleted one with versioning on: copy the good version to the blob's own name.", azBlobCopyBack),
 		cmd(r, "Check the blob: size and last modified.", azBlobShow),
 		cmd(r, "Terraform: expect no changes. A diff on the blob properties means the code and the account disagree, and the next recovery may not work.", tfPlanTarget),
 		note(r, "Rollback: a restore only adds a version or undeletes a blob. To undo it, copy the previous version back the same way."),

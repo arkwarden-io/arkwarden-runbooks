@@ -13,7 +13,8 @@ import (
 // the resource types it has them for, sorted. The recipes are the only list:
 // Plan, the control mapping and the documentation all read it from here.
 // region-failover is not in it (it applies to a covered type present in two or
-// more regions), nor is finding-respond.
+// more regions), nor are state-recover (it applies to every root module) and
+// finding-respond.
 func CoveredTypes() map[string][]string {
 	out := map[string][]string{}
 	for _, p := range procedures {
@@ -36,17 +37,8 @@ func CoveredTypes() map[string][]string {
 // not described by any runbook. It is not every such type, only the common
 // ones; a test keeps it disjoint from the types the recipes cover.
 var uncoveredStateful = map[string]bool{
-	"aws_docdb_cluster": true, "aws_dynamodb_table": true, "aws_ebs_volume": true,
-	"aws_efs_file_system": true, "aws_elasticache_cluster": true, "aws_elasticache_replication_group": true,
-	"aws_neptune_cluster": true, "aws_opensearch_domain": true, "aws_redshift_cluster": true,
-
-	"azurerm_cosmosdb_account": true, "azurerm_managed_disk": true, "azurerm_mariadb_server": true,
-	"azurerm_mssql_managed_instance": true, "azurerm_mysql_server": true, "azurerm_postgresql_server": true,
-	"azurerm_redis_cache": true,
-
-	"google_alloydb_cluster": true, "google_bigquery_dataset": true, "google_bigtable_instance": true,
-	"google_compute_disk": true, "google_filestore_instance": true, "google_firestore_database": true,
-	"google_redis_instance": true, "google_spanner_instance": true,
+	// Retired services: there is no current restore procedure to write.
+	"azurerm_mariadb_server": true, "azurerm_mysql_server": true, "azurerm_postgresql_server": true,
 }
 
 // Uncovered is the resources of one stateful type that no runbook covers.
@@ -59,7 +51,7 @@ type Uncovered struct {
 // keys and has no runbook, grouped by type, sorted by type.
 func UncoveredIn(env estate.Environment) []Uncovered {
 	byType := map[string]map[string]bool{}
-	for _, r := range env.Resources {
+	for _, r := range env.Targets() {
 		if !uncoveredStateful[r.Type] {
 			continue
 		}

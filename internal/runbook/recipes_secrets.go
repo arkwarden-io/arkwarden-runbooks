@@ -15,7 +15,7 @@ func awsSecret(r estate.Resource) []Step {
 	return []Step{
 		cmd(r, "Record the current version and its stages. Note RotationEnabled.", awsSecretDescribe),
 		cmd(r, "If rotation is enabled, rotate now. The rotation function must be healthy: check its last run first.", awsSecretRotate),
-		cmd(r, "If rotation is not set up, write the new value from a file. The value stays out of the shell history.", awsSecretPut),
+		cmd(r, "If rotation is not set up, write the new value from a file, which keeps it out of the shell history. It replaces the current value for every consumer.", awsSecretPut),
 		cmd(r, "Check the new version holds AWSCURRENT and the old one holds AWSPREVIOUS.", awsSecretVersions),
 		note(r, "Restart or refresh every consumer that caches the value, then check it authenticates with the new one."),
 		cmd(r, "Terraform: expect no changes on the secret. If the code also manages a version of it, it must ignore the secret string, or the next apply reverts the rotation.", tfPlanTarget),
@@ -105,7 +105,8 @@ func awsCert(r estate.Resource) []Step {
 		cmd(r, "Check the new expiry and renewal status.", awsACMDescribe),
 		cmd(r, "Terraform: expect no changes. A diff on validation records is the usual cause of a stuck renewal.", tfPlanTarget),
 		cmd(r, "If it cannot renew, plan a replacement. The new certificate has a new ARN; listeners and distributions must switch to it, so the code needs create_before_destroy.", tfPlanReplace),
-		cmd(r, "Apply the replacement and check the listeners serve the new certificate.", tfApplyReplace),
+		cmd(r, "Apply the replacement. It replaces the certificate, so read the plan first.", tfApplyReplace),
+		cmd(r, "Check the new certificate is ISSUED, then that the listeners serve it. <CERTIFICATE_ARN> here is the new one.", awsACMDescribe),
 		note(r, "Rollback: renewal keeps the ARN and cannot be undone. After a replacement, point listeners back at the previous ARN; the old certificate is kept until it is destroyed."),
 	}
 }

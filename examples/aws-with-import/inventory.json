@@ -275,6 +275,26 @@
       "region": "eu-west-2"
     },
     {
+      "type": "aws_iam_role",
+      "account": "123456789012",
+      "status": "unmanaged",
+      "status_basis": "none",
+      "id": "platform-ci-deploy",
+      "name": "platform-ci-deploy",
+      "owner": "team",
+      "team": "platform"
+    },
+    {
+      "type": "aws_iam_role",
+      "account": "123456789012",
+      "status": "unmanaged",
+      "status_basis": "none",
+      "id": "shared-report-reader",
+      "name": "shared-report-reader",
+      "owner": "unclear",
+      "team_hint": "payments"
+    },
+    {
       "type": "aws_acm_certificate",
       "id": "arn:aws:acm:eu-west-1:210987654321:certificate/8c1d2e3f-4a5b-4c6d-8e7f-90a1b2c3d4e5",
       "account": "210987654321",
@@ -477,11 +497,11 @@
   },
   "coverage": {
     "totals": {
-      "discovered": 52,
+      "discovered": 54,
       "imported": 46,
       "left_out": 6,
       "skipped": 0,
-      "excluded": 0,
+      "excluded": 2,
       "failed": 0,
       "managed": 46,
       "other_tool": 2,
@@ -492,11 +512,11 @@
       {
         "scope": "123456789012",
         "counts": {
-          "discovered": 30,
+          "discovered": 32,
           "imported": 26,
           "left_out": 4,
           "skipped": 0,
-          "excluded": 0,
+          "excluded": 2,
           "failed": 0,
           "managed": 26,
           "other_tool": 1,

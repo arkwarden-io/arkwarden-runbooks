@@ -3,36 +3,84 @@
   "version": "dev",
   "files": [
     {
+      "path": "azure-prod/access.md",
+      "sha256": "e7a7d50c8fc70ea639f8e8e492e63b4af12e341b039d8dd8a562157712399b1f"
+    },
+    {
       "path": "azure-prod/architecture.md",
       "sha256": "ff10c0c1be8499da3a213310e12ee55498be8b35d4963a9f13b2503cedd975d1"
     },
     {
       "path": "azure-prod/catalogue.md",
-      "sha256": "5c370f75ef888aac1d65d21c2d0f18217dec376a1c42d5e8f1be896542d246d8"
+      "sha256": "68921e66eca23053693fafc9f1772396bc4a39a554e190ba2053c5e998e40490"
     },
     {
       "path": "azure-prod/controls.md",
-      "sha256": "2b72e2103fb903aa51eff8711f378f56c200ac57b8e0c2d36759b8a14ea6b512"
+      "sha256": "5d1a5748a23419d84fe09b7396341a3e35a95a946ef38865b4cca6297b5d01ed"
+    },
+    {
+      "path": "azure-prod/delivery.md",
+      "sha256": "3f34521f31b1681fe7798b2094181d700f195ec240fbc8d1387099af5756afde"
+    },
+    {
+      "path": "azure-prod/index.md",
+      "sha256": "6c375452fde434116efef6ee4ac753e997708f18bfebc18c6fcf27c93a982525"
+    },
+    {
+      "path": "azure-prod/maintenance.md",
+      "sha256": "91e0cf81b23acaa6ef21bfd0663e03a0dd25de800cac102822bdba210ce21b85"
+    },
+    {
+      "path": "azure-prod/monitoring.md",
+      "sha256": "bc7f84300289f359f9a0c24e73c972c54426064a4b5ed98fe748fa2f5b5389c7"
+    },
+    {
+      "path": "azure-prod/network.md",
+      "sha256": "df7c1a454c9e081c6e76884fffba304ba8be4b5a708745ec1e8c624fe2006f8b"
     },
     {
       "path": "azure-prod/runbooks/db-restore.md",
-      "sha256": "02a0d89222421ba051d6266b1f954b3b120eb74f3edc3911b1154ec84c9ebf04"
+      "sha256": "4abf0a171e6b5c3c05e5bbb41a5f5d0cba47d72225688798b1bc38bbec3e44e8"
+    },
+    {
+      "path": "azure-prod/runbooks/dns-change.md",
+      "sha256": "882ecb76b02b9d7a4cd416dd5b06aa1749fc571777e55feda68edfb3a1e3d6c9"
     },
     {
       "path": "azure-prod/runbooks/key-rotate.md",
-      "sha256": "3d1a597d68b02d9f367f750c88e605dc0f9d407b94dbb3c5b7c77ce3ac2c08a9"
+      "sha256": "0223a5ad4b6edae5d19833626ee77898ce83ae9337b33227cc50857a7337a6c6"
+    },
+    {
+      "path": "azure-prod/runbooks/resource-decommission.md",
+      "sha256": "426b8d477254e59c9ef8ac7a92d7fbddff70b4e03c6b942bfb42013ded4adc62"
     },
     {
       "path": "azure-prod/runbooks/secret-rotate.md",
-      "sha256": "b3a1d9463993e1f66e22b4958d4afde2f2eb8e3a8196991cd7f4c603b1de6903"
+      "sha256": "6a7bfecada6b22b1a889f9373c111f6d7167d5e9cd1be35fec656cf03305d139"
+    },
+    {
+      "path": "azure-prod/runbooks/service-diagnose.md",
+      "sha256": "d4532a97d36112da9c5eb622107dbc1d9c3fc59d7b8813079ea8e819a94d98d8"
+    },
+    {
+      "path": "azure-prod/runbooks/service-restart.md",
+      "sha256": "5dfc2f603121f6832e8abdf33b8a15e9273c4a8f6f73ebd41810534c6eeafb7d"
     },
     {
       "path": "azure-prod/runbooks/service-scale.md",
-      "sha256": "e9d0717826d48e70de5f0fc826a520cf8d19e4ff98457f6c370e9032d0cc7173"
+      "sha256": "d01ad59e0090c3d7840dff62865ca2fe1d06a477fc01274a518596666d9d07cc"
+    },
+    {
+      "path": "azure-prod/runbooks/state-recover.md",
+      "sha256": "739da526a9a63d191118f3a2e435f2a90b915335eca057b676d5eee8b1ada924"
     },
     {
       "path": "azure-prod/runbooks/storage-restore.md",
-      "sha256": "34559132bcff094e03633fd933674084a9a4e2723fe0b06bc068a28e9c4aa379"
+      "sha256": "95c5bcf2849d7b06000d886193394a1ede6418529a02205394f34edfc837d27d"
+    },
+    {
+      "path": "gcp-prod/access.md",
+      "sha256": "183a698c999cf8c5e738555d10bf7ee180909f961a782b4b1c936e5500b8cde0"
     },
     {
       "path": "gcp-prod/architecture.md",
@@ -40,31 +88,63 @@
     },
     {
       "path": "gcp-prod/catalogue.md",
-      "sha256": "00feb1e36e840431714d7eeb69442e27ba144ffc1d1b318b3a7776a8db1fa725"
+      "sha256": "fc0d683dbff66f07a18034e943dc01e49b5c06e5385170e2ab2b65f87bd87e64"
     },
     {
       "path": "gcp-prod/controls.md",
-      "sha256": "cbe733c0ecd970abc4578fe4e4f1efff0a6cac53877482e56866c89cbd9058c5"
+      "sha256": "df91c7c8676627bf280e6dfc50ea31385bbf816c3e7ba2e6671cf1795e474e59"
+    },
+    {
+      "path": "gcp-prod/delivery.md",
+      "sha256": "e9c87d427a87ec18620d91b58362d6f3eb3dad914e4f6121138fc81b89b0888f"
+    },
+    {
+      "path": "gcp-prod/index.md",
+      "sha256": "4cb6079b2687c4cb4030927d609d46a6a1b7811861d916627050fcb615fcedd7"
+    },
+    {
+      "path": "gcp-prod/maintenance.md",
+      "sha256": "1dfa903e7ba799bfd5c807a97a48987bc5190cf33843cdeb8a3bb00c4ccb565d"
+    },
+    {
+      "path": "gcp-prod/monitoring.md",
+      "sha256": "cf3b0f46d02334e4fd98327322a7699a85ba60d3dc866ca59a771842c3847098"
     },
     {
       "path": "gcp-prod/runbooks/db-restore.md",
-      "sha256": "89c0a899adc6ad8b8e8e1a93efd236a285f923f8fee6d3605d59f70440ef4ec4"
+      "sha256": "5df34fee454846731f1a566ada6ce251023e51ae82bc4dac1b9c6c438ac38fa3"
     },
     {
       "path": "gcp-prod/runbooks/key-rotate.md",
-      "sha256": "a1cf1c1be5be43d7e8a4e3e2510364b3e9c72bdfaa50a50db8d23d03adeede24"
+      "sha256": "1a3765a8e0824daf201e649e025af73f3a5be4728ed38f0aabe884a756a6d447"
+    },
+    {
+      "path": "gcp-prod/runbooks/resource-decommission.md",
+      "sha256": "ae007d692ecd29fd8cc91949e545c2cbe4badb35a6132e0e52e4f3387f166a47"
     },
     {
       "path": "gcp-prod/runbooks/secret-rotate.md",
-      "sha256": "af08c165f9030399db30cd8e38e272348214d4f4f61c093e436373651d64be09"
+      "sha256": "d9eca169b5e475ffda74d7927e8a98ff108e55d3ec8016e2168cde5d02c55a56"
+    },
+    {
+      "path": "gcp-prod/runbooks/service-diagnose.md",
+      "sha256": "f8e1d982122c28075516dfdf5c7601c409b46071464212cd5fd9d61dd9faad9e"
+    },
+    {
+      "path": "gcp-prod/runbooks/service-restart.md",
+      "sha256": "9658de2511fc974242acb869943ada44434cb44c7f00d37260cf0f3bfd38cc8c"
     },
     {
       "path": "gcp-prod/runbooks/service-scale.md",
-      "sha256": "07261c219040829f22cdb57a0a21787a72b11fbf294f5880191f741b2bc9289c"
+      "sha256": "6ab6711b935ec137f327407da5e6e2341581ebb2b9b003d4eaa84238ec6b1aa4"
+    },
+    {
+      "path": "gcp-prod/runbooks/state-recover.md",
+      "sha256": "edea7b11cbdde9c4ccf1802b038fe2e8662f9b5521d9002dd9bd57695d3df407"
     },
     {
       "path": "gcp-prod/runbooks/storage-restore.md",
-      "sha256": "dd9f24a1ad845e063fb62292470f1d6388ef1303ffbc97e6cdf942afa7366c19"
+      "sha256": "a1f8ed14ca5c1d54de8688694f907eb830d815b2a6a62047105265f6eaa6cd24"
     }
   ]
 }

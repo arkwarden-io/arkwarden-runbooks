@@ -86,3 +86,18 @@ resource "aws_db_instance" "this" {
 
   tags = var.tags
 }
+
+resource "aws_cloudwatch_metric_alarm" "cpu" {
+  alarm_name          = "${var.name}-database-cpu"
+  namespace           = "AWS/RDS"
+  metric_name         = "CPUUtilization"
+  statistic           = "Average"
+  comparison_operator = "GreaterThanThreshold"
+  threshold           = 80
+  period              = 300
+  evaluation_periods  = 3
+
+  dimensions = {
+    DBInstanceIdentifier = aws_db_instance.this.identifier
+  }
+}

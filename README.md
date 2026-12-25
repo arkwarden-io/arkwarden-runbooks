@@ -2,10 +2,12 @@
 
 ArkWarden Runbooks reads a Terraform or OpenTofu repository and writes the documents an on-call engineer needs into that repository, as Markdown:
 
+- a **start page** per environment: what it is for, who owns it, who to call, and what nobody has written down yet;
 - an **architecture overview** per environment, with a Mermaid diagram;
 - a **resource catalogue** of every resource and module, with the file and line it is declared on;
-- **runbooks** for the operations that go wrong at 3 a.m.: restore a database, restore objects in storage, rotate a secret or a key, renew a certificate, scale a service, fail over a region;
-- a **control mapping** from those runbooks to NIS2, DORA, the Cyber Resilience Act and ISO/IEC 27001.
+- **runbooks** for the operations that go wrong at 3 a.m.: restore a database, another data store or objects in storage, rotate a secret or a key, renew a certificate, scale a service, fail over a region, recover Terraform state, diagnose and restart a failing service, change a DNS record, and decommission a resource;
+- a **control mapping** from those runbooks to NIS2, DORA, the Cyber Resilience Act and ISO/IEC 27001;
+- **handbook pages** per environment: how it is delivered (root modules, providers, variables, pipelines), its access register, monitoring, network and a maintenance calendar. A page is written only when the environment has something it is about.
 
 Every command, Terraform address and file a document names is checked against the code before anything is written. Without a model, the output is deterministic, so the documents change in a pull request only when the estate does; `--prose key` and `--prose managed` add model-written text that can differ from run to run (see [usage](docs/usage.md#determinism-and-model-written-prose)). AWS, Azure and Google Cloud are covered.
 
@@ -13,8 +15,14 @@ Every command, Terraform address and file a document names is checked against th
 docs/arkwarden/
 ├── manifest.json
 ├── production/
+│   ├── index.md
 │   ├── architecture.md
 │   ├── catalogue.md
+│   ├── delivery.md
+│   ├── access.md
+│   ├── monitoring.md
+│   ├── network.md
+│   ├── maintenance.md
 │   ├── controls.md
 │   └── runbooks/
 │       ├── db-restore.md
@@ -34,7 +42,17 @@ arkwarden-runbooks generate --repo . --runbooks --controls
 arkwarden-runbooks verify   --repo .
 ```
 
-Terraform is read for addresses, types, files, lines, module calls and references, never for attribute values, and no secret ends up in the output. Nothing calls a cloud. By default the runbooks are written from templates with no model call (`--prose none`); `--prose key` adds model-written text to the steps using your own `ANTHROPIC_API_KEY`, after showing the estimated cost.
+Terraform is read for addresses, types, files, lines, module calls, references and `moved` blocks. The only attribute value printed is a resource's name in the cloud, and a name that looks like a secret is left out. For the handbook pages it is also read for the names, types and descriptions of the root modules' input variables, the engine and provider version constraints, the dependency lock file and the type of the state backend (the type is also what the state-recovery runbook follows). It is never read for any other attribute value, variable defaults, backend settings or the contents of `.tfvars` files. Pipeline files (GitHub Actions, GitLab CI, Azure Pipelines) are read for names, triggers, environments and the names of secrets, never a value. No secret ends up in the output. Nothing calls a cloud. By default the runbooks are written from templates with no model call (`--prose none`); `--prose key` adds model-written text to the steps using your own `ANTHROPIC_API_KEY`, after showing the estimated cost.
+
+## Facts only your team knows
+
+No scan finds owners, contacts, recovery targets, vendors or test dates. Write them in `arkwarden-runbooks.yaml` at the root of the repository:
+
+```sh
+arkwarden-runbooks init      # writes a first file with the answers empty; never overwrites one
+```
+
+The documents print each fact where it is needed, and say "Not recorded" where one is missing. Each runbook also lists the permissions its commands need, what running it does to the service and what each command should show. The file is optional. Its values are copied into the documents, so a value that looks like a credential is refused. See [the facts file](docs/usage.md#the-facts-file).
 
 ## Use it with ArkWarden
 

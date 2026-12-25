@@ -43,7 +43,9 @@
         "name": {"type": "string", "minLength": 1},
         "region": {"type": "string", "minLength": 1},
         "tags": {"type": "object", "additionalProperties": {"type": "string"}},
-        "owner": {"enum": ["terraform_state", "terraform_tag", "terraform_root", "cloudformation", "other_tool", "cloud"]}
+        "owner": {"enum": ["terraform_state", "terraform_tag", "terraform_root", "cloudformation", "other_tool", "cloud", "team", "unclear"]},
+        "team": {"type": "string", "minLength": 1},
+        "team_hint": {"type": "string", "minLength": 1}
       }
     },
     "redaction": {

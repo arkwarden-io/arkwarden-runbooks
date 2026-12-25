@@ -4,6 +4,7 @@
 package runbook
 
 import (
+	"slices"
 	"strconv"
 
 	"github.com/arkwarden-io/arkwarden-runbooks/internal/estate"
@@ -24,7 +25,7 @@ var scaleRecipes = map[string]recipe{
 
 // codeCatchUp is the Terraform step every scale-out ends with.
 func codeCatchUp(r estate.Resource, what string) Step {
-	return cmd(r, "Terraform: plan. A diff on "+what+" is your manual change. For a temporary change, leave it and revert it below. For a permanent one, change the code to match, or the next apply undoes it.", tfPlanTarget)
+	return cmd(r, "Terraform: plan. A diff on "+what+" is your manual change. For a temporary change, leave it and undo it as Rolling back says. For a permanent one, change the code to match, or the next apply undoes it.", tfPlanTarget)
 }
 
 func awsASG(r estate.Resource) []Step {
@@ -102,12 +103,22 @@ func withECSAutoscaling(r estate.Resource, steps []Step, env estate.Environment,
 		if c.Type != "aws_appautoscaling_target" || c.Module != r.Module || c.Root != r.Root {
 			continue
 		}
-		near = append(near, c)
+		// A target the graph ties to another service, also one of another team, is not this one's.
+		mine, others := false, false
 		for _, e := range env.Edges {
-			if e.From == c.Address && e.To == r.Address {
-				referencing = append(referencing, c)
-				break
+			switch {
+			case e.From != c.Address:
+			case e.To == r.Address:
+				mine = true
+			case slices.ContainsFunc(env.Resources, func(o estate.Resource) bool { return o.Type == "aws_ecs_service" && o.Address == e.To }):
+				others = true
 			}
+		}
+		if mine {
+			referencing = append(referencing, c)
+		}
+		if mine || !others {
+			near = append(near, c)
 		}
 	}
 	if len(referencing) > 0 {

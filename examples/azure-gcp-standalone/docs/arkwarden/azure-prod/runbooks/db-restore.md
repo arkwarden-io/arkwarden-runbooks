@@ -2,11 +2,26 @@
 
 Restore into a new database from a backup or a point in time, check it, then move traffic and the Terraform address to it. The live database is never overwritten.
 
-Run the commands from the repository root. They use `terraform`; use `tofu` if you run OpenTofu. A value in angle brackets is not in the code or the inventory: fill it in from the table below. Each resource has its own steps; the same placeholder takes that resource's value.
+Run the commands from the repository root. They use `terraform`; use `tofu` if you run OpenTofu. A value in angle brackets is not in the code or the inventory: fill it in from the table below. Each resource has its own steps; the same placeholder takes that resource's value. A step with a command says what it does: *Read* changes nothing in the cloud or the state, *Change* creates or alters something, *Destroy* deletes, overwrites, stops, promotes, unlocks or cannot be taken back.
 
 ## Resources
 
 - `module.postgres.azurerm_postgresql_flexible_server.this`
+
+## Before you start
+
+- Owner: Not recorded
+- Escalation: Not recorded
+- Last tested: Not recorded
+- Service impact: The live database keeps serving while the copy is restored. The cut-over interrupts the application, and writes made after the restore point are not in the copy.
+- Recovery targets: Not recorded
+
+### Permissions needed
+
+For the commands below, on the resources they name. Encrypted data can also need use of its key.
+
+- Terraform: Read and write the state; read the root module's resources through its providers
+- Azure: `Microsoft.DBforPostgreSQL/checkNameAvailability/action`, `Microsoft.DBforPostgreSQL/flexibleServers/read`, `Microsoft.DBforPostgreSQL/flexibleServers/write`
 
 ## Values to fill in
 
@@ -21,70 +36,94 @@ Run the commands from the repository root. They use `terraform`; use `tofu` if y
 
 ## Steps
 
-1. `module.postgres.azurerm_postgresql_flexible_server.this`: Confirm Terraform tracks the server you are about to restore.
+1. `module.postgres.azurerm_postgresql_flexible_server.this`: *Read.* Confirm Terraform tracks the server you are about to restore.
 
    ```sh
    terraform -chdir=envs/azure-prod state show module.postgres.azurerm_postgresql_flexible_server.this
    ```
 
-2. `module.postgres.azurerm_postgresql_flexible_server.this`: Read the backup retention and the earliest restore time.
+   Expected: The resource's recorded attributes are printed. "No instance found" means the address or root is wrong: stop.
+
+2. `module.postgres.azurerm_postgresql_flexible_server.this`: *Read.* Read the backup retention and the earliest restore time.
 
    ```sh
    az postgres flexible-server show --subscription <SUBSCRIPTION_ID> --resource-group <RESOURCE_GROUP> --name <SERVER_NAME> --query backup --output yaml
    ```
 
-3. `module.postgres.azurerm_postgresql_flexible_server.this`: Restore to a new server at a time just before the damage. The command waits until the server exists.
+   Expected: The retention in days and the earliest restore date are shown.
+
+3. `module.postgres.azurerm_postgresql_flexible_server.this`: *Change.* Restore to a new server at a time just before the damage. The command waits until the server exists.
 
    ```sh
    az postgres flexible-server restore --subscription <SUBSCRIPTION_ID> --resource-group <RESOURCE_GROUP> --name <RESTORED_SERVER_NAME> --source-server <SERVER_NAME> --restore-time <RESTORE_TIME_UTC>
    ```
 
-4. `module.postgres.azurerm_postgresql_flexible_server.this`: Check the new server is ready and note its host name.
+   Expected: The new server is returned without an error.
+
+4. `module.postgres.azurerm_postgresql_flexible_server.this`: *Read.* Check the new server is ready and note its host name.
 
    ```sh
    az postgres flexible-server show --subscription <SUBSCRIPTION_ID> --resource-group <RESOURCE_GROUP> --name <RESTORED_SERVER_NAME> --query "{state:state,fqdn:fullyQualifiedDomainName}" --output yaml
    ```
 
+   Expected: The state is Ready and a host name is shown.
+
 5. `module.postgres.azurerm_postgresql_flexible_server.this`: Compare firewall rules, private DNS and server parameters with the source server. Check row counts and the newest rows.
 
 6. `module.postgres.azurerm_postgresql_flexible_server.this`: Cut over: point the application at the new host name, then watch error rates.
 
-7. `module.postgres.azurerm_postgresql_flexible_server.this`: Terraform: release the address from the old server. It keeps running; delete it by hand once the new one has carried traffic.
+7. `module.postgres.azurerm_postgresql_flexible_server.this`: *Change.* Terraform: release the address from the old server. It keeps running; delete it by hand once the new one has carried traffic.
 
    ```sh
    terraform -chdir=envs/azure-prod state rm module.postgres.azurerm_postgresql_flexible_server.this
    ```
 
-8. `module.postgres.azurerm_postgresql_flexible_server.this`: Import the restored server under the same address. `<IMPORT_ID>` is its identifier.
+   Expected: Terraform reports that it removed one resource instance. The resource itself keeps running.
+
+8. `module.postgres.azurerm_postgresql_flexible_server.this`: *Change.* Import the restored server under the same address. `<IMPORT_ID>` is its identifier.
 
    ```sh
    terraform -chdir=envs/azure-prod import module.postgres.azurerm_postgresql_flexible_server.this <IMPORT_ID>
    ```
 
+   Expected: Terraform reports "Import successful".
+
 9. `module.postgres.azurerm_postgresql_flexible_server.this`: Change the name in the code to the restored one, and any setting the restore changed.
 
-10. `module.postgres.azurerm_postgresql_flexible_server.this`: Plan: expect no changes. A diff means the code and the restored server disagree: fix the code, not the server.
+10. `module.postgres.azurerm_postgresql_flexible_server.this`: *Read.* Plan: expect no changes. A diff means the code and the restored server disagree: fix the code, not the server.
 
     ```sh
     terraform -chdir=envs/azure-prod plan -target=module.postgres.azurerm_postgresql_flexible_server.this
     ```
 
-11. `module.postgres.azurerm_postgresql_flexible_server.this`: Terraform: plan the whole root module. The targeted plan above hides what depends on the server, such as cluster instances, replicas and parameter or subnet groups. Exit code 2 means a diff: read every replace or destroy among those dependents, and fix the code or import them, before anything is applied.
+    Expected: The plan ends without an error. Compare every change it lists with what the step says to expect.
+
+11. `module.postgres.azurerm_postgresql_flexible_server.this`: *Read.* Terraform: plan the whole root module. The targeted plan above hides what depends on the server, such as cluster instances, replicas and parameter or subnet groups. Exit code 2 means a diff: read every replace or destroy among those dependents, and fix the code or import them, before anything is applied.
 
     ```sh
     terraform -chdir=envs/azure-prod plan -detailed-exitcode
     ```
 
-12. `module.postgres.azurerm_postgresql_flexible_server.this`: Rollback: point the application back at the old server's endpoint. Do this first; it is the only step that restores service.
+    Expected: Exit code 0 means no changes, 2 means there is a diff to read, and 1 means the plan failed.
 
-13. `module.postgres.azurerm_postgresql_flexible_server.this`: Rollback: release the address from the restored server.
+## Rolling back
 
-    ```sh
-    terraform -chdir=envs/azure-prod state rm module.postgres.azurerm_postgresql_flexible_server.this
-    ```
+Only to undo the steps above. These are not part of a normal run.
 
-14. `module.postgres.azurerm_postgresql_flexible_server.this`: Rollback: import the old server back under the address, and revert the code change. `<IMPORT_ID>` is its identifier.
+1. `module.postgres.azurerm_postgresql_flexible_server.this`: Point the application back at the old server. Do this first; it is the only step that restores service.
 
-    ```sh
-    terraform -chdir=envs/azure-prod import module.postgres.azurerm_postgresql_flexible_server.this <IMPORT_ID>
-    ```
+2. `module.postgres.azurerm_postgresql_flexible_server.this`: *Change.* Release the address from the restored server.
+
+   ```sh
+   terraform -chdir=envs/azure-prod state rm module.postgres.azurerm_postgresql_flexible_server.this
+   ```
+
+   Expected: Terraform reports that it removed one resource instance. The resource itself keeps running.
+
+3. `module.postgres.azurerm_postgresql_flexible_server.this`: *Change.* Import the old server back under the address, and revert the code change. `<IMPORT_ID>` is its identifier.
+
+   ```sh
+   terraform -chdir=envs/azure-prod import module.postgres.azurerm_postgresql_flexible_server.this <IMPORT_ID>
+   ```
+
+   Expected: Terraform reports "Import successful".

@@ -97,5 +97,5 @@ func googleEnv() estate.Environment {
 }
 
 func fixtures() map[string]estate.Environment {
-	return map[string]estate.Environment{"aws": awsEnv(), "azure": azureEnv(), "google": googleEnv()}
+	return map[string]estate.Environment{"aws": moreAWS(awsEnv()), "azure": moreAzure(azureEnv()), "google": moreGoogle(googleEnv())}
 }

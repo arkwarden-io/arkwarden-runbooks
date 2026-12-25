@@ -6,6 +6,8 @@ package input
 import (
 	"bytes"
 	"fmt"
+	"os"
+	"path/filepath"
 	"reflect"
 	"strings"
 	"testing"
@@ -220,5 +222,24 @@ func TestRepositoryTextCannotForgeLogLines(t *testing.T) {
 	// A parse message is escaped as well.
 	if got := plain("a\r\nb\u202ec"); got != `a\r\nb\u202ec` {
 		t.Errorf("plain = %q", got)
+	}
+}
+
+func TestSiblingRootsInTheDefaultEnvironmentAreWarnedAbout(t *testing.T) {
+	dir := t.TempDir()
+	for _, root := range []string{"app", "data"} {
+		if err := os.MkdirAll(filepath.Join(dir, root), 0o755); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile(filepath.Join(dir, root, "main.tf"), []byte("resource \"aws_s3_bucket\" \""+root+"\" {}\n"), 0o600); err != nil {
+			t.Fatal(err)
+		}
+	}
+	var warn bytes.Buffer
+	if _, err := Load(Options{Repo: dir, Warn: &warn}); err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(warn.String(), "2 root modules share") {
+		t.Errorf("warning = %q", warn.String())
 	}
 }

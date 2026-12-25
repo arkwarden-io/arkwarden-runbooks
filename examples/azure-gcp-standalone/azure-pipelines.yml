@@ -1,0 +1,19 @@
+trigger:
+  - main
+
+variables:
+  - group: ledger-terraform
+
+stages:
+  - stage: apply
+    jobs:
+      - deployment: azure_prod
+        environment: azure-prod
+        strategy:
+          runOnce:
+            deploy:
+              steps:
+                - checkout: self
+                - script: terraform -chdir=envs/azure-prod init && terraform -chdir=envs/azure-prod apply -auto-approve
+                  env:
+                    ARM_CLIENT_SECRET: $(ARM_CLIENT_SECRET)

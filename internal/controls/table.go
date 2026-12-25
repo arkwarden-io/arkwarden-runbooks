@@ -70,12 +70,20 @@ const (
 	serviceScale   = "service-scale"
 	regionFailover = "region-failover"
 	findingRespond = "finding-respond"
+
+	dataRestore     = "data-restore"
+	stateRecover    = "state-recover"
+	serviceDiagnose = "service-diagnose"
+	serviceRestart  = "service-restart"
+	dnsChange       = "dns-change"
+	decommission    = "resource-decommission"
 )
 
 // procedureIDs are the valid ids, in the order of the architecture table.
 var procedureIDs = []string{
 	dbRestore, storageRestore, secretRotate, keyRotate,
-	certRenew, serviceScale, regionFailover, findingRespond,
+	certRenew, serviceScale, regionFailover, dataRestore, stateRecover,
+	serviceDiagnose, serviceRestart, dnsChange, decommission, findingRespond,
 }
 
 type entry struct {
@@ -91,8 +99,10 @@ func e(framework, id, title string, procedures ...string) entry {
 // a test keeps it that way.
 var table = []entry{
 	// NIS2 Article 21(2).
+	e(NIS2, "Art. 21(2)(b)", "Incident handling",
+		serviceDiagnose),
 	e(NIS2, "Art. 21(2)(c)", "Business continuity, such as backup management and disaster recovery, and crisis management",
-		dbRestore, storageRestore, serviceScale, regionFailover),
+		dbRestore, storageRestore, serviceScale, regionFailover, dataRestore, stateRecover),
 	e(NIS2, "Art. 21(2)(e)", "Security in network and information systems acquisition, development and maintenance, including vulnerability handling and disclosure",
 		findingRespond),
 	e(NIS2, "Art. 21(2)(f)", "Policies and procedures to assess the effectiveness of cybersecurity risk-management measures",
@@ -100,7 +110,7 @@ var table = []entry{
 	e(NIS2, "Art. 21(2)(h)", "Policies and procedures regarding the use of cryptography and, where appropriate, encryption",
 		keyRotate, certRenew),
 	e(NIS2, "Art. 21(2)(i)", "Human resources security, access control policies and asset management",
-		secretRotate),
+		secretRotate, decommission),
 
 	// DORA.
 	e(DORA, "Art. 7(c)", "ICT systems, protocols and tools (sufficient capacity to deal with peak volumes)",
@@ -114,11 +124,11 @@ var table = []entry{
 	e(DORA, "Art. 9(4)(d)", "Protection and prevention (strong authentication mechanisms and protection of cryptographic keys)",
 		secretRotate, keyRotate, certRenew),
 	e(DORA, "Art. 9(4)(e)", "Protection and prevention (ICT change management)",
-		findingRespond),
+		findingRespond, dnsChange, decommission),
 	e(DORA, "Art. 11", "Response and recovery",
-		dbRestore, storageRestore, regionFailover),
+		dbRestore, storageRestore, regionFailover, dataRestore, stateRecover, serviceRestart),
 	e(DORA, "Art. 12", "Backup policies and procedures, restoration and recovery procedures and methods",
-		dbRestore, storageRestore),
+		dbRestore, storageRestore, dataRestore, stateRecover),
 	e(DORA, "Art. 12(4)", "Backup policies and procedures, restoration and recovery procedures and methods (redundant ICT capacities)",
 		regionFailover),
 
@@ -130,7 +140,7 @@ var table = []entry{
 	e(CRA, "Annex I, Part I, (2)(f)", "Protect the integrity of stored, transmitted or otherwise processed data",
 		storageRestore),
 	e(CRA, "Annex I, Part I, (2)(h)", "Protect the availability of essential and basic functions, also after an incident",
-		dbRestore, serviceScale, regionFailover),
+		dbRestore, serviceScale, regionFailover, dataRestore),
 	e(CRA, "Annex I, Part II, (2)", "Address and remediate vulnerabilities without delay",
 		findingRespond),
 	e(CRA, "Annex I, Part II, (3)", "Apply effective and regular tests and reviews of the security of the product",
@@ -140,7 +150,9 @@ var table = []entry{
 	e(ISO27001, "A.5.17", "Authentication information",
 		secretRotate),
 	e(ISO27001, "A.5.30", "ICT readiness for business continuity",
-		dbRestore, storageRestore, regionFailover),
+		dbRestore, storageRestore, regionFailover, dataRestore, stateRecover),
+	e(ISO27001, "A.5.37", "Documented operating procedures",
+		serviceDiagnose, serviceRestart),
 	e(ISO27001, "A.8.6", "Capacity management",
 		serviceScale),
 	e(ISO27001, "A.8.8", "Management of technical vulnerabilities",
@@ -148,9 +160,11 @@ var table = []entry{
 	e(ISO27001, "A.8.9", "Configuration management",
 		findingRespond),
 	e(ISO27001, "A.8.13", "Information backup",
-		dbRestore, storageRestore),
+		dbRestore, storageRestore, dataRestore, stateRecover),
 	e(ISO27001, "A.8.14", "Redundancy of information processing facilities",
 		regionFailover),
 	e(ISO27001, "A.8.24", "Use of cryptography",
 		keyRotate, certRenew),
+	e(ISO27001, "A.8.32", "Change management",
+		dnsChange, decommission),
 }

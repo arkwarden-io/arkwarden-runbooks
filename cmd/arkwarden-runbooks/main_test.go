@@ -331,14 +331,14 @@ func TestProseNeedsConsentAfterTheEstimate(t *testing.T) {
 	if code := run(nil); code != 2 || fake.calls != 0 {
 		t.Fatalf("without --yes: exit %d, %d calls; stderr %s", code, fake.calls, stderr.String())
 	}
-	if !strings.Contains(stdout.String(), "prose estimate: 4 call(s)") || !strings.Contains(stderr.String(), "--yes") {
+	if !strings.Contains(stdout.String(), "prose estimate: 8 call(s)") || !strings.Contains(stderr.String(), "--yes") {
 		t.Errorf("the estimate and the way to proceed were not printed:\n%s\n%s", stdout.String(), stderr.String())
 	}
 	if _, err := os.Stat(out); err == nil {
 		t.Error("output was written before consent")
 	}
 
-	if code := run(map[string]string{"CI": "true"}); code != 0 || fake.calls != 4 {
+	if code := run(map[string]string{"CI": "true"}); code != 0 || fake.calls != 8 {
 		t.Fatalf("with CI=true: exit %d, %d calls; stderr %s", code, fake.calls, stderr.String())
 	}
 	b, _ := os.ReadFile(filepath.Join(out, "development", "runbooks", "db-restore.md")) //nolint:gosec // a temporary file
@@ -347,7 +347,7 @@ func TestProseNeedsConsentAfterTheEstimate(t *testing.T) {
 	}
 
 	est := runCLI(t, "estimate", "--repo", repo, "--prose", "managed")
-	if est.code != 0 || !strings.Contains(est.stdout, "4 call(s)") {
+	if est.code != 0 || !strings.Contains(est.stdout, "8 call(s)") {
 		t.Errorf("estimate: exit %d: %s%s", est.code, est.stdout, est.stderr)
 	}
 }

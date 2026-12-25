@@ -82,7 +82,7 @@ func RenderCoverage(w io.Writer, env estate.Environment, coverage map[string][]s
 // above is not read as covering the whole estate.
 func writeCoverageNotes(b *strings.Builder, env estate.Environment) {
 	b.WriteString("\n## What the runbooks cover\n\n")
-	b.WriteString("Runbooks exist for these resource types only. region-failover applies to any of them that has resources in two or more regions.\n\n")
+	b.WriteString("Runbooks exist for these resource types only. region-failover applies to a type of db-restore, storage-restore, secret-rotate, key-rotate, cert-renew or service-scale that has resources in two or more regions. state-recover applies to every root module.\n\n")
 	covered := runbook.CoveredTypes()
 	for _, id := range procedureIDs {
 		types := covered[id]
@@ -111,7 +111,7 @@ func writeCoverageNotes(b *strings.Builder, env estate.Environment) {
 
 func procedureLine(id string, addrs []string, total int) string {
 	link := fmt.Sprintf("- [%s](runbooks/%s.md): ", md.Code(id), id)
-	if id == findingRespond && len(addrs) == total {
+	if (id == findingRespond || id == stateRecover) && len(addrs) == total {
 		return fmt.Sprintf("%severy resource of the environment (%d)", link, total)
 	}
 	quoted := make([]string, len(addrs))

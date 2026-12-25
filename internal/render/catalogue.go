@@ -6,6 +6,7 @@ package render
 import (
 	"fmt"
 	"io"
+	"slices"
 	"sort"
 	"strings"
 
@@ -16,42 +17,64 @@ import (
 const omittedHeading = "Not brought into code"
 
 // Catalogue writes the resource catalogue of one environment as Markdown: one
-// table per service area listing every resource with the line that declares
-// it, then the resources Import left out of code and why.
+// table per service area listing every resource with its name, the line that
+// declares it and its references, then what was renamed or moved, what other
+// teams manage, what has no owner and what Import left out of code and why.
 func Catalogue(w io.Writer, _ *estate.Estate, env estate.Environment) error {
 	var b strings.Builder
 	rs := sortedResources(env)
+	moved, theirs, unclear := renamed(rs), others(env, estate.HeldTeam), others(env, estate.HeldUnclear)
 	by, areas := groupByArea(rs)
 	fmt.Fprintf(&b, "# Resource catalogue: %s\n\n", md.Code(env.Name))
 	if len(rs) == 0 {
 		fmt.Fprintf(&b, "%s declares no resources in code.\n\n", md.Code(env.Name))
 	} else {
-		fmt.Fprintf(&b, "%s in code, in %s. The file column links to the line that declares each resource.\n\n",
+		fmt.Fprintf(&b, "%s in code, in %s. The name is the one in the cloud where the import knows it, else the one in code. The file column links to the line that declares each resource.\n\n",
 			plural(len(rs), "resource"), plural(len(areas), "service area"))
 		for _, a := range areas {
 			fmt.Fprintf(&b, "- [%s](#%s): %d\n", a, anchor(a), len(by[a]))
 		}
+		for _, x := range []struct {
+			heading string
+			n       int
+		}{{renamedHeading, len(moved)}, {otherTeamsHeading, len(theirs)}, {unclearHeading, len(unclear)}} {
+			if x.n > 0 {
+				fmt.Fprintf(&b, "- [%s](#%s): %d\n", x.heading, anchor(x.heading), x.n)
+			}
+		}
 		b.WriteString("\n")
+		// With several root modules, the address alone does not say where a
+		// command runs.
+		severalRoots := slices.ContainsFunc(rs, func(r estate.Resource) bool { return normRoot(r.Root) != normRoot(rs[0].Root) })
 		for _, a := range areas {
-			writeAreaTable(&b, a, by[a])
+			writeAreaTable(&b, a, by[a], severalRoots)
+			references(&b, by[a], env.Edges)
 		}
 	}
+	writeRenamed(&b, moved)
+	writeOthers(&b, otherTeamsHeading, "Other teams manage these. Ask the team before touching one. No runbook is written for them.",
+		"Team", theirs, func(o estate.Other) string { return teamCell(o.Team, env.Facts.TeamContact(o.Team)) })
+	writeOthers(&b, unclearHeading, "Nobody has claimed these. Decide who owns one before changing it. Runbooks cover only the ones this code declares.",
+		"Likely team", unclear, func(o estate.Other) string { return teamCell(o.Hint, env.Facts.TeamContact(o.Hint)) })
 	writeOmittedTable(&b, env.Omitted)
 	_, err := io.WriteString(w, b.String())
 	return err
 }
 
-func writeAreaTable(b *strings.Builder, area string, rs []estate.Resource) {
+func writeAreaTable(b *strings.Builder, area string, rs []estate.Resource, showRoot bool) {
 	fmt.Fprintf(b, "## %s\n\n", area)
-	b.WriteString("| Address | Type | Declared in | Module | Account | Region | Owner |\n| --- | --- | --- | --- | --- | --- | --- |\n")
+	root, head, rule := "", "", ""
+	if showRoot {
+		head, rule = " Root |", " --- |"
+	}
+	b.WriteString("| Address |" + head + " Name | Type | Declared in | Account | Region | Owner |\n| --- |" + rule + " --- | --- | --- | --- | --- | --- |\n")
 	for _, r := range rs {
-		module := "-"
-		if r.Module != "" {
-			module = md.CellCode(r.Module)
+		if showRoot {
+			root = " " + md.CellCode(normRoot(r.Root)) + " |"
 		}
-		fmt.Fprintf(b, "| %s | %s | %s | %s | %s | %s | %s |\n",
-			md.CellCode(r.Address), md.CellCode(r.Type), fileLink(r.File, r.Line), module,
-			md.Text(dash(r.Account)), md.Text(dash(r.Region)), dash(ownerTags(r.Tags)))
+		fmt.Fprintf(b, "| %s |%s %s | %s | %s | %s | %s | %s |\n",
+			md.CellCode(r.Address), root, nameCell(r), md.CellCode(r.Type), fileLink(r.File, r.Line),
+			md.Text(dash(r.Account)), md.Text(dash(r.Region)), ownerCell(r))
 	}
 	b.WriteString("\n")
 }
