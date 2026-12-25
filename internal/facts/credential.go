@@ -5,6 +5,7 @@ package facts
 
 import (
 	"regexp"
+	"slices"
 	"strings"
 )
 
@@ -15,11 +16,16 @@ var credentialREs = []*regexp.Regexp{
 	regexp.MustCompile(`-----BEGIN [A-Z ]*PRIVATE KEY`),
 	regexp.MustCompile(`\b(gh[pousr]_|github_pat_|glpat-|xox[abposr]-|sk_live_|rk_live_|sk-|tmpx_|npm_)[A-Za-z0-9_-]{16,}`),
 	regexp.MustCompile(`\bAIza[0-9A-Za-z_-]{30,}`),
-	regexp.MustCompile(`\beyJ[A-Za-z0-9_-]+\.eyJ[A-Za-z0-9_-]+\.`), // a JSON web token
-	regexp.MustCompile(`(?i)hooks\.slack\.com/(services|workflows)/|webhook\.office\.com/|discord(app)?\.com/api/webhooks/`),
+	regexp.MustCompile(`\beyJ[A-Za-z0-9_-]+\.eyJ[A-Za-z0-9_-]+\.`),      // a JSON web token
 	regexp.MustCompile(`(?i)\b[a-z][a-z0-9+.-]*://[^/\s:@]+:[^/\s@]+@`), // a password in a URL
 	regexp.MustCompile(`(?i)[?&;](access_token|token|key|apikey|api_key|secret|sig|signature|password|pwd)=[^&\s]+`),
 	regexp.MustCompile(`(?i)\b(password|passwd|pwd|secret|token|api[_ -]?key|accountkey|client[_ -]?secret|access[_ -]?key)\s*[:=]\s*\S+`),
+}
+
+// webhookURLs are the addresses of webhooks, whose path is the credential.
+var webhookURLs = []string{
+	"hooks.slack.com/services/", "hooks.slack.com/workflows/", "webhook.office.com/",
+	"discord.com/api/webhooks/", "discordapp.com/api/webhooks/",
 }
 
 var (
@@ -32,6 +38,10 @@ var (
 // looksLikeCredential reports whether a value should not be copied into a
 // committed document.
 func looksLikeCredential(s string) bool {
+	lower := strings.ToLower(s)
+	if slices.ContainsFunc(webhookURLs, func(u string) bool { return strings.Contains(lower, u) }) {
+		return true
+	}
 	for _, re := range credentialREs {
 		if re.MatchString(s) {
 			return true
