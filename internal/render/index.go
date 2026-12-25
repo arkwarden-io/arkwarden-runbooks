@@ -108,6 +108,16 @@ func (x *index) documents(docs []Document) {
 		}
 		fmt.Fprintf(&x.b, "%s- [%s](%s)\n", indent, d.Title, d.Path)
 	}
+	if !runbooks {
+		return
+	}
+	// Said here, where the runbooks are listed, so a missing one is not read as
+	// a resource that needs none.
+	types := "`--controls` writes the list of those types."
+	if slices.ContainsFunc(docs, func(d Document) bool { return d.Path == "controls.md" }) {
+		types = "[What the runbooks cover](controls.md#what-the-runbooks-cover) lists those types."
+	}
+	x.b.WriteString("\nRunbooks are written for some resource types only: a resource with none is still in the [resource catalogue](catalogue.md). " + types + "\n")
 }
 
 func (x *index) ownership() {

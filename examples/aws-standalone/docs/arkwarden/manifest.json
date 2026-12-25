@@ -24,7 +24,7 @@
     },
     {
       "path": "dev/index.md",
-      "sha256": "d5d7c01e1b29d444518b84241806cf2c34d586c3ee0b3fa809bc3d43a0d64bda"
+      "sha256": "9ada31d800a9a84e208eb984c2bbf8c44147d832fa2cf040e036ef6762746f54"
     },
     {
       "path": "dev/maintenance.md",
@@ -104,7 +104,7 @@
     },
     {
       "path": "prod/index.md",
-      "sha256": "6845f5f1b4283ec5e28a729d1eacdc27ba4fcf7e16537dba74d2ef5f8b5edcfa"
+      "sha256": "161bb582fd818227bffdcd55ed301293c5563d4bc3b55461a7c6c817a4aa31d6"
     },
     {
       "path": "prod/maintenance.md",

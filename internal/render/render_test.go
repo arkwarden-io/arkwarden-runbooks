@@ -285,3 +285,30 @@ func TestSameAddressInTwoRootsIsKeptApart(t *testing.T) {
 		}
 	}
 }
+
+func TestIndexSaysThatOnlySomeTypesGetRunbooks(t *testing.T) {
+	const note = "Runbooks are written for some resource types only"
+	runbook := Document{Path: "runbooks/db-restore.md", Title: "Restore a managed database"}
+	for name, c := range map[string]struct {
+		docs []Document
+		want []string
+	}{
+		"no runbooks":     {nil, nil},
+		"without mapping": {[]Document{runbook}, []string{note, "`--controls` writes the list"}},
+		"with mapping": {[]Document{runbook, {Path: "controls.md", Title: "Control mapping"}},
+			[]string{note, "(controls.md#what-the-runbooks-cover)"}},
+	} {
+		var b strings.Builder
+		if err := Index(&b, estate.Environment{Name: "prod"}, IndexInput{Documents: c.docs}); err != nil {
+			t.Fatal(err)
+		}
+		if strings.Contains(b.String(), note) != (c.want != nil) {
+			t.Errorf("%s: %s", name, b.String())
+		}
+		for _, w := range c.want {
+			if !strings.Contains(b.String(), w) {
+				t.Errorf("%s: no %q in %s", name, w, b.String())
+			}
+		}
+	}
+}

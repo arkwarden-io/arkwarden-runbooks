@@ -24,7 +24,7 @@
     },
     {
       "path": "azure-prod/index.md",
-      "sha256": "6c375452fde434116efef6ee4ac753e997708f18bfebc18c6fcf27c93a982525"
+      "sha256": "2ce80a3dbc46eef91cf44979d427b86d9b44139a8e14c21d0d7c307b03c92962"
     },
     {
       "path": "azure-prod/maintenance.md",
@@ -100,7 +100,7 @@
     },
     {
       "path": "gcp-prod/index.md",
-      "sha256": "4cb6079b2687c4cb4030927d609d46a6a1b7811861d916627050fcb615fcedd7"
+      "sha256": "e90d8f773a96afed006ceb286be044b51c7b9a5fcb38d5d2277d7a1dd9ac209f"
     },
     {
       "path": "gcp-prod/maintenance.md",
