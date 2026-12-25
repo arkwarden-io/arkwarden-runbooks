@@ -352,6 +352,21 @@ type compiled struct {
 	tpl   string
 	re    *regexp.Regexp
 	holes []string // the kind of each capture group, in order
+	text  []string // the fixed text around the holes, in order
+}
+
+// may reports whether line can match: it is far cheaper than the expression,
+// which most lines and templates never reach.
+func (c compiled) may(line string) bool {
+	if !strings.HasPrefix(line, c.text[0]) || !strings.HasSuffix(line, c.text[len(c.text)-1]) {
+		return false
+	}
+	for _, t := range c.text {
+		if !strings.Contains(line, t) {
+			return false
+		}
+	}
+	return true
 }
 
 var (
@@ -367,6 +382,7 @@ func compileTemplates() {
 		last := 0
 		for _, m := range tokenRE.FindAllStringSubmatchIndex(tpl, -1) {
 			sb.WriteString(regexp.QuoteMeta(tpl[last:m[0]]))
+			c.text = append(c.text, tpl[last:m[0]])
 			kind := tpl[m[2]:m[3]]
 			c.holes = append(c.holes, kind)
 			if kind == "region" || kind == "account" {
@@ -377,6 +393,7 @@ func compileTemplates() {
 			last = m[1]
 		}
 		sb.WriteString(regexp.QuoteMeta(tpl[last:]))
+		c.text = append(c.text, tpl[last:])
 		sb.WriteString("$")
 		c.re = regexp.MustCompile(sb.String())
 		patterns = append(patterns, c)
@@ -398,6 +415,9 @@ func MatchCommand(line string) (Match, bool) {
 	compileOnce.Do(compileTemplates)
 	line = strings.TrimSpace(line)
 	for _, c := range patterns {
+		if !c.may(line) {
+			continue
+		}
 		m := c.re.FindStringSubmatch(line)
 		if m == nil {
 			continue
@@ -434,7 +454,7 @@ func MatchCommand(line string) (Match, bool) {
 func templateOf(line string) (string, bool) {
 	compileOnce.Do(compileTemplates)
 	for _, c := range patterns {
-		if c.re.MatchString(line) {
+		if c.may(line) && c.re.MatchString(line) {
 			return c.tpl, true
 		}
 	}

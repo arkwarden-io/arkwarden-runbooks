@@ -436,7 +436,7 @@ func TestRUN25LargeEstateFinishesAndTheCeilingHolds(t *testing.T) {
 	if r := gen(t, repo); r.code != 0 {
 		t.Fatal(r.stderr)
 	}
-	if d := time.Since(start); d > 60*time.Second {
+	if d := time.Since(start); d > estateLimit {
 		t.Errorf("took %s", d)
 	}
 	cat := snapshot(t, filepath.Join(repo, "docs", "arkwarden"))["prod/catalogue.md"]

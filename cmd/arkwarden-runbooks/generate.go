@@ -76,9 +76,11 @@ func (o *genOptions) wantRunbooks() bool { return o.runbooks || o.controls }
 // plan is the loaded estate and the runbooks of each environment.
 type plan struct {
 	est      *estate.Estate
-	runbooks map[string][]runbook.Runbook // by environment name
-	handbook *input.Handbook
-	facts    *facts.File // nil without one
+	runbooks map[string][]runbook.Runbook // by environment name; empty when none are written
+	// procedures is every environment's plan, written or not.
+	procedures map[string][]runbook.Runbook
+	handbook   *input.Handbook
+	facts      *facts.File // nil without one
 }
 
 func (o *genOptions) load(wantRunbooks bool) (*plan, error) {
@@ -98,13 +100,14 @@ func (o *genOptions) load(wantRunbooks bool) (*plan, error) {
 	if err != nil {
 		return nil, err
 	}
-	p := &plan{est: est, facts: f, handbook: hb, runbooks: map[string][]runbook.Runbook{}}
+	p := &plan{est: est, facts: f, handbook: hb, runbooks: map[string][]runbook.Runbook{}, procedures: map[string][]runbook.Runbook{}}
 	for _, env := range est.Environments {
 		if !validEnvName.MatchString(env.Name) {
 			return nil, fmt.Errorf("the environment name %q cannot be used as a directory name", env.Name)
 		}
+		p.procedures[env.Name] = runbook.Plan(env)
 		if wantRunbooks {
-			p.runbooks[env.Name] = runbook.Plan(env)
+			p.runbooks[env.Name] = p.procedures[env.Name]
 		}
 	}
 	return p, nil
@@ -341,7 +344,7 @@ func renderAll(ctx context.Context, o genOptions, l layout, p *plan, prose runbo
 		if err := renderRunbooks(ctx, o, env, p.runbooks[env.Name], prose, put); err != nil {
 			return nil, err
 		}
-		index, err := indexDoc(env, docs, p.runbooks[env.Name])
+		index, err := indexDoc(env, docs, p.runbooks[env.Name], p.procedures[env.Name])
 		if err != nil {
 			return nil, err
 		}
@@ -375,7 +378,7 @@ func renderRunbooks(ctx context.Context, o genOptions, env estate.Environment, r
 // name the procedures of the environment whether or not the runbooks are
 // written, and link them only when they are.
 func renderHandbook(o genOptions, env estate.Environment, p *plan, put func(string, func(*bytes.Buffer) error) error) error {
-	opts := render.HandbookOptions{Runbooks: runbook.Plan(env), Written: o.wantRunbooks()}
+	opts := render.HandbookOptions{Runbooks: p.procedures[env.Name], Written: o.wantRunbooks()}
 	if env.Facts != nil {
 		opts.Intervals = env.Facts.Maintenance
 	}

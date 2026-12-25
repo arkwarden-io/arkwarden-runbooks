@@ -96,13 +96,14 @@ func firstFacts(est *estate.Estate) string {
 		b.WriteString("    purpose:\n    owner:\n    support_hours:\n    escalation: []\n    review: { last: , every: }\n")
 		b.WriteString("    access:\n      request:\n      emergency: []\n    decisions:\n    vendors: []\n")
 		b.WriteString("    # Addresses of the resources the service cannot do without.\n    critical: []\n")
-		if stateful := statefulAddresses(env); len(stateful) > 0 {
+		rbs := runbook.Plan(env)
+		if stateful := statefulAddresses(env, rbs); len(stateful) > 0 {
 			b.WriteString("    recovery:\n")
 			for _, a := range stateful {
 				fmt.Fprintf(&b, "      %s: { rto: , rpo: , last_test: , result: }\n", yamlKey(a))
 			}
 		}
-		if rbs := runbook.Plan(env); len(rbs) > 0 {
+		if len(rbs) > 0 {
 			b.WriteString("    procedures:\n")
 			for _, rb := range rbs {
 				fmt.Fprintf(&b, "      %s: { last_test: , result: , expected_duration: }\n", rb.ID)

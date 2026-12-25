@@ -32,9 +32,9 @@ func attachFacts(repo string, est *estate.Estate) (*facts.File, error) {
 
 // statefulAddresses are the resources that should have recovery targets: what
 // the restore runbooks are about, and the data stores with no runbook.
-func statefulAddresses(env estate.Environment) []string {
+func statefulAddresses(env estate.Environment, procedures []runbook.Runbook) []string {
 	var out []string
-	for _, rb := range runbook.Plan(env) {
+	for _, rb := range procedures {
 		if rb.ID == runbook.DBRestore || rb.ID == runbook.StorageRestore || rb.ID == runbook.DataRestore {
 			out = append(out, rb.Resources...)
 		}
@@ -55,8 +55,8 @@ var documentOrder = []string{
 
 // indexDoc renders index.md for env. It links whatever docs holds for the
 // environment, so it is rendered after every other document.
-func indexDoc(env estate.Environment, docs map[string][]byte, rbs []runbook.Runbook) ([]byte, error) {
-	in := render.IndexInput{Stateful: statefulAddresses(env)}
+func indexDoc(env estate.Environment, docs map[string][]byte, rbs, procedures []runbook.Runbook) ([]byte, error) {
+	in := render.IndexInput{Stateful: statefulAddresses(env, procedures)}
 	for p, body := range docs {
 		rel, ok := strings.CutPrefix(p, env.Name+"/")
 		if !ok {

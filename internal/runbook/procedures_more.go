@@ -56,12 +56,12 @@ func zonalOrRegional(typ string) bool {
 }
 
 // withContext adds the steps that need the rest of the environment.
-func withContext(id string, r estate.Resource, steps []Step, env estate.Environment) []Step {
+func withContext(id string, r estate.Resource, steps []Step, idx index) []Step {
 	switch id {
 	case Decommission:
 		out := []Step{
 			cmd(r, "Confirm Terraform tracks the resource you are about to remove.", tfStateShow),
-			note(r, references(r, env)),
+			note(r, references(idx.referrers[r.Address])),
 			cmd(r, "Search the repository for the resource's name. Also ask the teams that use it: code in other repositories, scripts and applications do not show here.", gitGrep),
 		}
 		if r.Instance != "" {
@@ -77,9 +77,28 @@ func withContext(id string, r estate.Resource, steps []Step, env estate.Environm
 	return steps
 }
 
-// references says which resources and module calls of the environment the
-// code shows referring to r, those of other teams included: they break too.
-func references(r estate.Resource, env estate.Environment) string {
+type (
+	place struct{ typ, module, root string }
+	edge  struct{ from, to string }
+)
+
+// index answers what a resource's steps ask about the rest of the environment.
+// It is built once for a plan: an estate of thousands must not be searched
+// again for every resource.
+type index struct {
+	places map[place][]estate.Resource // the targets, in the plan's order
+	uses   map[edge]bool
+	// referrers lists, for each address, the resources and module calls of the
+	// environment the code shows referring to it.
+	referrers map[string][]string
+}
+
+func newIndex(env estate.Environment, resources []estate.Resource) index {
+	idx := index{places: map[place][]estate.Resource{}, uses: map[edge]bool{}, referrers: map[string][]string{}}
+	for _, r := range resources {
+		p := place{r.Type, r.Module, r.Root}
+		idx.places[p] = append(idx.places[p], r)
+	}
 	known := map[string]bool{}
 	for _, c := range env.Resources {
 		known[c.Address] = true
@@ -87,17 +106,25 @@ func references(r estate.Resource, env estate.Environment) string {
 	for _, m := range env.Modules {
 		known[m.Address] = true
 	}
-	seen := map[string]bool{}
-	var from []string
 	for _, e := range env.Edges {
-		if e.To == r.Address && known[e.From] && !seen[e.From] {
-			seen[e.From] = true
-			from = append(from, md.Code(e.From))
+		if k := (edge{e.From, e.To}); !idx.uses[k] {
+			idx.uses[k] = true
+			if known[e.From] {
+				idx.referrers[e.To] = append(idx.referrers[e.To], md.Code(e.From))
+			}
 		}
 	}
+	for _, from := range idx.referrers {
+		sort.Strings(from)
+	}
+	return idx
+}
+
+// references says what refers to a resource, those of other teams included:
+// they break too.
+func references(from []string) string {
 	if len(from) == 0 {
 		return "The code shows nothing in this environment referring to it. That is not proof that nothing uses it."
 	}
-	sort.Strings(from)
 	return "The code shows these referring to it: " + strings.Join(from, ", ") + ". Change or remove each one first, in the same change or an earlier one."
 }

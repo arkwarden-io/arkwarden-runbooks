@@ -216,10 +216,10 @@ var restoreSettings = map[string][]restoreSetting{
 // group the database references is preferred over the others in the module.
 // Nothing is added for a database whose groups the code does not declare, or
 // whose type has no such settings.
-func withRestoreSettings(r estate.Resource, steps []Step, env estate.Environment, resources []estate.Resource) []Step {
+func withRestoreSettings(r estate.Resource, steps []Step, idx index) []Step {
 	var extra []Step
 	for _, set := range restoreSettings[r.Type] {
-		group := groupsNextTo(r, set.typ, env, resources)
+		group := groupsNextTo(r, set.typ, idx)
 		for _, g := range group.found {
 			text := "Read the " + set.noun + " the database uses: its " + set.attribute + " is the value of " + set.placeholder + " in the restore commands below."
 			if set.typ == "aws_security_group" {
@@ -249,22 +249,14 @@ type nearbyGroups struct {
 }
 
 // groupsNextTo returns the resources of type typ in the same module and root
-// as r, sorted by address (resources is), or, when r references some of them,
+// as r, sorted by address, or, when r references some of them,
 // only those.
-func groupsNextTo(r estate.Resource, typ string, env estate.Environment, resources []estate.Resource) nearbyGroups {
-	var near []estate.Resource
-	for _, c := range resources {
-		if c.Type == typ && c.Module == r.Module && c.Root == r.Root {
-			near = append(near, c)
-		}
-	}
+func groupsNextTo(r estate.Resource, typ string, idx index) nearbyGroups {
+	near := idx.places[place{typ, r.Module, r.Root}]
 	var referenced []estate.Resource
 	for _, c := range near {
-		for _, e := range env.Edges {
-			if e.From == r.Address && e.To == c.Address {
-				referenced = append(referenced, c)
-				break
-			}
+		if idx.uses[edge{r.Address, c.Address}] {
+			referenced = append(referenced, c)
 		}
 	}
 	if len(referenced) > 0 {

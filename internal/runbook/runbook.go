@@ -119,6 +119,7 @@ func Plan(env estate.Environment) []Runbook {
 		return resources[i].Root < resources[j].Root
 	})
 
+	idx := newIndex(env, resources)
 	var out []Runbook
 	for _, p := range procedures {
 		var rb Runbook
@@ -128,7 +129,7 @@ func Plan(env estate.Environment) []Runbook {
 		case p.id == StateRecover:
 			rb = planState(p, env, resources)
 		case p.recipes != nil:
-			rb = planByType(p, env, resources)
+			rb = planByType(p, env, resources, idx)
 		}
 		if len(rb.Resources) > 0 {
 			rb.Facts = env.Facts
@@ -138,7 +139,7 @@ func Plan(env estate.Environment) []Runbook {
 	return out
 }
 
-func planByType(p procedure, env estate.Environment, resources []estate.Resource) Runbook {
+func planByType(p procedure, env estate.Environment, resources []estate.Resource, idx index) Runbook {
 	rb := Runbook{ID: p.id, Title: p.title}
 	// An address is unique only within a root module: two roots of one
 	// environment can call the same module. Each (root, address) gets its own
@@ -167,9 +168,9 @@ func planByType(p procedure, env estate.Environment, resources []estate.Resource
 		}
 		steps := fn(r)
 		if p.id == DBRestore {
-			steps = append(indexNote(r), withRestoreSettings(r, steps, env, resources)...)
+			steps = append(indexNote(r), withRestoreSettings(r, steps, idx)...)
 		}
-		steps = withContext(p.id, r, steps, env)
+		steps = withContext(p.id, r, steps, idx)
 		if p.id == ServiceScale && r.Type == "aws_ecs_service" {
 			steps = withECSAutoscaling(r, steps, env, resources)
 		}
