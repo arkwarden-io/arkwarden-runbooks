@@ -177,6 +177,22 @@ const (
 
 	gcDNSList   = `gcloud dns record-sets list --zone <MANAGED_ZONE> --name <RECORD_FQDN> --project {account}`
 	gcDNSUpdate = `gcloud dns record-sets update <RECORD_FQDN> --zone <MANAGED_ZONE> --type <RECORD_TYPE> --ttl <TTL_SECONDS> --rrdatas <STANDBY_ADDRESS> --project {account}`
+
+	// Database promotion on failover. A fail-back line has no --allow-data-loss.
+	azSQLLinks      = `az sql db replica list-links --subscription {account} --resource-group <RESOURCE_GROUP> --server <SECONDARY_SQL_SERVER_NAME> --name <DATABASE_NAME> --query "[].{role:role,partner:partnerServer,state:replicationState}" --output table`
+	azSQLPromote    = `az sql db replica set-primary --subscription {account} --resource-group <RESOURCE_GROUP> --server <SECONDARY_SQL_SERVER_NAME> --name <DATABASE_NAME> --allow-data-loss`
+	azSQLFailBack   = `az sql db replica set-primary --subscription {account} --resource-group <RESOURCE_GROUP> --server <SQL_SERVER_NAME> --name <DATABASE_NAME>`
+	azGroupRole     = `az sql failover-group show --subscription {account} --resource-group <RESOURCE_GROUP> --server <SECONDARY_SQL_SERVER_NAME> --name <FAILOVER_GROUP_NAME> --query replicationRole --output tsv`
+	azGroupPromote  = `az sql failover-group set-primary --subscription {account} --resource-group <RESOURCE_GROUP> --server <SECONDARY_SQL_SERVER_NAME> --name <FAILOVER_GROUP_NAME> --allow-data-loss`
+	azGroupFailBack = `az sql failover-group set-primary --subscription {account} --resource-group <RESOURCE_GROUP> --server <SQL_SERVER_NAME> --name <FAILOVER_GROUP_NAME>`
+	azPGPromote     = `az postgres flexible-server replica promote --subscription {account} --resource-group <RESOURCE_GROUP> --name <REPLICA_SERVER_NAME> --promote-mode standalone --promote-option forced`
+	azPGPromoted    = `az postgres flexible-server show --subscription {account} --resource-group <RESOURCE_GROUP> --name <REPLICA_SERVER_NAME> --query "{state:state,role:replicationRole}" --output yaml`
+	azMySQLPromote  = `az mysql flexible-server replica stop-replication --subscription {account} --resource-group <RESOURCE_GROUP> --name <REPLICA_SERVER_NAME>`
+	azMySQLPromoted = `az mysql flexible-server show --subscription {account} --resource-group <RESOURCE_GROUP> --name <REPLICA_SERVER_NAME> --query "{state:state,role:replicationRole}" --output yaml`
+	gcSQLPromote    = `gcloud sql instances promote-replica <REPLICA_INSTANCE_NAME> --project {account}`
+	gcSQLPromoted   = `gcloud sql instances describe <REPLICA_INSTANCE_NAME> --project {account} --format="value(state,instanceType,masterInstanceName)"`
+	gcAlloyPromote  = `gcloud alloydb clusters promote <SECONDARY_CLUSTER_ID> --region {region} --project {account}`
+	gcAlloyPromoted = `gcloud alloydb clusters describe <SECONDARY_CLUSTER_ID> --region {region} --project {account} --format="value(clusterType,state)"`
 )
 
 // CommandTemplates is every command line the runbooks can emit, as templates.
@@ -213,6 +229,10 @@ var CommandTemplates = []string{
 	awsRDSPromote, awsAuroraPromote, awsRDSPromoted, awsAuroraPromoted, awsDNSList, awsDNSChange, awsDNSChangeState, awsDNSAnswer,
 	azTMShow, azTMDisable, azTMEnable,
 	gcDNSList, gcDNSUpdate,
+
+	azSQLLinks, azSQLPromote, azSQLFailBack, azGroupRole, azGroupPromote, azGroupFailBack,
+	azPGPromote, azPGPromoted, azMySQLPromote, azMySQLPromoted,
+	gcSQLPromote, gcSQLPromoted, gcAlloyPromote, gcAlloyPromoted,
 }
 
 // Placeholders explains every <PLACEHOLDER> a command template contains.
@@ -306,6 +326,11 @@ var Placeholders = map[string]string{ //nolint:gosec // G101: CLI placeholder de
 	"<MANAGED_ZONE>":               "Name of the Cloud DNS managed zone.",
 	"<TTL_SECONDS>":                "TTL in seconds, the same as the current record or lower.",
 	"<STANDBY_ADDRESS>":            "Address of the surviving region's endpoint.",
+	"<SECONDARY_SQL_SERVER_NAME>":  "Azure SQL logical server that holds the secondary, which becomes the primary.",
+	"<FAILOVER_GROUP_NAME>":        "Name of the Azure SQL failover group.",
+	"<REPLICA_SERVER_NAME>":        "Name of the flexible server read replica in the surviving region.",
+	"<REPLICA_INSTANCE_NAME>":      "Cloud SQL instance ID of the read replica in the surviving region.",
+	"<SECONDARY_CLUSTER_ID>":       "ID of the AlloyDB secondary cluster in the surviving region.",
 	"<REGION>":                     "Region of the resource; the model does not carry one for it.",
 	"<SUBSCRIPTION_ID>":            "Azure subscription ID or name; the model does not carry one for this resource.",
 	"<PROJECT_ID>":                 "Google Cloud project ID; the model does not carry one for this resource.",

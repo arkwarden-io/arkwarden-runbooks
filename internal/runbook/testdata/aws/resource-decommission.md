@@ -313,7 +313,7 @@ For the commands below, on the resources they name. Encrypted data can also need
     aws ec2 wait snapshot-completed --region eu-west-1 --snapshot-ids <SAFETY_SNAPSHOT_ID>
     ```
 
-    Expected: The command returns with no output once the snapshot is complete.
+    Expected: The command returns with no output once the snapshot is complete. If it gives up first (exit code 255), run it again.
 
 38. `aws_ebs_volume.x`: Choose one. Keep it running, outside Terraform: delete the resource block and add a `removed` block whose `from` is this address without any index, with `destroy = false` in its `lifecycle` block. This needs Terraform 1.7 or OpenTofu 1.7 (with OpenTofu before 1.9, leave the `lifecycle` block out).
 
@@ -655,7 +655,7 @@ For the commands below, on the resources they name. Encrypted data can also need
     aws ec2 wait image-available --region eu-west-1 --image-ids <IMAGE_ID>
     ```
 
-    Expected: The command returns with no output once the image is available.
+    Expected: The command returns with no output once the image is available. If it gives up first (exit code 255), run it again.
 
 92. `aws_instance.x`: Choose one. Keep it running, outside Terraform: delete the resource block and add a `removed` block whose `from` is this address without any index, with `destroy = false` in its `lifecycle` block. This needs Terraform 1.7 or OpenTofu 1.7 (with OpenTofu before 1.9, leave the `lifecycle` block out).
 
@@ -921,7 +921,7 @@ For the commands below, on the resources they name. Encrypted data can also need
      aws rds wait db-cluster-snapshot-available --region eu-west-1 --db-cluster-snapshot-identifier <FINAL_SNAPSHOT_ID>
      ```
 
-     Expected: The command returns with no output once the snapshot is available.
+     Expected: The command returns with no output once the snapshot is available. If it gives up first (exit code 255), run it again.
 
 135. `aws_rds_cluster.reports`: An RDS or Aurora destroy fails unless the state holds `skip_final_snapshot = true` or a `final_snapshot_identifier`: to destroy it, apply that change on its own first.
 
@@ -993,7 +993,7 @@ For the commands below, on the resources they name. Encrypted data can also need
      aws rds wait db-cluster-snapshot-available --region eu-west-2 --db-cluster-snapshot-identifier <FINAL_SNAPSHOT_ID>
      ```
 
-     Expected: The command returns with no output once the snapshot is available.
+     Expected: The command returns with no output once the snapshot is available. If it gives up first (exit code 255), run it again.
 
 147. `aws_rds_cluster.reports_dr`: An RDS or Aurora destroy fails unless the state holds `skip_final_snapshot = true` or a `final_snapshot_identifier`: to destroy it, apply that change on its own first.
 
@@ -1065,7 +1065,7 @@ For the commands below, on the resources they name. Encrypted data can also need
      aws redshift wait snapshot-available --region eu-west-1 --snapshot-identifier <SAFETY_SNAPSHOT_ID>
      ```
 
-     Expected: The command returns with no output once the snapshot is available.
+     Expected: The command returns with no output once the snapshot is available. If it gives up first (exit code 255), run it again.
 
 159. `aws_redshift_cluster.x`: Choose one. Keep it running, outside Terraform: delete the resource block and add a `removed` block whose `from` is this address without any index, with `destroy = false` in its `lifecycle` block. This needs Terraform 1.7 or OpenTofu 1.7 (with OpenTofu before 1.9, leave the `lifecycle` block out).
 
@@ -1263,7 +1263,7 @@ For the commands below, on the resources they name. Encrypted data can also need
      aws rds wait db-snapshot-available --region eu-west-1 --db-snapshot-identifier <FINAL_SNAPSHOT_ID>
      ```
 
-     Expected: The command returns with no output once the snapshot is available.
+     Expected: The command returns with no output once the snapshot is available. If it gives up first (exit code 255), run it again.
 
 192. `module.db.aws_db_instance.main`: An RDS or Aurora destroy fails unless the state holds `skip_final_snapshot = true` or a `final_snapshot_identifier`: to destroy it, apply that change on its own first.
 
@@ -1337,7 +1337,7 @@ For the commands below, on the resources they name. Encrypted data can also need
      aws rds wait db-snapshot-available --region eu-west-2 --db-snapshot-identifier <FINAL_SNAPSHOT_ID>
      ```
 
-     Expected: The command returns with no output once the snapshot is available.
+     Expected: The command returns with no output once the snapshot is available. If it gives up first (exit code 255), run it again.
 
 205. `module.db_dr.aws_db_instance.replica`: An RDS or Aurora destroy fails unless the state holds `skip_final_snapshot = true` or a `final_snapshot_identifier`: to destroy it, apply that change on its own first.
 

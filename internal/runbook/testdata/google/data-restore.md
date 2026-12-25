@@ -6,6 +6,7 @@ Run the commands from the repository root. They use `terraform`; use `tofu` if y
 
 ## Resources
 
+- `google_alloydb_cluster.dr`
 - `google_alloydb_cluster.x`
 - `google_bigquery_dataset.x`
 - `google_bigtable_instance.x`
@@ -75,73 +76,165 @@ For the commands below, on the resources they name. Encrypted data can also need
 
 ## Steps
 
-1. `google_alloydb_cluster.x`: *Read.* Confirm Terraform tracks the resource you are about to restore.
+1. `google_alloydb_cluster.dr`: *Read.* Confirm Terraform tracks the resource you are about to restore.
 
    ```sh
-   terraform -chdir=envs/prod state show google_alloydb_cluster.x
+   terraform -chdir=envs/prod state show google_alloydb_cluster.dr
    ```
 
    Expected: The resource's recorded attributes are printed. "No instance found" means the address or root is wrong: stop.
 
-2. `google_alloydb_cluster.x`: *Read.* List the backups.
+2. `google_alloydb_cluster.dr`: *Read.* List the backups.
 
    ```sh
-   gcloud alloydb backups list --region europe-west2 --project acme-prod-1234
+   gcloud alloydb backups list --region europe-west1 --project acme-prod-1234
    ```
 
    Expected: The backups with their state and time.
 
-3. `google_alloydb_cluster.x`: *Change.* Back up the live cluster now.
+3. `google_alloydb_cluster.dr`: *Change.* Back up the live cluster now.
 
    ```sh
-   gcloud alloydb backups create <SAFETY_SNAPSHOT_ID> --cluster <ALLOYDB_CLUSTER_ID> --region europe-west2 --project acme-prod-1234
+   gcloud alloydb backups create <SAFETY_SNAPSHOT_ID> --cluster <ALLOYDB_CLUSTER_ID> --region europe-west1 --project acme-prod-1234
    ```
 
    Expected: The backup is created without an error.
 
-4. `google_alloydb_cluster.x`: *Change.* Restore to a new cluster at a time just before the damage. This needs continuous backup.
+4. `google_alloydb_cluster.dr`: *Change.* Restore to a new cluster at a time just before the damage. This needs continuous backup.
 
    ```sh
-   gcloud alloydb clusters restore <RESTORED_CLUSTER_ID> --source-cluster <ALLOYDB_CLUSTER_ID> --point-in-time <RESTORE_TIME_UTC> --network <VPC_NETWORK> --region europe-west2 --project acme-prod-1234
+   gcloud alloydb clusters restore <RESTORED_CLUSTER_ID> --source-cluster <ALLOYDB_CLUSTER_ID> --point-in-time <RESTORE_TIME_UTC> --network <VPC_NETWORK> --region europe-west1 --project acme-prod-1234
    ```
 
    Expected: The new cluster is created without an error.
 
-5. `google_alloydb_cluster.x`: *Change.* Without continuous backup, restore a backup instead.
+5. `google_alloydb_cluster.dr`: *Change.* Without continuous backup, restore a backup instead.
 
    ```sh
-   gcloud alloydb clusters restore <RESTORED_CLUSTER_ID> --backup <BACKUP_ID> --network <VPC_NETWORK> --region europe-west2 --project acme-prod-1234
+   gcloud alloydb clusters restore <RESTORED_CLUSTER_ID> --backup <BACKUP_ID> --network <VPC_NETWORK> --region europe-west1 --project acme-prod-1234
    ```
 
    Expected: The new cluster is created without an error.
 
-6. `google_alloydb_cluster.x`: *Change.* Add a primary instance: a restored cluster has none.
+6. `google_alloydb_cluster.dr`: *Change.* Add a primary instance: a restored cluster has none.
 
    ```sh
-   gcloud alloydb instances create <ALLOYDB_INSTANCE_ID> --cluster <RESTORED_CLUSTER_ID> --instance-type PRIMARY --cpu-count <CPU_COUNT> --region europe-west2 --project acme-prod-1234
+   gcloud alloydb instances create <ALLOYDB_INSTANCE_ID> --cluster <RESTORED_CLUSTER_ID> --instance-type PRIMARY --cpu-count <CPU_COUNT> --region europe-west1 --project acme-prod-1234
    ```
 
    Expected: The instance is created without an error.
 
-7. `google_alloydb_cluster.x`: *Read.* Check it is READY, note the address and check the data.
+7. `google_alloydb_cluster.dr`: *Read.* Check it is READY, note the address and check the data.
 
    ```sh
-   gcloud alloydb instances describe <ALLOYDB_INSTANCE_ID> --cluster <RESTORED_CLUSTER_ID> --region europe-west2 --project acme-prod-1234 --format="value(state,ipAddress)"
+   gcloud alloydb instances describe <ALLOYDB_INSTANCE_ID> --cluster <RESTORED_CLUSTER_ID> --region europe-west1 --project acme-prod-1234 --format="value(state,ipAddress)"
    ```
 
    Expected: READY and an IP address.
 
-8. `google_alloydb_cluster.x`: Cut over: point the application at the restored copy, then watch error rates.
+8. `google_alloydb_cluster.dr`: Cut over: point the application at the restored copy, then watch error rates.
 
-9. `google_alloydb_cluster.x`: *Change.* Terraform: release the address from the old cluster. It keeps running; delete it by hand once the new one has carried traffic.
+9. `google_alloydb_cluster.dr`: *Change.* Terraform: release the address from the old cluster. It keeps running; delete it by hand once the new one has carried traffic.
 
    ```sh
-   terraform -chdir=envs/prod state rm google_alloydb_cluster.x
+   terraform -chdir=envs/prod state rm google_alloydb_cluster.dr
    ```
 
    Expected: Terraform reports that it removed one resource instance. The resource itself keeps running.
 
-10. `google_alloydb_cluster.x`: *Change.* Import the restored cluster under the same address. `<IMPORT_ID>` is its identifier.
+10. `google_alloydb_cluster.dr`: *Change.* Import the restored cluster under the same address. `<IMPORT_ID>` is its identifier.
+
+    ```sh
+    terraform -chdir=envs/prod import google_alloydb_cluster.dr <IMPORT_ID>
+    ```
+
+    Expected: Terraform reports "Import successful".
+
+11. `google_alloydb_cluster.dr`: Change the name in the code to the restored one, and any setting the restore changed.
+
+12. `google_alloydb_cluster.dr`: *Read.* Plan: expect no changes. A diff means the code and the restored cluster disagree: fix the code, not the cluster.
+
+    ```sh
+    terraform -chdir=envs/prod plan -target=google_alloydb_cluster.dr
+    ```
+
+    Expected: The plan ends without an error. Compare every change it lists with what the step says to expect.
+
+13. `google_alloydb_cluster.dr`: *Read.* Terraform: plan the whole root module. The targeted plan above hides what depends on the cluster, such as cluster instances, replicas and parameter or subnet groups. Exit code 2 means a diff: read every replace or destroy among those dependents, and fix the code or import them, before anything is applied.
+
+    ```sh
+    terraform -chdir=envs/prod plan -detailed-exitcode
+    ```
+
+    Expected: Exit code 0 means no changes, 2 means there is a diff to read, and 1 means the plan failed.
+
+14. `google_alloydb_cluster.x`: *Read.* Confirm Terraform tracks the resource you are about to restore.
+
+    ```sh
+    terraform -chdir=envs/prod state show google_alloydb_cluster.x
+    ```
+
+    Expected: The resource's recorded attributes are printed. "No instance found" means the address or root is wrong: stop.
+
+15. `google_alloydb_cluster.x`: *Read.* List the backups.
+
+    ```sh
+    gcloud alloydb backups list --region europe-west2 --project acme-prod-1234
+    ```
+
+    Expected: The backups with their state and time.
+
+16. `google_alloydb_cluster.x`: *Change.* Back up the live cluster now.
+
+    ```sh
+    gcloud alloydb backups create <SAFETY_SNAPSHOT_ID> --cluster <ALLOYDB_CLUSTER_ID> --region europe-west2 --project acme-prod-1234
+    ```
+
+    Expected: The backup is created without an error.
+
+17. `google_alloydb_cluster.x`: *Change.* Restore to a new cluster at a time just before the damage. This needs continuous backup.
+
+    ```sh
+    gcloud alloydb clusters restore <RESTORED_CLUSTER_ID> --source-cluster <ALLOYDB_CLUSTER_ID> --point-in-time <RESTORE_TIME_UTC> --network <VPC_NETWORK> --region europe-west2 --project acme-prod-1234
+    ```
+
+    Expected: The new cluster is created without an error.
+
+18. `google_alloydb_cluster.x`: *Change.* Without continuous backup, restore a backup instead.
+
+    ```sh
+    gcloud alloydb clusters restore <RESTORED_CLUSTER_ID> --backup <BACKUP_ID> --network <VPC_NETWORK> --region europe-west2 --project acme-prod-1234
+    ```
+
+    Expected: The new cluster is created without an error.
+
+19. `google_alloydb_cluster.x`: *Change.* Add a primary instance: a restored cluster has none.
+
+    ```sh
+    gcloud alloydb instances create <ALLOYDB_INSTANCE_ID> --cluster <RESTORED_CLUSTER_ID> --instance-type PRIMARY --cpu-count <CPU_COUNT> --region europe-west2 --project acme-prod-1234
+    ```
+
+    Expected: The instance is created without an error.
+
+20. `google_alloydb_cluster.x`: *Read.* Check it is READY, note the address and check the data.
+
+    ```sh
+    gcloud alloydb instances describe <ALLOYDB_INSTANCE_ID> --cluster <RESTORED_CLUSTER_ID> --region europe-west2 --project acme-prod-1234 --format="value(state,ipAddress)"
+    ```
+
+    Expected: READY and an IP address.
+
+21. `google_alloydb_cluster.x`: Cut over: point the application at the restored copy, then watch error rates.
+
+22. `google_alloydb_cluster.x`: *Change.* Terraform: release the address from the old cluster. It keeps running; delete it by hand once the new one has carried traffic.
+
+    ```sh
+    terraform -chdir=envs/prod state rm google_alloydb_cluster.x
+    ```
+
+    Expected: Terraform reports that it removed one resource instance. The resource itself keeps running.
+
+23. `google_alloydb_cluster.x`: *Change.* Import the restored cluster under the same address. `<IMPORT_ID>` is its identifier.
 
     ```sh
     terraform -chdir=envs/prod import google_alloydb_cluster.x <IMPORT_ID>
@@ -149,9 +242,9 @@ For the commands below, on the resources they name. Encrypted data can also need
 
     Expected: Terraform reports "Import successful".
 
-11. `google_alloydb_cluster.x`: Change the name in the code to the restored one, and any setting the restore changed.
+24. `google_alloydb_cluster.x`: Change the name in the code to the restored one, and any setting the restore changed.
 
-12. `google_alloydb_cluster.x`: *Read.* Plan: expect no changes. A diff means the code and the restored cluster disagree: fix the code, not the cluster.
+25. `google_alloydb_cluster.x`: *Read.* Plan: expect no changes. A diff means the code and the restored cluster disagree: fix the code, not the cluster.
 
     ```sh
     terraform -chdir=envs/prod plan -target=google_alloydb_cluster.x
@@ -159,7 +252,7 @@ For the commands below, on the resources they name. Encrypted data can also need
 
     Expected: The plan ends without an error. Compare every change it lists with what the step says to expect.
 
-13. `google_alloydb_cluster.x`: *Read.* Terraform: plan the whole root module. The targeted plan above hides what depends on the cluster, such as cluster instances, replicas and parameter or subnet groups. Exit code 2 means a diff: read every replace or destroy among those dependents, and fix the code or import them, before anything is applied.
+26. `google_alloydb_cluster.x`: *Read.* Terraform: plan the whole root module. The targeted plan above hides what depends on the cluster, such as cluster instances, replicas and parameter or subnet groups. Exit code 2 means a diff: read every replace or destroy among those dependents, and fix the code or import them, before anything is applied.
 
     ```sh
     terraform -chdir=envs/prod plan -detailed-exitcode
@@ -167,7 +260,7 @@ For the commands below, on the resources they name. Encrypted data can also need
 
     Expected: Exit code 0 means no changes, 2 means there is a diff to read, and 1 means the plan failed.
 
-14. `google_bigquery_dataset.x`: *Read.* Confirm Terraform tracks the resource you are about to restore.
+27. `google_bigquery_dataset.x`: *Read.* Confirm Terraform tracks the resource you are about to restore.
 
     ```sh
     terraform -chdir=envs/prod state show google_bigquery_dataset.x
@@ -175,7 +268,7 @@ For the commands below, on the resources they name. Encrypted data can also need
 
     Expected: The resource's recorded attributes are printed. "No instance found" means the address or root is wrong: stop.
 
-15. `google_bigquery_dataset.x`: *Read.* List the tables of the dataset.
+28. `google_bigquery_dataset.x`: *Read.* List the tables of the dataset.
 
     ```sh
     bq --project_id=acme-prod-1234 ls <DATASET_ID>
@@ -183,7 +276,7 @@ For the commands below, on the resources they name. Encrypted data can also need
 
     Expected: The tables of the dataset.
 
-16. `google_bigquery_dataset.x`: *Change.* Back up the damaged table with a table snapshot.
+29. `google_bigquery_dataset.x`: *Change.* Back up the damaged table with a table snapshot.
 
     ```sh
     bq --project_id=acme-prod-1234 cp --snapshot --no_clobber <DATASET_ID>.<TABLE_ID> <DATASET_ID>.<SNAPSHOT_TABLE_ID>
@@ -191,7 +284,7 @@ For the commands below, on the resources they name. Encrypted data can also need
 
     Expected: The copy job reports success.
 
-17. `google_bigquery_dataset.x`: *Change.* Copy the table as it was before the damage into a new table. Time travel reaches back seven days at most.
+30. `google_bigquery_dataset.x`: *Change.* Copy the table as it was before the damage into a new table. Time travel reaches back seven days at most.
 
     ```sh
     bq --project_id=acme-prod-1234 cp --no_clobber <DATASET_ID>.<TABLE_ID>@<RESTORE_TIME_MS> <DATASET_ID>.<RESTORED_TABLE_ID>
@@ -199,7 +292,7 @@ For the commands below, on the resources they name. Encrypted data can also need
 
     Expected: The copy job reports success.
 
-18. `google_bigquery_dataset.x`: *Read.* Check the schema and row count of the restored table.
+31. `google_bigquery_dataset.x`: *Read.* Check the schema and row count of the restored table.
 
     ```sh
     bq --project_id=acme-prod-1234 show <DATASET_ID>.<RESTORED_TABLE_ID>
@@ -207,11 +300,11 @@ For the commands below, on the resources they name. Encrypted data can also need
 
     Expected: The schema and the number of rows.
 
-19. `google_bigquery_dataset.x`: A deleted dataset comes back with the SQL statement `UNDROP SCHEMA`, inside the time travel window.
+32. `google_bigquery_dataset.x`: A deleted dataset comes back with the SQL statement `UNDROP SCHEMA`, inside the time travel window.
 
-20. `google_bigquery_dataset.x`: Cut over: point the application at the restored copy, then watch error rates.
+33. `google_bigquery_dataset.x`: Cut over: point the application at the restored copy, then watch error rates.
 
-21. `google_bigquery_dataset.x`: *Read.* Terraform: expect no changes. A diff means the restore touched something the code manages.
+34. `google_bigquery_dataset.x`: *Read.* Terraform: expect no changes. A diff means the restore touched something the code manages.
 
     ```sh
     terraform -chdir=envs/prod plan -target=google_bigquery_dataset.x
@@ -219,7 +312,7 @@ For the commands below, on the resources they name. Encrypted data can also need
 
     Expected: The plan ends without an error. Compare every change it lists with what the step says to expect.
 
-22. `google_bigtable_instance.x`: *Read.* Confirm Terraform tracks the resource you are about to restore.
+35. `google_bigtable_instance.x`: *Read.* Confirm Terraform tracks the resource you are about to restore.
 
     ```sh
     terraform -chdir=envs/prod state show google_bigtable_instance.x
@@ -227,7 +320,7 @@ For the commands below, on the resources they name. Encrypted data can also need
 
     Expected: The resource's recorded attributes are printed. "No instance found" means the address or root is wrong: stop.
 
-23. `google_bigtable_instance.x`: *Read.* List the backups.
+36. `google_bigtable_instance.x`: *Read.* List the backups.
 
     ```sh
     gcloud bigtable backups list --instance <BIGTABLE_INSTANCE_ID> --cluster <BIGTABLE_CLUSTER_ID> --project acme-prod-1234
@@ -235,7 +328,7 @@ For the commands below, on the resources they name. Encrypted data can also need
 
     Expected: The backups with their state and expiry.
 
-24. `google_bigtable_instance.x`: *Change.* Back up the live table now.
+37. `google_bigtable_instance.x`: *Change.* Back up the live table now.
 
     ```sh
     gcloud bigtable backups create <SAFETY_SNAPSHOT_ID> --instance <BIGTABLE_INSTANCE_ID> --cluster <BIGTABLE_CLUSTER_ID> --table <TABLE_ID> --retention-period <RETENTION> --project acme-prod-1234
@@ -243,7 +336,7 @@ For the commands below, on the resources they name. Encrypted data can also need
 
     Expected: The backup is created without an error.
 
-25. `google_bigtable_instance.x`: *Change.* Restore the chosen backup into a new table.
+38. `google_bigtable_instance.x`: *Change.* Restore the chosen backup into a new table.
 
     ```sh
     gcloud bigtable instances tables restore --source <BACKUP_ID> --source-instance <BIGTABLE_INSTANCE_ID> --source-cluster <BIGTABLE_CLUSTER_ID> --destination <RESTORED_TABLE_ID> --destination-instance <BIGTABLE_INSTANCE_ID> --project acme-prod-1234
@@ -251,7 +344,7 @@ For the commands below, on the resources they name. Encrypted data can also need
 
     Expected: The table is restored without an error.
 
-26. `google_bigtable_instance.x`: *Read.* Check the table and its column families, then read sample rows.
+39. `google_bigtable_instance.x`: *Read.* Check the table and its column families, then read sample rows.
 
     ```sh
     gcloud bigtable instances tables describe <RESTORED_TABLE_ID> --instance <BIGTABLE_INSTANCE_ID> --project acme-prod-1234
@@ -259,9 +352,9 @@ For the commands below, on the resources they name. Encrypted data can also need
 
     Expected: The table and its column families.
 
-27. `google_bigtable_instance.x`: Cut over: point the application at the restored copy, then watch error rates.
+40. `google_bigtable_instance.x`: Cut over: point the application at the restored copy, then watch error rates.
 
-28. `google_bigtable_instance.x`: *Read.* Terraform: expect no changes. A diff means the restore touched something the code manages.
+41. `google_bigtable_instance.x`: *Read.* Terraform: expect no changes. A diff means the restore touched something the code manages.
 
     ```sh
     terraform -chdir=envs/prod plan -target=google_bigtable_instance.x
@@ -269,7 +362,7 @@ For the commands below, on the resources they name. Encrypted data can also need
 
     Expected: The plan ends without an error. Compare every change it lists with what the step says to expect.
 
-29. `google_compute_disk.x`: *Read.* Confirm Terraform tracks the resource you are about to restore.
+42. `google_compute_disk.x`: *Read.* Confirm Terraform tracks the resource you are about to restore.
 
     ```sh
     terraform -chdir=envs/prod state show google_compute_disk.x
@@ -277,7 +370,7 @@ For the commands below, on the resources they name. Encrypted data can also need
 
     Expected: The resource's recorded attributes are printed. "No instance found" means the address or root is wrong: stop.
 
-30. `google_compute_disk.x`: *Read.* Note the type, size and the instances that use the disk.
+43. `google_compute_disk.x`: *Read.* Note the type, size and the instances that use the disk.
 
     ```sh
     gcloud compute disks describe <DISK_NAME> --zone <ZONE> --project acme-prod-1234
@@ -285,7 +378,7 @@ For the commands below, on the resources they name. Encrypted data can also need
 
     Expected: The type, size and the instances that use the disk.
 
-31. `google_compute_disk.x`: *Change.* Back up the live disk with a snapshot.
+44. `google_compute_disk.x`: *Change.* Back up the live disk with a snapshot.
 
     ```sh
     gcloud compute disks snapshot <DISK_NAME> --snapshot-names <SAFETY_SNAPSHOT_ID> --zone <ZONE> --project acme-prod-1234
@@ -293,7 +386,7 @@ For the commands below, on the resources they name. Encrypted data can also need
 
     Expected: The snapshot is created without an error.
 
-32. `google_compute_disk.x`: *Read.* List the snapshots and pick the last good one.
+45. `google_compute_disk.x`: *Read.* List the snapshots and pick the last good one.
 
     ```sh
     gcloud compute snapshots list --filter "sourceDisk~<DISK_NAME>" --project acme-prod-1234
@@ -301,7 +394,7 @@ For the commands below, on the resources they name. Encrypted data can also need
 
     Expected: The snapshots of the disk; choose one marked READY.
 
-33. `google_compute_disk.x`: *Change.* Create a new disk from it of the same type and in the same zone; without --type it gets a standard disk. Here `<SNAPSHOT_ID>` is the snapshot's name.
+46. `google_compute_disk.x`: *Change.* Create a new disk from it of the same type and in the same zone; without --type it gets a standard disk. Here `<SNAPSHOT_ID>` is the snapshot's name.
 
     ```sh
     gcloud compute disks create <NEW_DISK_NAME> --source-snapshot <SNAPSHOT_ID> --type <DISK_TYPE> --zone <ZONE> --project acme-prod-1234
@@ -309,7 +402,7 @@ For the commands below, on the resources they name. Encrypted data can also need
 
     Expected: The new disk is listed as READY.
 
-34. `google_compute_disk.x`: *Destroy.* Stop writes to the old disk first, then detach it. A boot disk needs the instance stopped. The disk itself stays.
+47. `google_compute_disk.x`: *Destroy.* Stop writes to the old disk first, then detach it. A boot disk needs the instance stopped. The disk itself stays.
 
     ```sh
     gcloud compute instances detach-disk <VM_NAME> --disk <DISK_NAME> --zone <ZONE> --project acme-prod-1234
@@ -317,7 +410,7 @@ For the commands below, on the resources they name. Encrypted data can also need
 
     Expected: The instance is updated without an error.
 
-35. `google_compute_disk.x`: *Change.* Attach the new disk, mount it and check the files.
+48. `google_compute_disk.x`: *Change.* Attach the new disk, mount it and check the files.
 
     ```sh
     gcloud compute instances attach-disk <VM_NAME> --disk <NEW_DISK_NAME> --zone <ZONE> --project acme-prod-1234
@@ -325,9 +418,9 @@ For the commands below, on the resources they name. Encrypted data can also need
 
     Expected: The instance is updated without an error.
 
-36. `google_compute_disk.x`: Cut over: point the application at the restored copy, then watch error rates.
+49. `google_compute_disk.x`: Cut over: point the application at the restored copy, then watch error rates.
 
-37. `google_compute_disk.x`: *Change.* Terraform: release the address from the old disk. It keeps running; delete it by hand once the new one has carried traffic.
+50. `google_compute_disk.x`: *Change.* Terraform: release the address from the old disk. It keeps running; delete it by hand once the new one has carried traffic.
 
     ```sh
     terraform -chdir=envs/prod state rm google_compute_disk.x
@@ -335,7 +428,7 @@ For the commands below, on the resources they name. Encrypted data can also need
 
     Expected: Terraform reports that it removed one resource instance. The resource itself keeps running.
 
-38. `google_compute_disk.x`: *Change.* Import the restored disk under the same address. `<IMPORT_ID>` is its identifier.
+51. `google_compute_disk.x`: *Change.* Import the restored disk under the same address. `<IMPORT_ID>` is its identifier.
 
     ```sh
     terraform -chdir=envs/prod import google_compute_disk.x <IMPORT_ID>
@@ -343,9 +436,9 @@ For the commands below, on the resources they name. Encrypted data can also need
 
     Expected: Terraform reports "Import successful".
 
-39. `google_compute_disk.x`: Change the name in the code to the restored one, and any setting the restore changed.
+52. `google_compute_disk.x`: Change the name in the code to the restored one, and any setting the restore changed.
 
-40. `google_compute_disk.x`: *Read.* Plan: expect no changes. A diff means the code and the restored disk disagree: fix the code, not the disk.
+53. `google_compute_disk.x`: *Read.* Plan: expect no changes. A diff means the code and the restored disk disagree: fix the code, not the disk.
 
     ```sh
     terraform -chdir=envs/prod plan -target=google_compute_disk.x
@@ -353,7 +446,7 @@ For the commands below, on the resources they name. Encrypted data can also need
 
     Expected: The plan ends without an error. Compare every change it lists with what the step says to expect.
 
-41. `google_compute_disk.x`: *Read.* Terraform: plan the whole root module. The targeted plan above hides what depends on the disk, such as cluster instances, replicas and parameter or subnet groups. Exit code 2 means a diff: read every replace or destroy among those dependents, and fix the code or import them, before anything is applied.
+54. `google_compute_disk.x`: *Read.* Terraform: plan the whole root module. The targeted plan above hides what depends on the disk, such as cluster instances, replicas and parameter or subnet groups. Exit code 2 means a diff: read every replace or destroy among those dependents, and fix the code or import them, before anything is applied.
 
     ```sh
     terraform -chdir=envs/prod plan -detailed-exitcode
@@ -361,7 +454,7 @@ For the commands below, on the resources they name. Encrypted data can also need
 
     Expected: Exit code 0 means no changes, 2 means there is a diff to read, and 1 means the plan failed.
 
-42. `google_filestore_instance.x`: *Read.* Confirm Terraform tracks the resource you are about to restore.
+55. `google_filestore_instance.x`: *Read.* Confirm Terraform tracks the resource you are about to restore.
 
     ```sh
     terraform -chdir=envs/prod state show google_filestore_instance.x
@@ -369,7 +462,7 @@ For the commands below, on the resources they name. Encrypted data can also need
 
     Expected: The resource's recorded attributes are printed. "No instance found" means the address or root is wrong: stop.
 
-43. `google_filestore_instance.x`: *Read.* List the backups.
+56. `google_filestore_instance.x`: *Read.* List the backups.
 
     ```sh
     gcloud filestore backups list --region europe-west2 --project acme-prod-1234
@@ -377,7 +470,7 @@ For the commands below, on the resources they name. Encrypted data can also need
 
     Expected: The backups with their state and source.
 
-44. `google_filestore_instance.x`: *Change.* Back up the live file share now.
+57. `google_filestore_instance.x`: *Change.* Back up the live file share now.
 
     ```sh
     gcloud filestore backups create <SAFETY_SNAPSHOT_ID> --instance <FILESTORE_INSTANCE_ID> --instance-zone <ZONE> --file-share <SHARE_NAME> --region europe-west2 --project acme-prod-1234
@@ -385,7 +478,7 @@ For the commands below, on the resources they name. Encrypted data can also need
 
     Expected: The backup is created without an error.
 
-45. `google_filestore_instance.x`: *Change.* Create a new instance from the chosen backup. The live share is not overwritten.
+58. `google_filestore_instance.x`: *Change.* Create a new instance from the chosen backup. The live share is not overwritten.
 
     ```sh
     gcloud filestore instances create <RESTORED_FILESTORE_ID> --zone <ZONE> --tier <TIER> --network=name=<VPC_NETWORK> --file-share=name=<SHARE_NAME>,capacity=<CAPACITY>,source-backup=<BACKUP_ID>,source-backup-region=europe-west2 --project acme-prod-1234
@@ -393,7 +486,7 @@ For the commands below, on the resources they name. Encrypted data can also need
 
     Expected: The new instance is created without an error.
 
-46. `google_filestore_instance.x`: *Read.* Check it is READY, note its address, mount it and check the files.
+59. `google_filestore_instance.x`: *Read.* Check it is READY, note its address, mount it and check the files.
 
     ```sh
     gcloud filestore instances describe <RESTORED_FILESTORE_ID> --zone <ZONE> --project acme-prod-1234 --format="yaml(state,networks)"
@@ -401,9 +494,9 @@ For the commands below, on the resources they name. Encrypted data can also need
 
     Expected: READY and the network with its address.
 
-47. `google_filestore_instance.x`: Cut over: point the application at the restored copy, then watch error rates.
+60. `google_filestore_instance.x`: Cut over: point the application at the restored copy, then watch error rates.
 
-48. `google_filestore_instance.x`: *Change.* Terraform: release the address from the old instance. It keeps running; delete it by hand once the new one has carried traffic.
+61. `google_filestore_instance.x`: *Change.* Terraform: release the address from the old instance. It keeps running; delete it by hand once the new one has carried traffic.
 
     ```sh
     terraform -chdir=envs/prod state rm google_filestore_instance.x
@@ -411,7 +504,7 @@ For the commands below, on the resources they name. Encrypted data can also need
 
     Expected: Terraform reports that it removed one resource instance. The resource itself keeps running.
 
-49. `google_filestore_instance.x`: *Change.* Import the restored instance under the same address. `<IMPORT_ID>` is its identifier.
+62. `google_filestore_instance.x`: *Change.* Import the restored instance under the same address. `<IMPORT_ID>` is its identifier.
 
     ```sh
     terraform -chdir=envs/prod import google_filestore_instance.x <IMPORT_ID>
@@ -419,9 +512,9 @@ For the commands below, on the resources they name. Encrypted data can also need
 
     Expected: Terraform reports "Import successful".
 
-50. `google_filestore_instance.x`: Change the name in the code to the restored one, and any setting the restore changed.
+63. `google_filestore_instance.x`: Change the name in the code to the restored one, and any setting the restore changed.
 
-51. `google_filestore_instance.x`: *Read.* Plan: expect no changes. A diff means the code and the restored instance disagree: fix the code, not the instance.
+64. `google_filestore_instance.x`: *Read.* Plan: expect no changes. A diff means the code and the restored instance disagree: fix the code, not the instance.
 
     ```sh
     terraform -chdir=envs/prod plan -target=google_filestore_instance.x
@@ -429,7 +522,7 @@ For the commands below, on the resources they name. Encrypted data can also need
 
     Expected: The plan ends without an error. Compare every change it lists with what the step says to expect.
 
-52. `google_filestore_instance.x`: *Read.* Terraform: plan the whole root module. The targeted plan above hides what depends on the instance, such as cluster instances, replicas and parameter or subnet groups. Exit code 2 means a diff: read every replace or destroy among those dependents, and fix the code or import them, before anything is applied.
+65. `google_filestore_instance.x`: *Read.* Terraform: plan the whole root module. The targeted plan above hides what depends on the instance, such as cluster instances, replicas and parameter or subnet groups. Exit code 2 means a diff: read every replace or destroy among those dependents, and fix the code or import them, before anything is applied.
 
     ```sh
     terraform -chdir=envs/prod plan -detailed-exitcode
@@ -437,7 +530,7 @@ For the commands below, on the resources they name. Encrypted data can also need
 
     Expected: Exit code 0 means no changes, 2 means there is a diff to read, and 1 means the plan failed.
 
-53. `google_firestore_database.x`: *Read.* Confirm Terraform tracks the resource you are about to restore.
+66. `google_firestore_database.x`: *Read.* Confirm Terraform tracks the resource you are about to restore.
 
     ```sh
     terraform -chdir=envs/prod state show google_firestore_database.x
@@ -445,7 +538,7 @@ For the commands below, on the resources they name. Encrypted data can also need
 
     Expected: The resource's recorded attributes are printed. "No instance found" means the address or root is wrong: stop.
 
-54. `google_firestore_database.x`: *Read.* Check point-in-time recovery and delete protection.
+67. `google_firestore_database.x`: *Read.* Check point-in-time recovery and delete protection.
 
     ```sh
     gcloud firestore databases describe --database <DATABASE_ID> --project acme-prod-1234
@@ -453,7 +546,7 @@ For the commands below, on the resources they name. Encrypted data can also need
 
     Expected: The database, with pointInTimeRecoveryEnablement and deleteProtectionState.
 
-55. `google_firestore_database.x`: *Change.* Back up the live database with an export. It is billed as reads.
+68. `google_firestore_database.x`: *Change.* Back up the live database with an export. It is billed as reads.
 
     ```sh
     gcloud firestore export gs://<BUCKET_NAME>/<EXPORT_PREFIX> --database <DATABASE_ID> --project acme-prod-1234
@@ -461,7 +554,7 @@ For the commands below, on the resources they name. Encrypted data can also need
 
     Expected: The export operation is returned or finishes without an error.
 
-56. `google_firestore_database.x`: *Change.* Point-in-time recovery on: clone the database as it was just before the damage into a new one. The time is a whole minute.
+69. `google_firestore_database.x`: *Change.* Point-in-time recovery on: clone the database as it was just before the damage into a new one. The time is a whole minute.
 
     ```sh
     gcloud firestore databases clone --source-database <DATABASE_RESOURCE_NAME> --snapshot-time <RESTORE_TIME_UTC> --destination-database <RESTORED_DATABASE_ID> --project acme-prod-1234
@@ -469,7 +562,7 @@ For the commands below, on the resources they name. Encrypted data can also need
 
     Expected: A clone operation is started without an error.
 
-57. `google_firestore_database.x`: *Read.* Otherwise list the scheduled backups.
+70. `google_firestore_database.x`: *Read.* Otherwise list the scheduled backups.
 
     ```sh
     gcloud firestore backups list --location europe-west2 --project acme-prod-1234
@@ -477,7 +570,7 @@ For the commands below, on the resources they name. Encrypted data can also need
 
     Expected: The backups with their names and snapshot times.
 
-58. `google_firestore_database.x`: *Change.* Restore the chosen backup into a new database. `<BACKUP_ID>` is its full name from the list.
+71. `google_firestore_database.x`: *Change.* Restore the chosen backup into a new database. `<BACKUP_ID>` is its full name from the list.
 
     ```sh
     gcloud firestore databases restore --source-backup <BACKUP_ID> --destination-database <RESTORED_DATABASE_ID> --project acme-prod-1234
@@ -485,7 +578,7 @@ For the commands below, on the resources they name. Encrypted data can also need
 
     Expected: A restore operation is started without an error.
 
-59. `google_firestore_database.x`: *Read.* Check the new database exists, then compare documents. Security rules do not come with it: deploy them again.
+72. `google_firestore_database.x`: *Read.* Check the new database exists, then compare documents. Security rules and time-to-live policies do not come with it: set them again.
 
     ```sh
     gcloud firestore databases describe --database <RESTORED_DATABASE_ID> --project acme-prod-1234
@@ -493,9 +586,9 @@ For the commands below, on the resources they name. Encrypted data can also need
 
     Expected: The new database is described.
 
-60. `google_firestore_database.x`: Cut over: point the application at the restored copy, then watch error rates.
+73. `google_firestore_database.x`: Cut over: point the application at the restored copy, then watch error rates.
 
-61. `google_firestore_database.x`: *Change.* Terraform: release the address from the old database. It keeps running; delete it by hand once the new one has carried traffic.
+74. `google_firestore_database.x`: *Change.* Terraform: release the address from the old database. It keeps running; delete it by hand once the new one has carried traffic.
 
     ```sh
     terraform -chdir=envs/prod state rm google_firestore_database.x
@@ -503,7 +596,7 @@ For the commands below, on the resources they name. Encrypted data can also need
 
     Expected: Terraform reports that it removed one resource instance. The resource itself keeps running.
 
-62. `google_firestore_database.x`: *Change.* Import the restored database under the same address. `<IMPORT_ID>` is its identifier.
+75. `google_firestore_database.x`: *Change.* Import the restored database under the same address. `<IMPORT_ID>` is its identifier.
 
     ```sh
     terraform -chdir=envs/prod import google_firestore_database.x <IMPORT_ID>
@@ -511,9 +604,9 @@ For the commands below, on the resources they name. Encrypted data can also need
 
     Expected: Terraform reports "Import successful".
 
-63. `google_firestore_database.x`: Change the name in the code to the restored one, and any setting the restore changed.
+76. `google_firestore_database.x`: Change the name in the code to the restored one, and any setting the restore changed.
 
-64. `google_firestore_database.x`: *Read.* Plan: expect no changes. A diff means the code and the restored database disagree: fix the code, not the database.
+77. `google_firestore_database.x`: *Read.* Plan: expect no changes. A diff means the code and the restored database disagree: fix the code, not the database.
 
     ```sh
     terraform -chdir=envs/prod plan -target=google_firestore_database.x
@@ -521,7 +614,7 @@ For the commands below, on the resources they name. Encrypted data can also need
 
     Expected: The plan ends without an error. Compare every change it lists with what the step says to expect.
 
-65. `google_firestore_database.x`: *Read.* Terraform: plan the whole root module. The targeted plan above hides what depends on the database, such as cluster instances, replicas and parameter or subnet groups. Exit code 2 means a diff: read every replace or destroy among those dependents, and fix the code or import them, before anything is applied.
+78. `google_firestore_database.x`: *Read.* Terraform: plan the whole root module. The targeted plan above hides what depends on the database, such as cluster instances, replicas and parameter or subnet groups. Exit code 2 means a diff: read every replace or destroy among those dependents, and fix the code or import them, before anything is applied.
 
     ```sh
     terraform -chdir=envs/prod plan -detailed-exitcode
@@ -529,7 +622,7 @@ For the commands below, on the resources they name. Encrypted data can also need
 
     Expected: Exit code 0 means no changes, 2 means there is a diff to read, and 1 means the plan failed.
 
-66. `google_redis_instance.x`: *Read.* Confirm Terraform tracks the resource you are about to restore.
+79. `google_redis_instance.x`: *Read.* Confirm Terraform tracks the resource you are about to restore.
 
     ```sh
     terraform -chdir=envs/prod state show google_redis_instance.x
@@ -537,7 +630,7 @@ For the commands below, on the resources they name. Encrypted data can also need
 
     Expected: The resource's recorded attributes are printed. "No instance found" means the address or root is wrong: stop.
 
-67. `google_redis_instance.x`: *Read.* Note the tier, size and version.
+80. `google_redis_instance.x`: *Read.* Note the tier, size, version, network, AUTH and in-transit encryption.
 
     ```sh
     gcloud redis instances describe <REDIS_NAME> --region europe-west2 --project acme-prod-1234
@@ -545,7 +638,7 @@ For the commands below, on the resources they name. Encrypted data can also need
 
     Expected: The tier, memory size and version.
 
-68. `google_redis_instance.x`: *Change.* Back up: export the live data to a bucket, under a new file name.
+81. `google_redis_instance.x`: *Change.* Back up: export the live data to a bucket, under a new file name.
 
     ```sh
     gcloud redis instances export gs://<BUCKET_NAME>/<DUMP_FILE> <REDIS_NAME> --region europe-west2 --project acme-prod-1234
@@ -553,15 +646,15 @@ For the commands below, on the resources they name. Encrypted data can also need
 
     Expected: The export finishes without an error.
 
-69. `google_redis_instance.x`: *Change.* Create a new instance for the restored data.
+82. `google_redis_instance.x`: *Change.* Create a new instance for the restored data, on the same network. Turn AUTH and in-transit encryption on if the old one has them: they are off unless asked for.
 
     ```sh
-    gcloud redis instances create <RESTORED_REDIS_NAME> --size <SIZE_GB> --tier <TIER> --region europe-west2 --project acme-prod-1234
+    gcloud redis instances create <RESTORED_REDIS_NAME> --size <SIZE_GB> --tier <TIER> --region europe-west2 --network <VPC_NETWORK> --project acme-prod-1234
     ```
 
     Expected: The new instance is created without an error.
 
-70. `google_redis_instance.x`: *Destroy.* Import the last good export into it. Here `<DUMP_FILE>` is that older export. An import overwrites its target: never name the live instance.
+83. `google_redis_instance.x`: *Destroy.* Import the last good export into it. Here `<DUMP_FILE>` is that older export. An import overwrites its target: never name the live instance.
 
     ```sh
     gcloud redis instances import gs://<BUCKET_NAME>/<DUMP_FILE> <RESTORED_REDIS_NAME> --region europe-west2 --project acme-prod-1234
@@ -569,7 +662,7 @@ For the commands below, on the resources they name. Encrypted data can also need
 
     Expected: The import finishes without an error.
 
-71. `google_redis_instance.x`: *Read.* Check it is READY, note the host and check the keys you expect.
+84. `google_redis_instance.x`: *Read.* Check it is READY, note the host and check the keys you expect.
 
     ```sh
     gcloud redis instances describe <RESTORED_REDIS_NAME> --region europe-west2 --project acme-prod-1234 --format="value(state,host,port)"
@@ -577,9 +670,9 @@ For the commands below, on the resources they name. Encrypted data can also need
 
     Expected: READY, the host and the port.
 
-72. `google_redis_instance.x`: Cut over: point the application at the restored copy, then watch error rates.
+85. `google_redis_instance.x`: Cut over: point the application at the restored copy, then watch error rates.
 
-73. `google_redis_instance.x`: *Change.* Terraform: release the address from the old instance. It keeps running; delete it by hand once the new one has carried traffic.
+86. `google_redis_instance.x`: *Change.* Terraform: release the address from the old instance. It keeps running; delete it by hand once the new one has carried traffic.
 
     ```sh
     terraform -chdir=envs/prod state rm google_redis_instance.x
@@ -587,7 +680,7 @@ For the commands below, on the resources they name. Encrypted data can also need
 
     Expected: Terraform reports that it removed one resource instance. The resource itself keeps running.
 
-74. `google_redis_instance.x`: *Change.* Import the restored instance under the same address. `<IMPORT_ID>` is its identifier.
+87. `google_redis_instance.x`: *Change.* Import the restored instance under the same address. `<IMPORT_ID>` is its identifier.
 
     ```sh
     terraform -chdir=envs/prod import google_redis_instance.x <IMPORT_ID>
@@ -595,9 +688,9 @@ For the commands below, on the resources they name. Encrypted data can also need
 
     Expected: Terraform reports "Import successful".
 
-75. `google_redis_instance.x`: Change the name in the code to the restored one, and any setting the restore changed.
+88. `google_redis_instance.x`: Change the name in the code to the restored one, and any setting the restore changed.
 
-76. `google_redis_instance.x`: *Read.* Plan: expect no changes. A diff means the code and the restored instance disagree: fix the code, not the instance.
+89. `google_redis_instance.x`: *Read.* Plan: expect no changes. A diff means the code and the restored instance disagree: fix the code, not the instance.
 
     ```sh
     terraform -chdir=envs/prod plan -target=google_redis_instance.x
@@ -605,7 +698,7 @@ For the commands below, on the resources they name. Encrypted data can also need
 
     Expected: The plan ends without an error. Compare every change it lists with what the step says to expect.
 
-77. `google_redis_instance.x`: *Read.* Terraform: plan the whole root module. The targeted plan above hides what depends on the instance, such as cluster instances, replicas and parameter or subnet groups. Exit code 2 means a diff: read every replace or destroy among those dependents, and fix the code or import them, before anything is applied.
+90. `google_redis_instance.x`: *Read.* Terraform: plan the whole root module. The targeted plan above hides what depends on the instance, such as cluster instances, replicas and parameter or subnet groups. Exit code 2 means a diff: read every replace or destroy among those dependents, and fix the code or import them, before anything is applied.
 
     ```sh
     terraform -chdir=envs/prod plan -detailed-exitcode
@@ -613,7 +706,7 @@ For the commands below, on the resources they name. Encrypted data can also need
 
     Expected: Exit code 0 means no changes, 2 means there is a diff to read, and 1 means the plan failed.
 
-78. `google_spanner_instance.x`: *Read.* Confirm Terraform tracks the resource you are about to restore.
+91. `google_spanner_instance.x`: *Read.* Confirm Terraform tracks the resource you are about to restore.
 
     ```sh
     terraform -chdir=envs/prod state show google_spanner_instance.x
@@ -621,7 +714,7 @@ For the commands below, on the resources they name. Encrypted data can also need
 
     Expected: The resource's recorded attributes are printed. "No instance found" means the address or root is wrong: stop.
 
-79. `google_spanner_instance.x`: *Read.* List the backups of the instance's databases.
+92. `google_spanner_instance.x`: *Read.* List the backups of the instance's databases.
 
     ```sh
     gcloud spanner backups list --instance <SPANNER_INSTANCE_ID> --project acme-prod-1234
@@ -629,7 +722,7 @@ For the commands below, on the resources they name. Encrypted data can also need
 
     Expected: The backups with their database, state and expiry.
 
-80. `google_spanner_instance.x`: *Change.* Back up the damaged database now.
+93. `google_spanner_instance.x`: *Change.* Back up the damaged database now.
 
     ```sh
     gcloud spanner backups create <SAFETY_SNAPSHOT_ID> --instance <SPANNER_INSTANCE_ID> --database <DATABASE_ID> --retention-period <RETENTION> --project acme-prod-1234
@@ -637,7 +730,7 @@ For the commands below, on the resources they name. Encrypted data can also need
 
     Expected: The backup is created without an error.
 
-81. `google_spanner_instance.x`: *Change.* Restore the chosen backup into a new database on the same instance.
+94. `google_spanner_instance.x`: *Change.* Restore the chosen backup into a new database on the same instance.
 
     ```sh
     gcloud spanner databases restore --source-backup <BACKUP_ID> --source-instance <SPANNER_INSTANCE_ID> --destination-database <RESTORED_DATABASE_ID> --destination-instance <SPANNER_INSTANCE_ID> --project acme-prod-1234
@@ -645,7 +738,7 @@ For the commands below, on the resources they name. Encrypted data can also need
 
     Expected: The database is restored without an error.
 
-82. `google_spanner_instance.x`: *Read.* Check it is READY, then compare row counts.
+95. `google_spanner_instance.x`: *Read.* Check it is READY, then compare row counts.
 
     ```sh
     gcloud spanner databases describe <RESTORED_DATABASE_ID> --instance <SPANNER_INSTANCE_ID> --project acme-prod-1234
@@ -653,9 +746,9 @@ For the commands below, on the resources they name. Encrypted data can also need
 
     Expected: The state is READY.
 
-83. `google_spanner_instance.x`: Cut over: point the application at the restored copy, then watch error rates.
+96. `google_spanner_instance.x`: Cut over: point the application at the restored copy, then watch error rates.
 
-84. `google_spanner_instance.x`: *Read.* Terraform: expect no changes. A diff means the restore touched something the code manages.
+97. `google_spanner_instance.x`: *Read.* Terraform: expect no changes. A diff means the restore touched something the code manages.
 
     ```sh
     terraform -chdir=envs/prod plan -target=google_spanner_instance.x
@@ -667,9 +760,27 @@ For the commands below, on the resources they name. Encrypted data can also need
 
 Only to undo the steps above. These are not part of a normal run.
 
-1. `google_alloydb_cluster.x`: Point the application back at the old cluster. Do this first; it is the only step that restores service. What was written to the restored cluster since the cut-over is not in the old one: copy across what matters.
+1. `google_alloydb_cluster.dr`: Point the application back at the old cluster. Do this first; it is the only step that restores service. What was written to the restored cluster since the cut-over is not in the old one: copy across what matters.
 
-2. `google_alloydb_cluster.x`: *Change.* Release the address from the restored cluster.
+2. `google_alloydb_cluster.dr`: *Change.* Release the address from the restored cluster.
+
+   ```sh
+   terraform -chdir=envs/prod state rm google_alloydb_cluster.dr
+   ```
+
+   Expected: Terraform reports that it removed one resource instance. The resource itself keeps running.
+
+3. `google_alloydb_cluster.dr`: *Change.* Import the old cluster back under the address, and revert the code change. `<IMPORT_ID>` is its identifier.
+
+   ```sh
+   terraform -chdir=envs/prod import google_alloydb_cluster.dr <IMPORT_ID>
+   ```
+
+   Expected: Terraform reports "Import successful".
+
+4. `google_alloydb_cluster.x`: Point the application back at the old cluster. Do this first; it is the only step that restores service. What was written to the restored cluster since the cut-over is not in the old one: copy across what matters.
+
+5. `google_alloydb_cluster.x`: *Change.* Release the address from the restored cluster.
 
    ```sh
    terraform -chdir=envs/prod state rm google_alloydb_cluster.x
@@ -677,7 +788,7 @@ Only to undo the steps above. These are not part of a normal run.
 
    Expected: Terraform reports that it removed one resource instance. The resource itself keeps running.
 
-3. `google_alloydb_cluster.x`: *Change.* Import the old cluster back under the address, and revert the code change. `<IMPORT_ID>` is its identifier.
+6. `google_alloydb_cluster.x`: *Change.* Import the old cluster back under the address, and revert the code change. `<IMPORT_ID>` is its identifier.
 
    ```sh
    terraform -chdir=envs/prod import google_alloydb_cluster.x <IMPORT_ID>
@@ -685,11 +796,11 @@ Only to undo the steps above. These are not part of a normal run.
 
    Expected: Terraform reports "Import successful".
 
-4. `google_bigquery_dataset.x`: Delete the restored tables. The live tables were not changed.
+7. `google_bigquery_dataset.x`: Delete the restored tables. The live tables were not changed.
 
-5. `google_bigtable_instance.x`: Delete the restored table. The live table was not changed.
+8. `google_bigtable_instance.x`: Delete the restored table. The live table was not changed.
 
-6. `google_compute_disk.x`: *Destroy.* Stop writes to the new disk first, then detach it. It stays, with whatever was written to it.
+9. `google_compute_disk.x`: *Destroy.* Stop writes to the new disk first, then detach it. It stays, with whatever was written to it.
 
    ```sh
    gcloud compute instances detach-disk <VM_NAME> --disk <NEW_DISK_NAME> --zone <ZONE> --project acme-prod-1234
@@ -697,33 +808,33 @@ Only to undo the steps above. These are not part of a normal run.
 
    Expected: The instance is updated without an error.
 
-7. `google_compute_disk.x`: *Change.* Attach the old disk again.
+10. `google_compute_disk.x`: *Change.* Attach the old disk again.
 
-   ```sh
-   gcloud compute instances attach-disk <VM_NAME> --disk <DISK_NAME> --zone <ZONE> --project acme-prod-1234
-   ```
+    ```sh
+    gcloud compute instances attach-disk <VM_NAME> --disk <DISK_NAME> --zone <ZONE> --project acme-prod-1234
+    ```
 
-   Expected: The instance is updated without an error.
+    Expected: The instance is updated without an error.
 
-8. `google_compute_disk.x`: *Change.* Release the address from the restored disk.
+11. `google_compute_disk.x`: *Change.* Release the address from the restored disk.
 
-   ```sh
-   terraform -chdir=envs/prod state rm google_compute_disk.x
-   ```
+    ```sh
+    terraform -chdir=envs/prod state rm google_compute_disk.x
+    ```
 
-   Expected: Terraform reports that it removed one resource instance. The resource itself keeps running.
+    Expected: Terraform reports that it removed one resource instance. The resource itself keeps running.
 
-9. `google_compute_disk.x`: *Change.* Import the old disk back under the address, and revert the code change. `<IMPORT_ID>` is its identifier.
+12. `google_compute_disk.x`: *Change.* Import the old disk back under the address, and revert the code change. `<IMPORT_ID>` is its identifier.
 
-   ```sh
-   terraform -chdir=envs/prod import google_compute_disk.x <IMPORT_ID>
-   ```
+    ```sh
+    terraform -chdir=envs/prod import google_compute_disk.x <IMPORT_ID>
+    ```
 
-   Expected: Terraform reports "Import successful".
+    Expected: Terraform reports "Import successful".
 
-10. `google_filestore_instance.x`: Point the application back at the old instance. Do this first; it is the only step that restores service. What was written to the restored instance since the cut-over is not in the old one: copy across what matters.
+13. `google_filestore_instance.x`: Point the application back at the old instance. Do this first; it is the only step that restores service. What was written to the restored instance since the cut-over is not in the old one: copy across what matters.
 
-11. `google_filestore_instance.x`: *Change.* Release the address from the restored instance.
+14. `google_filestore_instance.x`: *Change.* Release the address from the restored instance.
 
     ```sh
     terraform -chdir=envs/prod state rm google_filestore_instance.x
@@ -731,7 +842,7 @@ Only to undo the steps above. These are not part of a normal run.
 
     Expected: Terraform reports that it removed one resource instance. The resource itself keeps running.
 
-12. `google_filestore_instance.x`: *Change.* Import the old instance back under the address, and revert the code change. `<IMPORT_ID>` is its identifier.
+15. `google_filestore_instance.x`: *Change.* Import the old instance back under the address, and revert the code change. `<IMPORT_ID>` is its identifier.
 
     ```sh
     terraform -chdir=envs/prod import google_filestore_instance.x <IMPORT_ID>
@@ -739,9 +850,9 @@ Only to undo the steps above. These are not part of a normal run.
 
     Expected: Terraform reports "Import successful".
 
-13. `google_firestore_database.x`: Point the application back at the old database. Do this first; it is the only step that restores service. What was written to the restored database since the cut-over is not in the old one: copy across what matters.
+16. `google_firestore_database.x`: Point the application back at the old database. Do this first; it is the only step that restores service. What was written to the restored database since the cut-over is not in the old one: copy across what matters.
 
-14. `google_firestore_database.x`: *Change.* Release the address from the restored database.
+17. `google_firestore_database.x`: *Change.* Release the address from the restored database.
 
     ```sh
     terraform -chdir=envs/prod state rm google_firestore_database.x
@@ -749,7 +860,7 @@ Only to undo the steps above. These are not part of a normal run.
 
     Expected: Terraform reports that it removed one resource instance. The resource itself keeps running.
 
-15. `google_firestore_database.x`: *Change.* Import the old database back under the address, and revert the code change. `<IMPORT_ID>` is its identifier.
+18. `google_firestore_database.x`: *Change.* Import the old database back under the address, and revert the code change. `<IMPORT_ID>` is its identifier.
 
     ```sh
     terraform -chdir=envs/prod import google_firestore_database.x <IMPORT_ID>
@@ -757,9 +868,9 @@ Only to undo the steps above. These are not part of a normal run.
 
     Expected: Terraform reports "Import successful".
 
-16. `google_redis_instance.x`: Point the application back at the old instance. Do this first; it is the only step that restores service. What was written to the restored instance since the cut-over is not in the old one: copy across what matters.
+19. `google_redis_instance.x`: Point the application back at the old instance. Do this first; it is the only step that restores service. What was written to the restored instance since the cut-over is not in the old one: copy across what matters.
 
-17. `google_redis_instance.x`: *Change.* Release the address from the restored instance.
+20. `google_redis_instance.x`: *Change.* Release the address from the restored instance.
 
     ```sh
     terraform -chdir=envs/prod state rm google_redis_instance.x
@@ -767,7 +878,7 @@ Only to undo the steps above. These are not part of a normal run.
 
     Expected: Terraform reports that it removed one resource instance. The resource itself keeps running.
 
-18. `google_redis_instance.x`: *Change.* Import the old instance back under the address, and revert the code change. `<IMPORT_ID>` is its identifier.
+21. `google_redis_instance.x`: *Change.* Import the old instance back under the address, and revert the code change. `<IMPORT_ID>` is its identifier.
 
     ```sh
     terraform -chdir=envs/prod import google_redis_instance.x <IMPORT_ID>
@@ -775,4 +886,4 @@ Only to undo the steps above. These are not part of a normal run.
 
     Expected: Terraform reports "Import successful".
 
-19. `google_spanner_instance.x`: Point the application back at the old database. It was not changed.
+22. `google_spanner_instance.x`: Point the application back at the old database. It was not changed.

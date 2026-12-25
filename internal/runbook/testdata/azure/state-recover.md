@@ -6,7 +6,7 @@ Run the commands from the repository root. They use `terraform`; use `tofu` if y
 
 ## Resources
 
-Every resource of this environment (30): the catalogue lists them.
+Every resource of this environment (34): the catalogue lists them.
 
 ## Before you start
 

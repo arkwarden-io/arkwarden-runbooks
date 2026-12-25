@@ -104,7 +104,7 @@ const ( //nolint:gosec // G101: command templates with placeholders, not credent
 	awsSearchDescribe = `aws opensearch describe-domain --region {region} --domain-name <DOMAIN_NAME> --query "DomainStatus.[Processing,EngineVersion,Endpoint,Endpoints]"`
 
 	// EBS.
-	awsVolumeDescribe     = `aws ec2 describe-volumes --region {region} --volume-ids <VOLUME_ID> --query "Volumes[0].[AvailabilityZone,VolumeType,Size,Attachments]"`
+	awsVolumeDescribe     = `aws ec2 describe-volumes --region {region} --volume-ids <VOLUME_ID> --query "Volumes[0].[AvailabilityZone,VolumeType,Size,Iops,Throughput,Attachments]"`
 	awsVolumeSnapshot     = `aws ec2 create-snapshot --region {region} --volume-id <VOLUME_ID> --description <DESCRIPTION>`
 	awsVolumeSnapshotWait = `aws ec2 wait snapshot-completed --region {region} --snapshot-ids <SAFETY_SNAPSHOT_ID>`
 	awsVolumeSnapshots    = `aws ec2 describe-snapshots --region {region} --filters Name=volume-id,Values=<VOLUME_ID> --query "Snapshots[].[SnapshotId,StartTime,State]" --output table`
@@ -198,11 +198,11 @@ const ( //nolint:gosec // G101: command templates with placeholders, not credent
 	gcFirestoreStatus   = `gcloud firestore databases describe --database <RESTORED_DATABASE_ID> --project {account}`
 
 	// Memorystore for Redis.
-	gcRedisDescribe = `gcloud redis instances describe <REDIS_NAME> --region {region} --project {account}`                                            //nolint:gosec // G101: a command template, not a credential //nolint:gosec // G101: a command template, not a credential //nolint:gosec // G101: a command template, not a credential //nolint:gosec // G101: a command template, not a credential //nolint:gosec // G101: a command template, not a credential
-	gcRedisExport   = `gcloud redis instances export gs://<BUCKET_NAME>/<DUMP_FILE> <REDIS_NAME> --region {region} --project {account}`               //nolint:gosec // G101: a command template, not a credential
-	gcRedisCreate   = `gcloud redis instances create <RESTORED_REDIS_NAME> --size <SIZE_GB> --tier <TIER> --region {region} --project {account}`      //nolint:gosec // G101: a command template, not a credential
-	gcRedisImport   = `gcloud redis instances import gs://<BUCKET_NAME>/<DUMP_FILE> <RESTORED_REDIS_NAME> --region {region} --project {account}`      //nolint:gosec // G101: a command template, not a credential
-	gcRedisStatus   = `gcloud redis instances describe <RESTORED_REDIS_NAME> --region {region} --project {account} --format="value(state,host,port)"` //nolint:gosec // G101: a command template, not a credential
+	gcRedisDescribe = `gcloud redis instances describe <REDIS_NAME> --region {region} --project {account}`                                                               //nolint:gosec // G101: a command template, not a credential
+	gcRedisExport   = `gcloud redis instances export gs://<BUCKET_NAME>/<DUMP_FILE> <REDIS_NAME> --region {region} --project {account}`                                  //nolint:gosec // G101: a command template, not a credential
+	gcRedisCreate   = `gcloud redis instances create <RESTORED_REDIS_NAME> --size <SIZE_GB> --tier <TIER> --region {region} --network <VPC_NETWORK> --project {account}` //nolint:gosec // G101: a command template, not a credential
+	gcRedisImport   = `gcloud redis instances import gs://<BUCKET_NAME>/<DUMP_FILE> <RESTORED_REDIS_NAME> --region {region} --project {account}`                         //nolint:gosec // G101: a command template, not a credential
+	gcRedisStatus   = `gcloud redis instances describe <RESTORED_REDIS_NAME> --region {region} --project {account} --format="value(state,host,port)"`                    //nolint:gosec // G101: a command template, not a credential
 
 	// Spanner.
 	gcSpannerBackups = `gcloud spanner backups list --instance <SPANNER_INSTANCE_ID> --project {account}`

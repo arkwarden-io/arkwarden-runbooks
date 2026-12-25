@@ -71,9 +71,11 @@ var classByCommand = map[string]Class{
 	"gcloud compute instances reset":                    Destroy, // hard power cycle
 	"aws autoscaling cancel-instance-refresh":           Change,
 	"aws ec2 reboot-instances":                          Change,
-	"aws eks update-kubeconfig":                         Read, // the operator's kubeconfig only
-	"aws s3 sync":                                       Read, // to a local directory
-	"az network dns zone export":                        Read, // to a local file
+	"az sql db replica set-primary":                     Destroy, // moves the primary, can lose data
+	"az sql failover-group set-primary":                 Destroy, // the same, for the whole group
+	"aws eks update-kubeconfig":                         Read,    // the operator's kubeconfig only
+	"aws s3 sync":                                       Read,    // to a local directory
+	"az network dns zone export":                        Read,    // to a local file
 	"az network private-dns zone export":                Read,
 	"gcloud dns record-sets export":                     Read,
 	"git grep":                                          Read,

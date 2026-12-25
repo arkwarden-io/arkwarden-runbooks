@@ -148,7 +148,7 @@ Stable ids, shared by `runbook` and `controls`:
 | `key-rotate` | KMS keys (KMS, Key Vault keys, Cloud KMS) |
 | `cert-renew` | managed certificates (ACM, App Service certs, Certificate Manager) |
 | `service-scale` | compute that scales (ASG, ECS, AKS, App Service, GKE, Cloud Run) |
-| `region-failover` | a resource type that `db-restore`, `storage-restore`, `secret-rotate`, `key-rotate`, `cert-renew` or `service-scale` covers and that has resources in two or more regions |
+| `region-failover` | a resource type that `db-restore`, `storage-restore`, `secret-rotate`, `key-rotate`, `cert-renew` or `service-scale` covers, or `google_alloydb_cluster`, and that has resources in two or more regions; or an `azurerm_mssql_failover_group` |
 | `data-restore` | other data stores: tables, caches, search, warehouses, disks and file systems |
 | `state-recover` | every root module that declares a resource, by its backend type |
 | `service-diagnose` | compute, clusters and load balancers |

@@ -135,6 +135,21 @@ var permissions = map[string][]string{
 	azTMEnable:        {azTMRead, azTMWrite},
 	gcDNSList:         {"dns.resourceRecordSets.list"},
 	gcDNSUpdate:       {"dns.changes.create", "dns.resourceRecordSets.update"},
+
+	azSQLLinks:      {"Microsoft.Sql/servers/databases/replicationLinks/read"},
+	azSQLPromote:    {"Microsoft.Sql/servers/databases/replicationLinks/read", "Microsoft.Sql/servers/databases/replicationLinks/forceFailoverAllowDataLoss/action"},
+	azSQLFailBack:   {"Microsoft.Sql/servers/databases/replicationLinks/read", "Microsoft.Sql/servers/databases/replicationLinks/failover/action"},
+	azGroupRole:     {"Microsoft.Sql/servers/failoverGroups/read"},
+	azGroupPromote:  {"Microsoft.Sql/servers/failoverGroups/read", "Microsoft.Sql/servers/failoverGroups/forceFailoverAllowDataLoss/action"},
+	azGroupFailBack: {"Microsoft.Sql/servers/failoverGroups/read", "Microsoft.Sql/servers/failoverGroups/failover/action"},
+	azPGPromote:     {"Microsoft.DBforPostgreSQL/flexibleServers/read", "Microsoft.DBforPostgreSQL/flexibleServers/write"},
+	azPGPromoted:    {"Microsoft.DBforPostgreSQL/flexibleServers/read"},
+	azMySQLPromote:  {"Microsoft.DBforMySQL/flexibleServers/read", "Microsoft.DBforMySQL/flexibleServers/write"},
+	azMySQLPromoted: {"Microsoft.DBforMySQL/flexibleServers/read"},
+	gcSQLPromote:    {"cloudsql.instances.promoteReplica"},
+	gcSQLPromoted:   {"cloudsql.instances.get"},
+	gcAlloyPromote:  {"alloydb.clusters.promote"},
+	gcAlloyPromoted: {"alloydb.clusters.get"},
 }
 
 const (

@@ -16,7 +16,7 @@ Run the commands from the repository root. They use `terraform`; use `tofu` if y
 - Owner: Not recorded
 - Escalation: Not recorded
 - Last tested: Not recorded
-- Service impact: An interruption for clients until DNS answers change. Writes not yet replicated are lost, and a promotion cannot be undone.
+- Service impact: An interruption for clients until DNS answers change. Writes not yet replicated are lost, and promoting a replica cannot be undone.
 - Recovery targets: Not recorded
 
 ### Permissions needed
@@ -164,7 +164,7 @@ For the commands below, on the resources they name. Encrypted data can also need
     aws route53 wait resource-record-sets-changed --id <CHANGE_ID>
     ```
 
-    Expected: The command returns with no output once the change is INSYNC.
+    Expected: The command returns with no output once the change is INSYNC. If it gives up first (exit code 255), run it again.
 
 19. *Read.* Check what Route 53 answers now.
 

@@ -72,7 +72,7 @@ func azureKey(r estate.Resource) []Step {
 		cmd(r, "Record the current versions. The version is the last part of each kid.", azKeyVersions),
 		cmd(r, "Rotate now. This creates a new version and makes it the latest.", azKeyRotate),
 		cmd(r, "Check the new version exists and is enabled.", azKeyVersions),
-		note(r, "Services that use the key by its versionless ID, such as storage and disk encryption with customer-managed keys, pick up the new version themselves; others need the new version ID."),
+		note(r, "Services that use the key by its versionless ID, such as storage encryption with a customer-managed key, or disk encryption with automatic key rotation on, pick up the new version themselves; others need the new version ID."),
 		cmd(r, "Terraform: expect no changes. A diff on the rotation policy means the code disagrees with the key: set it in the code.", tfPlanTarget),
 		note(r, "Rollback: old versions stay enabled and still decrypt. Point any consumer that broke at the previous version ID. Do not disable or delete versions that hold data."),
 	}

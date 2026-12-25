@@ -64,7 +64,7 @@ For the commands below, on the resources they name. Encrypted data can also need
 
    Expected: The versions are listed; after a rotation there is one more, enabled.
 
-5. `azurerm_key_vault_key.disk`: Services that use the key by its versionless ID, such as storage and disk encryption with customer-managed keys, pick up the new version themselves; others need the new version ID.
+5. `azurerm_key_vault_key.disk`: Services that use the key by its versionless ID, such as storage encryption with a customer-managed key, or disk encryption with automatic key rotation on, pick up the new version themselves; others need the new version ID.
 
 6. `azurerm_key_vault_key.disk`: *Read.* Terraform: expect no changes. A diff on the rotation policy means the code disagrees with the key: set it in the code.
 

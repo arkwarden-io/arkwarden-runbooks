@@ -66,7 +66,7 @@ func dynamoTable(r estate.Resource) []Step {
 		st{"Without it, list the backups.", awsDDBBackups},
 		st{"Restore the chosen backup to a new table.", awsDDBRestoreBackup},
 		st{"Wait until the new table exists.", awsDDBWait},
-		st{"Check it is ACTIVE and compare items. A restore does not copy auto scaling, alarms, tags, streams, time to live or policies: set them again, in the code where the code has them.", awsDDBStatus},
+		st{"Check it is ACTIVE and compare items. A restore does not copy auto scaling, alarms, tags, streams, time to live, point-in-time recovery or policies: set them again, in the code where the code has them.", awsDDBStatus},
 	)
 }
 
@@ -136,11 +136,11 @@ func searchDomain(r estate.Resource) []Step {
 
 func ebsVolume(r estate.Resource) []Step {
 	return restoreInto(r, "volume",
-		st{"Note the zone, type, size and which instance and device the volume is attached to.", awsVolumeDescribe},
+		st{"Note the zone, type, size, IOPS, throughput and which instance and device the volume is attached to.", awsVolumeDescribe},
 		st{"Back up the live volume with a snapshot.", awsVolumeSnapshot},
 		st{"Wait until the snapshot is complete. <SAFETY_SNAPSHOT_ID> here is the ID the last command returned.", awsVolumeSnapshotWait},
 		st{"List the snapshots and pick the last good one.", awsVolumeSnapshots},
-		st{"Create a new volume from it in the same zone.", awsVolumeCreate},
+		st{"Create a new volume from it in the same zone. io1 and io2 need --iops. gp3 gets the default IOPS and throughput unless you give --iops and --throughput.", awsVolumeCreate},
 		st{"Wait until it is available.", awsVolumeWait},
 		st{"Stop writes to the old volume first (unmount it or stop the instance), then detach it. The volume itself stays.", awsVolumeDetach},
 		st{"Wait until the old volume is detached. Detaching takes a moment, and the device is in use until then.", awsVolumeDetachWait},
@@ -195,7 +195,7 @@ func managedInstance(r estate.Resource) []Step {
 
 func azureRedis(r estate.Resource) []Step {
 	return restoreInto(r, "cache",
-		st{"Note the SKU. Export and import need the Premium or Enterprise tier.", azRedisShow},
+		st{"Note the SKU. Export and import need the Premium tier.", azRedisShow},
 		st{"Back up: export the live cache to blob storage. The cache's managed identity needs access to the container.", azRedisExport},
 		st{"Create a new cache with the same settings as the code gives the old one. Then import the last good export into it. An import overwrites its target: never name the live cache.", azRedisImport},
 		st{"Check it has finished, note the host name and check the keys you expect.", azRedisStatus},
@@ -261,15 +261,15 @@ func firestoreDatabase(r estate.Resource) []Step {
 		st{"Point-in-time recovery on: clone the database as it was just before the damage into a new one. The time is a whole minute.", gcFirestoreClone},
 		st{"Otherwise list the scheduled backups.", gcFirestoreBackups},
 		st{"Restore the chosen backup into a new database. <BACKUP_ID> is its full name from the list.", gcFirestoreRestore},
-		st{"Check the new database exists, then compare documents. Security rules do not come with it: deploy them again.", gcFirestoreStatus},
+		st{"Check the new database exists, then compare documents. Security rules and time-to-live policies do not come with it: set them again.", gcFirestoreStatus},
 	)
 }
 
 func memorystoreRedis(r estate.Resource) []Step {
 	return restoreInto(r, "instance",
-		st{"Note the tier, size and version.", gcRedisDescribe},
+		st{"Note the tier, size, version, network, AUTH and in-transit encryption.", gcRedisDescribe},
 		st{"Back up: export the live data to a bucket, under a new file name.", gcRedisExport},
-		st{"Create a new instance for the restored data.", gcRedisCreate},
+		st{"Create a new instance for the restored data, on the same network. Turn AUTH and in-transit encryption on if the old one has them: they are off unless asked for.", gcRedisCreate},
 		st{"Import the last good export into it. Here <DUMP_FILE> is that older export. An import overwrites its target: never name the live instance.", gcRedisImport},
 		st{"Check it is READY, note the host and check the keys you expect.", gcRedisStatus},
 	)

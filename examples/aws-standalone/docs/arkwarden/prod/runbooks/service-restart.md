@@ -55,7 +55,7 @@ For the commands below, on the resources they name. Encrypted data can also need
    aws ecs wait services-stable --region <REGION> --cluster <ECS_CLUSTER_NAME> --services <ECS_SERVICE_NAME>
    ```
 
-   Expected: The command returns with no output once the service is stable.
+   Expected: The command returns with no output once the service is stable. If it gives up first (exit code 255), run it again.
 
 4. `module.service.aws_ecs_service.this`: *Read.* Check the running count matches the desired count.
 

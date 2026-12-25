@@ -155,7 +155,7 @@ For the commands below, on the resources they name. Encrypted data can also need
     aws docdb wait db-instance-available --region eu-west-1 --db-instance-identifier <RESTORED_DB_INSTANCE_ID>
     ```
 
-    Expected: The command returns with no output once the instance is available.
+    Expected: The command returns with no output once the instance is available. If it gives up first (exit code 255), run it again.
 
 11. `aws_docdb_cluster.x`: *Read.* Get the endpoint, then check the data.
 
@@ -255,9 +255,9 @@ For the commands below, on the resources they name. Encrypted data can also need
     aws dynamodb wait table-exists --region eu-west-1 --table-name <RESTORED_TABLE_NAME>
     ```
 
-    Expected: The command returns with no output once the table exists.
+    Expected: The command returns with no output once the table exists. If it gives up first (exit code 255), run it again.
 
-25. `aws_dynamodb_table.x`: *Read.* Check it is ACTIVE and compare items. A restore does not copy auto scaling, alarms, tags, streams, time to live or policies: set them again, in the code where the code has them.
+25. `aws_dynamodb_table.x`: *Read.* Check it is ACTIVE and compare items. A restore does not copy auto scaling, alarms, tags, streams, time to live, point-in-time recovery or policies: set them again, in the code where the code has them.
 
     ```sh
     aws dynamodb describe-table --region eu-west-1 --table-name <RESTORED_TABLE_NAME> --query "Table.[TableStatus,ItemCount,TableArn]"
@@ -309,13 +309,13 @@ For the commands below, on the resources they name. Encrypted data can also need
 
     Expected: The resource's recorded attributes are printed. "No instance found" means the address or root is wrong: stop.
 
-33. `aws_ebs_volume.x`: *Read.* Note the zone, type, size and which instance and device the volume is attached to.
+33. `aws_ebs_volume.x`: *Read.* Note the zone, type, size, IOPS, throughput and which instance and device the volume is attached to.
 
     ```sh
-    aws ec2 describe-volumes --region eu-west-1 --volume-ids <VOLUME_ID> --query "Volumes[0].[AvailabilityZone,VolumeType,Size,Attachments]"
+    aws ec2 describe-volumes --region eu-west-1 --volume-ids <VOLUME_ID> --query "Volumes[0].[AvailabilityZone,VolumeType,Size,Iops,Throughput,Attachments]"
     ```
 
-    Expected: The zone, type, size and attachment of the volume.
+    Expected: The zone, type, size, IOPS, throughput and attachment of the volume.
 
 34. `aws_ebs_volume.x`: *Change.* Back up the live volume with a snapshot.
 
@@ -331,7 +331,7 @@ For the commands below, on the resources they name. Encrypted data can also need
     aws ec2 wait snapshot-completed --region eu-west-1 --snapshot-ids <SAFETY_SNAPSHOT_ID>
     ```
 
-    Expected: The command returns with no output once the snapshot is complete.
+    Expected: The command returns with no output once the snapshot is complete. If it gives up first (exit code 255), run it again.
 
 36. `aws_ebs_volume.x`: *Read.* List the snapshots and pick the last good one.
 
@@ -341,7 +341,7 @@ For the commands below, on the resources they name. Encrypted data can also need
 
     Expected: A table of the volume's snapshots with their times.
 
-37. `aws_ebs_volume.x`: *Change.* Create a new volume from it in the same zone.
+37. `aws_ebs_volume.x`: *Change.* Create a new volume from it in the same zone. io1 and io2 need --iops. gp3 gets the default IOPS and throughput unless you give --iops and --throughput.
 
     ```sh
     aws ec2 create-volume --region eu-west-1 --snapshot-id <SNAPSHOT_ID> --availability-zone <AVAILABILITY_ZONE> --volume-type <VOLUME_TYPE>
@@ -355,7 +355,7 @@ For the commands below, on the resources they name. Encrypted data can also need
     aws ec2 wait volume-available --region eu-west-1 --volume-ids <NEW_VOLUME_ID>
     ```
 
-    Expected: The command returns with no output once the volume is available.
+    Expected: The command returns with no output once the volume is available. If it gives up first (exit code 255), run it again.
 
 39. `aws_ebs_volume.x`: *Destroy.* Stop writes to the old volume first (unmount it or stop the instance), then detach it. The volume itself stays.
 
@@ -371,7 +371,7 @@ For the commands below, on the resources they name. Encrypted data can also need
     aws ec2 wait volume-available --region eu-west-1 --volume-ids <VOLUME_ID>
     ```
 
-    Expected: The command returns with no output once the volume is available.
+    Expected: The command returns with no output once the volume is available. If it gives up first (exit code 255), run it again.
 
 41. `aws_ebs_volume.x`: *Change.* Attach the new volume on the same device, mount it and check the files.
 
@@ -549,7 +549,7 @@ For the commands below, on the resources they name. Encrypted data can also need
     aws elasticache wait cache-cluster-available --region eu-west-1 --cache-cluster-id <RESTORED_CACHE_CLUSTER_ID>
     ```
 
-    Expected: The command returns with no output once the cluster is available.
+    Expected: The command returns with no output once the cluster is available. If it gives up first (exit code 255), run it again.
 
 67. `aws_elasticache_cluster.x`: *Read.* Note its endpoint and check the keys you expect are there.
 
@@ -633,7 +633,7 @@ For the commands below, on the resources they name. Encrypted data can also need
     aws elasticache wait replication-group-available --region eu-west-1 --replication-group-id <RESTORED_REPLICATION_GROUP_ID>
     ```
 
-    Expected: The command returns with no output once the group is available.
+    Expected: The command returns with no output once the group is available. If it gives up first (exit code 255), run it again.
 
 79. `aws_elasticache_replication_group.x`: *Read.* Note its endpoint and check the keys you expect are there.
 
@@ -749,7 +749,7 @@ For the commands below, on the resources they name. Encrypted data can also need
     aws neptune wait db-instance-available --region eu-west-1 --db-instance-identifier <RESTORED_DB_INSTANCE_ID>
     ```
 
-    Expected: The command returns with no output once the instance is available.
+    Expected: The command returns with no output once the instance is available. If it gives up first (exit code 255), run it again.
 
 95. `aws_neptune_cluster.x`: *Read.* Get the endpoint, then check the data.
 
@@ -859,7 +859,7 @@ For the commands below, on the resources they name. Encrypted data can also need
      aws redshift wait snapshot-available --region eu-west-1 --snapshot-identifier <SAFETY_SNAPSHOT_ID>
      ```
 
-     Expected: The command returns with no output once the snapshot is available.
+     Expected: The command returns with no output once the snapshot is available. If it gives up first (exit code 255), run it again.
 
 114. `aws_redshift_cluster.x`: *Change.* Restore the chosen snapshot to a new cluster, in the same network and with the same parameter group.
 
@@ -875,7 +875,7 @@ For the commands below, on the resources they name. Encrypted data can also need
      aws redshift wait cluster-restored --region eu-west-1 --cluster-identifier <RESTORED_REDSHIFT_CLUSTER_ID>
      ```
 
-     Expected: The command returns with no output once the restore has finished.
+     Expected: The command returns with no output once the restore has finished. If it gives up first (exit code 255), run it again.
 
 116. `aws_redshift_cluster.x`: *Read.* Check it is available, note the endpoint and compare row counts.
 
@@ -975,7 +975,7 @@ Only to undo the steps above. These are not part of a normal run.
    aws ec2 wait volume-available --region eu-west-1 --volume-ids <NEW_VOLUME_ID>
    ```
 
-   Expected: The command returns with no output once the volume is available.
+   Expected: The command returns with no output once the volume is available. If it gives up first (exit code 255), run it again.
 
 9. `aws_ebs_volume.x`: *Change.* Attach the old volume again.
 

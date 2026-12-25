@@ -126,7 +126,8 @@ var restartRecipes = map[string]recipe{
 	"aws_instance": fixed(
 		st{"Check the current state and status checks.", awsEC2Status},
 		st{"Reboot the instance. It stays on the same host and keeps its addresses.", awsEC2Reboot},
-		st{"Wait until both status checks pass.", awsEC2Wait},
+		st{"The reboot starts after the command returns, and the status checks can still read ok. After a few minutes, sign in to the instance and check that `uptime -s` is later than the reboot command.", ""},
+		st{"Then check that both status checks pass.", awsEC2Wait},
 		st{"Rollback: if it does not come back, stop it. This moves it to other hardware on the next start, and instance store data is lost: copy what you need first.", awsEC2Stop},
 		st{"Rollback: wait until it has stopped.", awsEC2Stopped},
 		st{"Rollback: start it again. A public address that is not an Elastic IP changes.", awsEC2Start},
@@ -160,7 +161,7 @@ var restartRecipes = map[string]recipe{
 	"google_compute_instance": fixed(
 		st{"Check the current status.", gcVMStatus},
 		st{"Reset the instance. This is a hard power cycle: unsaved data in memory is lost.", gcVMReset},
-		st{"Check it reads RUNNING and the start time is new.", gcVMStatus},
+		st{"Check it reads RUNNING. Then sign in and check that `uptime -s` is later than the reset command.", gcVMStatus},
 		st{"Rollback: a reset cannot be undone. If the instance is stopped, start it.", gcVMStart},
 	),
 	"google_compute_instance_group_manager": fixed(

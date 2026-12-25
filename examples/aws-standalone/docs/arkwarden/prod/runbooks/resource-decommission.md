@@ -76,7 +76,7 @@ For the commands below, on the resources they name. Encrypted data can also need
    aws rds wait db-snapshot-available --region <REGION> --db-snapshot-identifier <FINAL_SNAPSHOT_ID>
    ```
 
-   Expected: The command returns with no output once the snapshot is available.
+   Expected: The command returns with no output once the snapshot is available. If it gives up first (exit code 255), run it again.
 
 6. `module.database.aws_db_instance.this`: An RDS or Aurora destroy fails unless the state holds `skip_final_snapshot = true` or a `final_snapshot_identifier`: to destroy it, apply that change on its own first.
 

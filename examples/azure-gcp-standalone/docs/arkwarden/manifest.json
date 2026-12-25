@@ -48,7 +48,7 @@
     },
     {
       "path": "azure-prod/runbooks/key-rotate.md",
-      "sha256": "0223a5ad4b6edae5d19833626ee77898ce83ae9337b33227cc50857a7337a6c6"
+      "sha256": "0da3aa79ab2ffb1d7661256740cdb56ff20302233d9c87e571330f6492e4305b"
     },
     {
       "path": "azure-prod/runbooks/resource-decommission.md",

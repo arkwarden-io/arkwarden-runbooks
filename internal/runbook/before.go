@@ -20,7 +20,7 @@ var impacts = map[string]string{
 	KeyRotate:      "None expected: old versions keep decrypting. A consumer that names a key version needs the new one.",
 	CertRenew:      "None for a renewal. A replacement changes what listeners serve, and clients that pin the certificate fail.",
 	ServiceScale:   "Scaling out adds capacity without interruption. Scaling in can end requests in progress, and some changes restart instances.",
-	RegionFailover: "An interruption for clients until DNS answers change. Writes not yet replicated are lost, and a promotion cannot be undone.",
+	RegionFailover: "An interruption for clients until DNS answers change. Writes not yet replicated are lost, and promoting a replica cannot be undone.",
 }
 
 // IDs returns the id of every procedure, in the order Plan returns them.
