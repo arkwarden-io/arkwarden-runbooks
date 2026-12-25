@@ -23,4 +23,20 @@ func TestCommandsCarryWhatTheProviderDocsRequire(t *testing.T) {
 	if givesUp(awsRDSWaitInstance) == "" || givesUp(awsRDSDescribe) != "" {
 		t.Error("only an AWS wait says what to do when it gives up")
 	}
+	// An overwrite with versioning off leaves only a soft-deleted snapshot.
+	for _, c := range []string{azBlobList, azStateVersions} {
+		if !strings.Contains(c, "--include dsv") {
+			t.Error("a blob list does not show snapshots")
+		}
+	}
+	// An ElastiCache restore that names no parameter group gets the default one.
+	for _, c := range []string{awsCacheGroupRestore, awsCacheRestore} {
+		if !strings.Contains(c, "--cache-parameter-group-name") {
+			t.Error("an ElastiCache restore does not name the parameter group")
+		}
+	}
+	// The rollback needs a revision that is no longer active.
+	if !strings.Contains(azContainerRevisions, "--all") {
+		t.Error("the revision list hides inactive revisions")
+	}
 }

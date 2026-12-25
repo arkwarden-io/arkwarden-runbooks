@@ -37,7 +37,7 @@ For the commands below, on the resources they name. Encrypted data can also need
 | `<DB_INSTANCE_ID>` | Identifier of the RDS instance, from the console or `aws rds describe-db-instances`. |
 | `<DB_PARAMETER_GROUP>` | DB parameter group of the live database. A restore otherwise uses the default group. |
 | `<DB_SUBNET_GROUP>` | DB subnet group of the live database. A restore otherwise uses the default group. |
-| `<ENGINE>` | Database engine of the cluster, such as aurora-postgresql. |
+| `<ENGINE>` | Engine of the live cluster, such as aurora-postgresql, redis or valkey. |
 | `<IMPORT_ID>` | The ID the provider's Import section documents for this resource type. |
 | `<INSTANCE_KEY>` | The index of the instance, inside the brackets: a number for count, such as 0, or a quoted key for for_each, such as "eu". The address is in single quotes, so the quotes of a key stay as written. |
 | `<RESTORED_DB_CLUSTER_ID>` | Name for the restored cluster. It must not exist yet. |

@@ -145,10 +145,10 @@ var restartRecipes = map[string]recipe{
 	"azurerm_linux_function_app":   functionAppRestart,
 	"azurerm_windows_function_app": functionAppRestart,
 	"azurerm_container_app": fixed(
-		st{"List the revisions and note the active one.", azContainerRevisions},
+		st{"List the revisions, inactive ones included, and note the active one.", azContainerRevisions},
 		st{"Restart the active revision.", azContainerRestart},
 		st{"Check it is running and healthy.", azContainerRevisions},
-		st{"Rollback: activate the revision that was healthy before. This needs multiple revision mode.", azContainerActivate},
+		st{"Rollback: activate the revision that was healthy before. This needs multiple revision mode, and it moves no traffic: set the traffic weight to that revision in the code.", azContainerActivate},
 	),
 	"azurerm_linux_virtual_machine":             vmRestart,
 	"azurerm_windows_virtual_machine":           vmRestart,
@@ -213,9 +213,9 @@ var (
 	)
 	cloudRunRestart = fixed(
 		st{"List the revisions and note the one serving now.", gcRunRevisions},
-		st{"Deploy a new revision by changing a label, which starts fresh instances. Terraform leaves a label it does not set.", gcRunRestart},
-		st{"Check the new revision is ready and serving.", gcRunRevisions},
+		st{"Deploy a new revision by changing a label, which starts fresh instances. An image named by tag is resolved again, so it can run a newer image. The next Terraform plan may show the label: applying that deploys one more revision.", gcRunRestart},
+		st{"Check the new revision is ready and serving. If the traffic is pinned to revisions, the new one gets none and nothing has restarted: move the traffic to it in the code.", gcRunRevisions},
 		st{"Rollback: send all traffic to the revision that served before.", gcRunTraffic},
-		st{"Rollback: once it is fixed, send traffic to the latest revision again.", gcRunLatest},
+		st{"Rollback: once it is fixed, send traffic to the latest revision again. This replaces any traffic split: if the code sets one, apply the code instead.", gcRunLatest},
 	)
 )

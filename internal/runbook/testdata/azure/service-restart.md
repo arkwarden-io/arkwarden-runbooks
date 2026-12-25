@@ -50,10 +50,10 @@ For the commands below, on the resources they name. Encrypted data can also need
 
 ## Steps
 
-1. `azurerm_container_app.x`: *Read.* List the revisions and note the active one.
+1. `azurerm_container_app.x`: *Read.* List the revisions, inactive ones included, and note the active one.
 
    ```sh
-   az containerapp revision list --subscription 00000000-0000-0000-0000-000000000001 --resource-group <RESOURCE_GROUP> --name <CONTAINER_APP_NAME> --output table
+   az containerapp revision list --subscription 00000000-0000-0000-0000-000000000001 --resource-group <RESOURCE_GROUP> --name <CONTAINER_APP_NAME> --all --output table
    ```
 
    Expected: The revisions with whether each is active, its replicas and its health.
@@ -69,7 +69,7 @@ For the commands below, on the resources they name. Encrypted data can also need
 3. `azurerm_container_app.x`: *Read.* Check it is running and healthy.
 
    ```sh
-   az containerapp revision list --subscription 00000000-0000-0000-0000-000000000001 --resource-group <RESOURCE_GROUP> --name <CONTAINER_APP_NAME> --output table
+   az containerapp revision list --subscription 00000000-0000-0000-0000-000000000001 --resource-group <RESOURCE_GROUP> --name <CONTAINER_APP_NAME> --all --output table
    ```
 
    Expected: The revisions with whether each is active, its replicas and its health.
@@ -302,7 +302,7 @@ For the commands below, on the resources they name. Encrypted data can also need
 
 Only to undo the steps above. These are not part of a normal run.
 
-1. `azurerm_container_app.x`: *Change.* Activate the revision that was healthy before. This needs multiple revision mode.
+1. `azurerm_container_app.x`: *Change.* Activate the revision that was healthy before. This needs multiple revision mode, and it moves no traffic: set the traffic weight to that revision in the code.
 
    ```sh
    az containerapp revision activate --subscription 00000000-0000-0000-0000-000000000001 --resource-group <RESOURCE_GROUP> --name <CONTAINER_APP_NAME> --revision <REVISION_NAME>

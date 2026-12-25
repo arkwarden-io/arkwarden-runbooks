@@ -157,7 +157,7 @@ func awsBucket(r estate.Resource) []Step {
 		cmd(r, "List the versions and delete markers of the affected keys.", awsS3Versions),
 		cmd(r, "Deleted object: list its delete markers. The one to remove has your exact Key and IsLatest true. If the key has no delete marker, the object was overwritten, not deleted: use the copy step instead.", awsS3Markers),
 		cmd(r, "Deleted object: remove its delete marker, and the previous version is current again. WARNING: delete-object with --version-id deletes that version permanently, with no way back. Use only the VersionId of a delete marker from the list above; the ID of an object version destroys that data.", awsS3Undelete),
-		cmd(r, "Overwritten object: copy the good version over the current one. Copies above 5 GiB need a multipart copy.", awsS3CopyBack),
+		cmd(r, "Overwritten object: copy the good version over the current one. Percent-encode spaces and special characters of the key in --copy-source. Copies above 5 GiB need a multipart copy.", awsS3CopyBack),
 		cmd(r, "Check the object: size, ETag and last modified.", awsS3Head),
 		cmd(r, "Terraform: expect no changes. A diff on versioning or lifecycle means the code and the bucket disagree, and the next recovery may not work.", tfPlanTarget),
 		note(r, "Rollback: a restore only adds a version. To undo it, copy the previous version back the same way. Do not delete versions to \"clean up\" during an incident."),
@@ -167,9 +167,9 @@ func awsBucket(r estate.Resource) []Step {
 func azureStorage(r estate.Resource) []Step {
 	return []Step{
 		cmd(r, "Check that blob versioning, soft delete or point-in-time restore is on. Without any of them deleted blobs cannot be recovered.", azBlobProps),
-		cmd(r, "List the blobs with deleted items and versions included.", azBlobList),
-		cmd(r, "Deleted blob: undelete it (soft delete must be on and in retention). With versioning on, this brings back only deleted versions, not the blob itself: go on to the copy.", azBlobUndelete),
-		cmd(r, "Overwritten blob, or a deleted one with versioning on: copy the good version to the blob's own name.", azBlobCopyBack),
+		cmd(r, "List the blobs with deleted items, snapshots and versions included.", azBlobList),
+		cmd(r, "Deleted blob, or one overwritten with versioning off: undelete it (soft delete must be on and in retention). With versioning off, an overwrite leaves a soft-deleted snapshot, which this brings back. With versioning on, it brings back only deleted versions, not the blob itself: go on to the copy.", azBlobUndelete),
+		cmd(r, "Overwritten blob, or a deleted one with versioning on: copy the good version, or with versioning off the good snapshot, to the blob's own name.", azBlobCopyBack),
 		cmd(r, "Check the blob: size and last modified.", azBlobShow),
 		cmd(r, "Terraform: expect no changes. A diff on the blob properties means the code and the account disagree, and the next recovery may not work.", tfPlanTarget),
 		note(r, "Rollback: a restore only adds a version or undeletes a blob. To undo it, copy the previous version back the same way."),
@@ -179,10 +179,10 @@ func azureStorage(r estate.Resource) []Step {
 func googleBucket(r estate.Resource) []Step {
 	return []Step{
 		cmd(r, "Check versioning_enabled and the soft delete policy. Without either, deleted objects cannot be recovered.", gcsDescribe),
-		cmd(r, "Overwritten object: list its versions. The generation follows the #.", gcsVersions),
+		cmd(r, "Overwritten object, or one deleted while versioning was on (it is then an older version, not a soft-deleted object): list its versions. The generation follows the #.", gcsVersions),
 		cmd(r, "Deleted object: list soft-deleted objects.", gcsDeleted),
 		cmd(r, "Restore the soft-deleted object at the chosen generation.", gcsRestore),
-		cmd(r, "Overwritten object: copy the good generation over the live object.", gcsCopyBack),
+		cmd(r, "Overwritten object, or one deleted while versioning was on: copy the good generation to the object's own name.", gcsCopyBack),
 		cmd(r, "Check the object: size, generation and update time.", gcsObjectLs),
 		cmd(r, "Terraform: expect no changes. A diff on versioning or soft delete means the code and the bucket disagree, and the next recovery may not work.", tfPlanTarget),
 		note(r, "Rollback: a restore only adds a generation. To undo it, copy the previous generation back the same way."),

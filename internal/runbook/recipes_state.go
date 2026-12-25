@@ -86,8 +86,8 @@ func stateSteps(r estate.Resource, backend string) []Step {
 		body = []st{
 			{"Check that blob versioning or soft delete is on for the state account.", azStateProps},
 			{"Back up the current state blob, even a damaged one. A deleted blob cannot be downloaded by its name: go on to the list.", azStateCopy},
-			{"List the versions and deleted blobs. Note the current version and the last good one.", azStateVersions},
-			{"Deleted blob, versioning off: undelete it (soft delete must be on and in retention), then take the copy above. With versioning on, undelete does not bring the blob back: download the last good version and upload it, as in the next two steps.", azStateUndelete},
+			{"List the versions, snapshots and deleted blobs. Note the current version and the last good one.", azStateVersions},
+			{"Deleted blob, versioning off: undelete it (soft delete must be on and in retention), then take the copy above. With versioning off, an overwritten blob leaves a soft-deleted snapshot: undelete it too, then download the snapshot with --snapshot and its time in place of --version-id. With versioning on, undelete does not bring the blob back: download the last good version and upload it, as in the next two steps.", azStateUndelete},
 			{"Download the last good version and read it: serial, lineage and the resources it holds.", azStateGetVersion},
 			{"Restore: upload that version as the current blob. It overwrites the state.", azStateRestore},
 			{"Rollback: upload the copy you took before the restore. It overwrites the current state.", azStateRollback},

@@ -53,7 +53,7 @@ var (
 	awsDNSRecipe = dnsChange(
 		st{"Back up the zone's records to a file.", awsZoneBackup},
 		st{"Read the record as it is now.", awsDNSList},
-		st{"Check what Route 53 answers. Clients may hold the old value until its TTL ends.", awsDNSAnswer},
+		st{"Check what Route 53 answers. Clients may hold the old value until its TTL ends. This works for public zones only: for a private zone, run dig from inside a linked VPC.", awsDNSAnswer},
 	)
 	azurePublicDNS = dnsChange(
 		st{"Back up the zone to a file.", azZoneBackup},

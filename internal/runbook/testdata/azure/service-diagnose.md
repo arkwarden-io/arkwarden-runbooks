@@ -51,7 +51,7 @@ For the commands below, on the resources they name. Encrypted data can also need
 1. `azurerm_container_app.x`: *Read.* Check the revisions: which is active, how many replicas, and its health.
 
    ```sh
-   az containerapp revision list --subscription 00000000-0000-0000-0000-000000000001 --resource-group <RESOURCE_GROUP> --name <CONTAINER_APP_NAME> --output table
+   az containerapp revision list --subscription 00000000-0000-0000-0000-000000000001 --resource-group <RESOURCE_GROUP> --name <CONTAINER_APP_NAME> --all --output table
    ```
 
    Expected: The revisions with whether each is active, its replicas and its health.

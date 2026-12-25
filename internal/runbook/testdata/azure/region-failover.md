@@ -131,13 +131,13 @@ For the commands below, on the resources they name. Encrypted data can also need
 
     Expected: The command ends without an error after you confirm.
 
-13. `azurerm_mysql_flexible_server.cms`: *Read.* Wait for the promotion: repeat until it reads Ready with no replication role. Only then send clients there.
+13. `azurerm_mysql_flexible_server.cms`: *Read.* Wait for the promotion: repeat until it reads Ready and the role is no longer Replica. Only then send clients there.
 
     ```sh
     az mysql flexible-server show --subscription 00000000-0000-0000-0000-000000000001 --resource-group <RESOURCE_GROUP> --name <REPLICA_SERVER_NAME> --query "{state:state,role:replicationRole}" --output yaml
     ```
 
-    Expected: Ready, with the role None: the server no longer replicates.
+    Expected: Ready, with a role other than Replica, such as None.
 
 14. `azurerm_mysql_flexible_server.dr`: *Read.* If `northeurope` is the copy that survives, plan it and expect no changes. A diff means it does not match the code and may not carry the load.
 
@@ -155,13 +155,13 @@ For the commands below, on the resources they name. Encrypted data can also need
 
     Expected: The command ends without an error after you confirm.
 
-16. `azurerm_mysql_flexible_server.dr`: *Read.* Wait for the promotion: repeat until it reads Ready with no replication role. Only then send clients there.
+16. `azurerm_mysql_flexible_server.dr`: *Read.* Wait for the promotion: repeat until it reads Ready and the role is no longer Replica. Only then send clients there.
 
     ```sh
     az mysql flexible-server show --subscription 00000000-0000-0000-0000-000000000001 --resource-group <RESOURCE_GROUP> --name <REPLICA_SERVER_NAME> --query "{state:state,role:replicationRole}" --output yaml
     ```
 
-    Expected: Ready, with the role None: the server no longer replicates.
+    Expected: Ready, with a role other than Replica, such as None.
 
 17. `azurerm_postgresql_flexible_server` runs in `northeurope` (`azurerm_postgresql_flexible_server.dr`) and `westeurope` (`azurerm_postgresql_flexible_server.orders`). Decide which region serves; the other is the failed side.
 
@@ -181,13 +181,13 @@ For the commands below, on the resources they name. Encrypted data can also need
 
     Expected: The server is returned after you confirm.
 
-20. `azurerm_postgresql_flexible_server.dr`: *Read.* Wait for the promotion: repeat until it reads Ready with no replication role. Only then send clients there.
+20. `azurerm_postgresql_flexible_server.dr`: *Read.* Wait for the promotion: repeat until it reads Ready and the role is no longer AsyncReplica or GeoAsyncReplica. Only then send clients there.
 
     ```sh
     az postgres flexible-server show --subscription 00000000-0000-0000-0000-000000000001 --resource-group <RESOURCE_GROUP> --name <REPLICA_SERVER_NAME> --query "{state:state,role:replicationRole}" --output yaml
     ```
 
-    Expected: Ready, with the role None: the server no longer replicates.
+    Expected: Ready, with a role other than AsyncReplica or GeoAsyncReplica, such as None.
 
 21. `azurerm_postgresql_flexible_server.orders`: *Read.* If `westeurope` is the copy that survives, plan it and expect no changes. A diff means it does not match the code and may not carry the load.
 
@@ -205,13 +205,13 @@ For the commands below, on the resources they name. Encrypted data can also need
 
     Expected: The server is returned after you confirm.
 
-23. `azurerm_postgresql_flexible_server.orders`: *Read.* Wait for the promotion: repeat until it reads Ready with no replication role. Only then send clients there.
+23. `azurerm_postgresql_flexible_server.orders`: *Read.* Wait for the promotion: repeat until it reads Ready and the role is no longer AsyncReplica or GeoAsyncReplica. Only then send clients there.
 
     ```sh
     az postgres flexible-server show --subscription 00000000-0000-0000-0000-000000000001 --resource-group <RESOURCE_GROUP> --name <REPLICA_SERVER_NAME> --query "{state:state,role:replicationRole}" --output yaml
     ```
 
-    Expected: Ready, with the role None: the server no longer replicates.
+    Expected: Ready, with a role other than AsyncReplica or GeoAsyncReplica, such as None.
 
 24. `azurerm_storage_account` runs in `northeurope` (`azurerm_storage_account.data_dr`) and `westeurope` (`azurerm_storage_account.data`). Decide which region serves; the other is the failed side.
 

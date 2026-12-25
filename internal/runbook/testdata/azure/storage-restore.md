@@ -30,7 +30,7 @@ For the commands below, on the resources they name. Encrypted data can also need
 | --- | --- |
 | `<BLOB_NAME>` | Name of the blob to restore. |
 | `<BLOB_NAME_PREFIX>` | Name prefix of the blobs to look for. |
-| `<BLOB_VERSION_URI>` | URI of the blob version to bring back, with its versionid query, from the version list. |
+| `<BLOB_VERSION_URI>` | URI of the blob version or snapshot to bring back, with its versionid or snapshot query, from the blob list. |
 | `<CONTAINER_NAME>` | Blob container name. |
 | `<RESOURCE_GROUP>` | Azure resource group that holds the resource. |
 | `<STORAGE_ACCOUNT_NAME>` | Name of the storage account. |
@@ -45,15 +45,15 @@ For the commands below, on the resources they name. Encrypted data can also need
 
    Expected: At least one of versioning, soft delete or point-in-time restore is on.
 
-2. `azurerm_storage_account.data`: *Read.* List the blobs with deleted items and versions included.
+2. `azurerm_storage_account.data`: *Read.* List the blobs with deleted items, snapshots and versions included.
 
    ```sh
-   az storage blob list --account-name <STORAGE_ACCOUNT_NAME> --container-name <CONTAINER_NAME> --prefix <BLOB_NAME_PREFIX> --include dv --auth-mode login --output table
+   az storage blob list --account-name <STORAGE_ACCOUNT_NAME> --container-name <CONTAINER_NAME> --prefix <BLOB_NAME_PREFIX> --include dsv --auth-mode login --output table
    ```
 
    Expected: The blobs, their versions and the deleted ones are listed.
 
-3. `azurerm_storage_account.data`: *Change.* Deleted blob: undelete it (soft delete must be on and in retention). With versioning on, this brings back only deleted versions, not the blob itself: go on to the copy.
+3. `azurerm_storage_account.data`: *Change.* Deleted blob, or one overwritten with versioning off: undelete it (soft delete must be on and in retention). With versioning off, an overwrite leaves a soft-deleted snapshot, which this brings back. With versioning on, it brings back only deleted versions, not the blob itself: go on to the copy.
 
    ```sh
    az storage blob undelete --account-name <STORAGE_ACCOUNT_NAME> --container-name <CONTAINER_NAME> --name <BLOB_NAME> --auth-mode login
@@ -61,7 +61,7 @@ For the commands below, on the resources they name. Encrypted data can also need
 
    Expected: The command ends without an error. With versioning off, the blob is listed again.
 
-4. `azurerm_storage_account.data`: *Destroy.* Overwritten blob, or a deleted one with versioning on: copy the good version to the blob's own name.
+4. `azurerm_storage_account.data`: *Destroy.* Overwritten blob, or a deleted one with versioning on: copy the good version, or with versioning off the good snapshot, to the blob's own name.
 
    ```sh
    az storage blob copy start --account-name <STORAGE_ACCOUNT_NAME> --destination-container <CONTAINER_NAME> --destination-blob <BLOB_NAME> --source-uri <BLOB_VERSION_URI> --auth-mode login
@@ -93,15 +93,15 @@ For the commands below, on the resources they name. Encrypted data can also need
 
    Expected: At least one of versioning, soft delete or point-in-time restore is on.
 
-8. `azurerm_storage_account.data_dr`: *Read.* List the blobs with deleted items and versions included.
+8. `azurerm_storage_account.data_dr`: *Read.* List the blobs with deleted items, snapshots and versions included.
 
    ```sh
-   az storage blob list --account-name <STORAGE_ACCOUNT_NAME> --container-name <CONTAINER_NAME> --prefix <BLOB_NAME_PREFIX> --include dv --auth-mode login --output table
+   az storage blob list --account-name <STORAGE_ACCOUNT_NAME> --container-name <CONTAINER_NAME> --prefix <BLOB_NAME_PREFIX> --include dsv --auth-mode login --output table
    ```
 
    Expected: The blobs, their versions and the deleted ones are listed.
 
-9. `azurerm_storage_account.data_dr`: *Change.* Deleted blob: undelete it (soft delete must be on and in retention). With versioning on, this brings back only deleted versions, not the blob itself: go on to the copy.
+9. `azurerm_storage_account.data_dr`: *Change.* Deleted blob, or one overwritten with versioning off: undelete it (soft delete must be on and in retention). With versioning off, an overwrite leaves a soft-deleted snapshot, which this brings back. With versioning on, it brings back only deleted versions, not the blob itself: go on to the copy.
 
    ```sh
    az storage blob undelete --account-name <STORAGE_ACCOUNT_NAME> --container-name <CONTAINER_NAME> --name <BLOB_NAME> --auth-mode login
@@ -109,7 +109,7 @@ For the commands below, on the resources they name. Encrypted data can also need
 
    Expected: The command ends without an error. With versioning off, the blob is listed again.
 
-10. `azurerm_storage_account.data_dr`: *Destroy.* Overwritten blob, or a deleted one with versioning on: copy the good version to the blob's own name.
+10. `azurerm_storage_account.data_dr`: *Destroy.* Overwritten blob, or a deleted one with versioning on: copy the good version, or with versioning off the good snapshot, to the blob's own name.
 
     ```sh
     az storage blob copy start --account-name <STORAGE_ACCOUNT_NAME> --destination-container <CONTAINER_NAME> --destination-blob <BLOB_NAME> --source-uri <BLOB_VERSION_URI> --auth-mode login

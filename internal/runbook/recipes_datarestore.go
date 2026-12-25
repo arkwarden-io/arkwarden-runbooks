@@ -108,7 +108,7 @@ func cacheGroup(r estate.Resource) []Step {
 	return restoreInto(r, "replication group",
 		st{"List the snapshots. Memcached has none, so there is nothing to restore there.", awsCacheGroupSnapshots},
 		st{"Back up the live replication group with a snapshot.", awsCacheGroupSnapshot},
-		st{"Create a new replication group from the chosen snapshot, in the same subnet group and security groups.", awsCacheGroupRestore},
+		st{"Create a new replication group from the chosen snapshot, in the same subnet group, security groups and parameter group. Before you run it, add an option for each other setting the code gives the live one: a restore may not carry it over, and encryption at rest cannot be changed afterwards. Look for in-transit and at-rest encryption and their KMS key, the AUTH token or user groups, replicas, automatic failover (cluster mode needs it), Multi-AZ, automatic backups, log delivery and tags.", awsCacheGroupRestore},
 		st{"Wait until it is available.", awsCacheGroupWait},
 		st{"Note its endpoint and check the keys you expect are there.", awsCacheGroupStatus},
 	)
@@ -118,7 +118,7 @@ func cacheCluster(r estate.Resource) []Step {
 	return restoreInto(r, "cache cluster",
 		st{"List the snapshots. Only Redis and Valkey have them: a Memcached cluster cannot be restored, only rebuilt and refilled.", awsCacheSnapshots},
 		st{"Back up the live cluster with a snapshot.", awsCacheSnapshot},
-		st{"Create a new cluster from the chosen snapshot, in the same subnet group and security groups.", awsCacheRestore},
+		st{"Create a new cluster from the chosen snapshot, in the same subnet group, security groups and parameter group. Before you run it, add an option for each other setting the code gives the live one: a restore may not carry it over. Look for in-transit encryption, the AUTH token, automatic backups, log delivery and tags.", awsCacheRestore},
 		st{"Wait until it is available.", awsCacheWait},
 		st{"Note its endpoint and check the keys you expect are there.", awsCacheStatus},
 	)
@@ -167,8 +167,8 @@ func cosmosAccount(r estate.Resource) []Step {
 	return restoreInto(r, "account",
 		st{"Read the backup policy. Continuous backup can be restored by these commands. Periodic backup cannot: open a support request with Microsoft instead.", azCosmosShow},
 		st{"Check the account is listed as restorable and note its earliest restore time. Continuous backup is the safety copy: the live account is not changed.", azCosmosRestorable},
-		st{"Restore into a new account at a time just before the damage.", azCosmosRestore},
-		st{"Check it has finished. Firewall rules, private endpoints and role assignments are not restored: set them again.", azCosmosStatus},
+		st{"Restore into a new account at a time just before the damage. It is open to the public network unless you add --public-network-access Disabled: add it if the live account is closed to it.", azCosmosRestore},
+		st{"Check it has finished. It has new keys and one region. Firewall and virtual network rules, private endpoints, role assignments, stored procedures, triggers and functions are not restored: set them again.", azCosmosStatus},
 	)
 }
 

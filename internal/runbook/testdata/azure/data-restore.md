@@ -78,7 +78,7 @@ For the commands below, on the resources they name. Encrypted data can also need
 
    Expected: The account with its instance ID, creation time and oldest restorable time.
 
-4. `azurerm_cosmosdb_account.x`: *Change.* Restore into a new account at a time just before the damage.
+4. `azurerm_cosmosdb_account.x`: *Change.* Restore into a new account at a time just before the damage. It is open to the public network unless you add --public-network-access Disabled: add it if the live account is closed to it.
 
    ```sh
    az cosmosdb restore --subscription 00000000-0000-0000-0000-000000000001 --resource-group <RESOURCE_GROUP> --account-name <COSMOS_ACCOUNT_NAME> --target-database-account-name <RESTORED_COSMOS_ACCOUNT_NAME> --restore-timestamp <RESTORE_TIME_UTC> --location <RESOURCE_LOCATION>
@@ -86,7 +86,7 @@ For the commands below, on the resources they name. Encrypted data can also need
 
    Expected: The new account is returned. It can take a long time.
 
-5. `azurerm_cosmosdb_account.x`: *Read.* Check it has finished. Firewall rules, private endpoints and role assignments are not restored: set them again.
+5. `azurerm_cosmosdb_account.x`: *Read.* Check it has finished. It has new keys and one region. Firewall and virtual network rules, private endpoints, role assignments, stored procedures, triggers and functions are not restored: set them again.
 
    ```sh
    az cosmosdb show --subscription 00000000-0000-0000-0000-000000000001 --resource-group <RESOURCE_GROUP> --name <RESTORED_COSMOS_ACCOUNT_NAME> --query "{state:provisioningState,endpoint:documentEndpoint}"

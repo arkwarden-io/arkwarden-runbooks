@@ -52,7 +52,7 @@ For the commands below, on the resources they name. Encrypted data can also need
 
    Expected: The revisions with which are active and ready.
 
-2. `google_cloud_run_service.worker`: *Change.* Deploy a new revision by changing a label, which starts fresh instances. Terraform leaves a label it does not set.
+2. `google_cloud_run_service.worker`: *Change.* Deploy a new revision by changing a label, which starts fresh instances. An image named by tag is resolved again, so it can run a newer image. The next Terraform plan may show the label: applying that deploys one more revision.
 
    ```sh
    gcloud run services update <SERVICE_NAME> --region europe-west2 --project acme-prod-1234 --update-labels restarted-at=<RESTART_LABEL>
@@ -60,7 +60,7 @@ For the commands below, on the resources they name. Encrypted data can also need
 
    Expected: A new revision is deployed. It serves the traffic unless the service pins traffic to another revision.
 
-3. `google_cloud_run_service.worker`: *Read.* Check the new revision is ready and serving.
+3. `google_cloud_run_service.worker`: *Read.* Check the new revision is ready and serving. If the traffic is pinned to revisions, the new one gets none and nothing has restarted: move the traffic to it in the code.
 
    ```sh
    gcloud run revisions list --service <SERVICE_NAME> --region europe-west2 --project acme-prod-1234
@@ -76,7 +76,7 @@ For the commands below, on the resources they name. Encrypted data can also need
 
    Expected: The revisions with which are active and ready.
 
-5. `google_cloud_run_v2_service.api`: *Change.* Deploy a new revision by changing a label, which starts fresh instances. Terraform leaves a label it does not set.
+5. `google_cloud_run_v2_service.api`: *Change.* Deploy a new revision by changing a label, which starts fresh instances. An image named by tag is resolved again, so it can run a newer image. The next Terraform plan may show the label: applying that deploys one more revision.
 
    ```sh
    gcloud run services update <SERVICE_NAME> --region europe-west2 --project acme-prod-1234 --update-labels restarted-at=<RESTART_LABEL>
@@ -84,7 +84,7 @@ For the commands below, on the resources they name. Encrypted data can also need
 
    Expected: A new revision is deployed. It serves the traffic unless the service pins traffic to another revision.
 
-6. `google_cloud_run_v2_service.api`: *Read.* Check the new revision is ready and serving.
+6. `google_cloud_run_v2_service.api`: *Read.* Check the new revision is ready and serving. If the traffic is pinned to revisions, the new one gets none and nothing has restarted: move the traffic to it in the code.
 
    ```sh
    gcloud run revisions list --service <SERVICE_NAME> --region europe-west2 --project acme-prod-1234
@@ -208,7 +208,7 @@ Only to undo the steps above. These are not part of a normal run.
 
    Expected: All traffic is shown on the chosen revision.
 
-2. `google_cloud_run_service.worker`: *Change.* Once it is fixed, send traffic to the latest revision again.
+2. `google_cloud_run_service.worker`: *Change.* Once it is fixed, send traffic to the latest revision again. This replaces any traffic split: if the code sets one, apply the code instead.
 
    ```sh
    gcloud run services update-traffic <SERVICE_NAME> --region europe-west2 --project acme-prod-1234 --to-latest
@@ -224,7 +224,7 @@ Only to undo the steps above. These are not part of a normal run.
 
    Expected: All traffic is shown on the chosen revision.
 
-4. `google_cloud_run_v2_service.api`: *Change.* Once it is fixed, send traffic to the latest revision again.
+4. `google_cloud_run_v2_service.api`: *Change.* Once it is fixed, send traffic to the latest revision again. This replaces any traffic split: if the code sets one, apply the code instead.
 
    ```sh
    gcloud run services update-traffic <SERVICE_NAME> --region europe-west2 --project acme-prod-1234 --to-latest

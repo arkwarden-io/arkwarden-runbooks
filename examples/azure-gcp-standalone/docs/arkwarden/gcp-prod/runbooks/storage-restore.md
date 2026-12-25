@@ -42,7 +42,7 @@ For the commands below, on the resources they name. Encrypted data can also need
 
    Expected: versioning_enabled is true or a soft delete policy is shown.
 
-2. `module.exports.google_storage_bucket.this`: *Read.* Overwritten object: list its versions. The generation follows the #.
+2. `module.exports.google_storage_bucket.this`: *Read.* Overwritten object, or one deleted while versioning was on (it is then an older version, not a soft-deleted object): list its versions. The generation follows the #.
 
    ```sh
    gcloud storage ls --all-versions gs://<BUCKET_NAME>/<OBJECT_NAME>
@@ -66,7 +66,7 @@ For the commands below, on the resources they name. Encrypted data can also need
 
    Expected: The object is restored without an error.
 
-5. `module.exports.google_storage_bucket.this`: *Destroy.* Overwritten object: copy the good generation over the live object.
+5. `module.exports.google_storage_bucket.this`: *Destroy.* Overwritten object, or one deleted while versioning was on: copy the good generation to the object's own name.
 
    ```sh
    gcloud storage cp gs://<BUCKET_NAME>/<OBJECT_NAME>#<GENERATION> gs://<BUCKET_NAME>/<OBJECT_NAME>

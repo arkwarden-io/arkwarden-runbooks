@@ -48,7 +48,7 @@
     },
     {
       "path": "production/runbooks/region-failover.md",
-      "sha256": "1cec2f97225ce20827e4272316199d131b0cde652ada53d25194c8eee38c73b0"
+      "sha256": "906b8b5360557cc2205b0067b160c6ff8f30bad20cdc5d2b65558a645cc90222"
     },
     {
       "path": "production/runbooks/resource-decommission.md",
@@ -76,7 +76,7 @@
     },
     {
       "path": "production/runbooks/storage-restore.md",
-      "sha256": "041d42a45309bebbdc220cbb1276f94ac8e39a8199f3044cc8af0e13421b549b"
+      "sha256": "25bf77cc9094d136fd8a85b55f7de5bdb7c7ec7cc9e26734ec1a1d29f9e31c46"
     },
     {
       "path": "staging/access.md",
@@ -148,7 +148,7 @@
     },
     {
       "path": "staging/runbooks/storage-restore.md",
-      "sha256": "789dc64bdbe5aa182bd77c253164951428e8c037a69927f2bca01c39437c9abc"
+      "sha256": "b80d6ec6cdddb65e0a651e8488481b24af0d60f36e8a83cd2e19301ad2c697d5"
     }
   ]
 }

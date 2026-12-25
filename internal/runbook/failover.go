@@ -90,7 +90,7 @@ func planFailover(p procedure, resources []estate.Resource) Runbook {
 			note0("Write a change batch that UPSERTs the record to the surviving region's endpoint. Keep the batch that restores the old value: it is the rollback."),
 			global(cmd(r, "Apply the change batch. It overwrites the record, so write the batch that restores it first.", awsDNSChange)),
 			global(cmd(r, "Wait until the change reads INSYNC.", awsDNSChangeState)),
-			global(cmd(r, "Check what Route 53 answers now.", awsDNSAnswer)),
+			global(cmd(r, "Check what Route 53 answers now. This works for public zones only.", awsDNSAnswer)),
 		)
 	}
 	if r, ok := first["azure"]; ok {
@@ -177,12 +177,12 @@ func promotion(r estate.Resource) []Step {
 	case "azurerm_postgresql_flexible_server":
 		return []Step{
 			cmd(r, "If there is a read replica and the primary region is down, promote it. Promotion is one way: it becomes a standalone server. Writes not yet replicated are lost. With the primary up, use --promote-option planned instead, which syncs first.", azPGPromote),
-			cmd(r, "Wait for the promotion: repeat until it reads Ready with no replication role. Only then send clients there.", azPGPromoted),
+			cmd(r, "Wait for the promotion: repeat until it reads Ready and the role is no longer AsyncReplica or GeoAsyncReplica. Only then send clients there.", azPGPromoted),
 		}
 	case "azurerm_mysql_flexible_server":
 		return []Step{
 			cmd(r, "If there is a read replica and the primary region is down, stop its replication. This is one way: it becomes a standalone server. Writes not yet replicated are lost. It has no high availability until you turn it on.", azMySQLPromote),
-			cmd(r, "Wait for the promotion: repeat until it reads Ready with no replication role. Only then send clients there.", azMySQLPromoted),
+			cmd(r, "Wait for the promotion: repeat until it reads Ready and the role is no longer Replica. Only then send clients there.", azMySQLPromoted),
 		}
 	case "google_sql_database_instance":
 		return []Step{

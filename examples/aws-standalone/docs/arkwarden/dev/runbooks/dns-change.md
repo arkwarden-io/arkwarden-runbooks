@@ -80,7 +80,7 @@ For the commands below, on the resources they name. Encrypted data can also need
 
    Expected: The apply ends with "Apply complete", with the counts the plan showed.
 
-8. `module.certificate.aws_route53_record.validation`: *Read.* Check what Route 53 answers. Clients may hold the old value until its TTL ends.
+8. `module.certificate.aws_route53_record.validation`: *Read.* Check what Route 53 answers. Clients may hold the old value until its TTL ends. This works for public zones only: for a private zone, run dig from inside a linked VPC.
 
    ```sh
    aws route53 test-dns-answer --hosted-zone-id <HOSTED_ZONE_ID> --record-name <RECORD_FQDN> --record-type <RECORD_TYPE>
