@@ -42,6 +42,7 @@ For the commands below, on the resources they name. Encrypted data can also need
 | `<BACKUP_ROLE_ARN>` | ARN of the IAM role AWS Backup uses. |
 | `<BACKUP_VAULT_NAME>` | Name of the backup vault. |
 | `<CACHE_CLUSTER_ID>` | ID of the live cache cluster. |
+| `<CACHE_PARAMETER_GROUP>` | Parameter group of the live cache. A restore that names none can get the default one. |
 | `<CACHE_SUBNET_GROUP>` | Cache subnet group of the live cache. |
 | `<CLUSTER_PARAMETER_GROUP>` | Parameter group of the live data warehouse cluster. |
 | `<CLUSTER_SUBNET_GROUP>` | Subnet group of the live data warehouse cluster. |
@@ -52,6 +53,7 @@ For the commands below, on the resources they name. Encrypted data can also need
 | `<DESCRIPTION>` | A short description, in quotes. |
 | `<DEVICE_NAME>` | Device name the volume had, such as /dev/sdf. |
 | `<DOMAIN_NAME>` | Name of the search domain. |
+| `<ENGINE>` | Engine of the live cluster, such as aurora-postgresql, redis or valkey. |
 | `<FILE_SYSTEM_ARN>` | ARN of the file system. |
 | `<IMPORT_ID>` | The ID the provider's Import section documents for this resource type. |
 | `<INSTANCE_ID>` | ID of the virtual machine instance. |
@@ -535,10 +537,10 @@ For the commands below, on the resources they name. Encrypted data can also need
 
     Expected: The snapshot is returned with the status creating.
 
-65. `aws_elasticache_cluster.x`: *Change.* Create a new cluster from the chosen snapshot, in the same subnet group and security groups.
+65. `aws_elasticache_cluster.x`: *Change.* Create a new cluster from the chosen snapshot, in the same subnet group, security groups and parameter group. Before you run it, add an option for each other setting the code gives the live one: a restore may not carry it over. Look for in-transit encryption, the AUTH token, automatic backups, log delivery and tags.
 
     ```sh
-    aws elasticache create-cache-cluster --region eu-west-1 --cache-cluster-id <RESTORED_CACHE_CLUSTER_ID> --snapshot-name <SNAPSHOT_ID> --cache-subnet-group-name <CACHE_SUBNET_GROUP> --security-group-ids <SECURITY_GROUP_IDS>
+    aws elasticache create-cache-cluster --region eu-west-1 --cache-cluster-id <RESTORED_CACHE_CLUSTER_ID> --snapshot-name <SNAPSHOT_ID> --engine <ENGINE> --cache-subnet-group-name <CACHE_SUBNET_GROUP> --security-group-ids <SECURITY_GROUP_IDS> --cache-parameter-group-name <CACHE_PARAMETER_GROUP>
     ```
 
     Expected: The new cache cluster is returned with the status creating.
@@ -619,10 +621,10 @@ For the commands below, on the resources they name. Encrypted data can also need
 
     Expected: The snapshot is returned with the status creating.
 
-77. `aws_elasticache_replication_group.x`: *Change.* Create a new replication group from the chosen snapshot, in the same subnet group and security groups.
+77. `aws_elasticache_replication_group.x`: *Change.* Create a new replication group from the chosen snapshot, in the same subnet group, security groups and parameter group. Before you run it, add an option for each other setting the code gives the live one: a restore may not carry it over, and encryption at rest cannot be changed afterwards. Look for in-transit and at-rest encryption and their KMS key, the AUTH token or user groups, replicas, automatic failover (cluster mode needs it), Multi-AZ, automatic backups, log delivery and tags.
 
     ```sh
-    aws elasticache create-replication-group --region eu-west-1 --replication-group-id <RESTORED_REPLICATION_GROUP_ID> --replication-group-description <DESCRIPTION> --snapshot-name <SNAPSHOT_ID> --cache-subnet-group-name <CACHE_SUBNET_GROUP> --security-group-ids <SECURITY_GROUP_IDS>
+    aws elasticache create-replication-group --region eu-west-1 --replication-group-id <RESTORED_REPLICATION_GROUP_ID> --replication-group-description <DESCRIPTION> --snapshot-name <SNAPSHOT_ID> --cache-subnet-group-name <CACHE_SUBNET_GROUP> --security-group-ids <SECURITY_GROUP_IDS> --cache-parameter-group-name <CACHE_PARAMETER_GROUP>
     ```
 
     Expected: The new replication group is returned with the status creating.

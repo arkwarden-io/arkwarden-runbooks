@@ -80,7 +80,7 @@
     },
     {
       "path": "dev/runbooks/storage-restore.md",
-      "sha256": "2ac00543c3e0f36c5953b418f8aa6d813476e84603898915e4735bc0c291e330"
+      "sha256": "f3522f40ceea707f92115a14dcd8b1e8f827c335f1f090b5f73146aef1cdd410"
     },
     {
       "path": "prod/access.md",
@@ -160,7 +160,7 @@
     },
     {
       "path": "prod/runbooks/storage-restore.md",
-      "sha256": "5e439dfbc720077db757287832d3f1bbe96d27f78befbb87941ab81824ef8f7b"
+      "sha256": "342293ea80df621955408326fcadc43740e49765e8af6e906c5ff8a5ce738e7a"
     }
   ]
 }

@@ -68,7 +68,7 @@ For the commands below, on the resources they name. Encrypted data can also need
 
    Expected: The output shows DeleteMarker true.
 
-5. `module.storage.aws_s3_bucket.this`: *Destroy.* Overwritten object: copy the good version over the current one. Copies above 5 GiB need a multipart copy.
+5. `module.storage.aws_s3_bucket.this`: *Destroy.* Overwritten object: copy the good version over the current one. Percent-encode spaces and special characters of the key in --copy-source. Copies above 5 GiB need a multipart copy.
 
    ```sh
    aws s3api copy-object --region <REGION> --bucket <BUCKET_NAME> --key <OBJECT_KEY> --copy-source '<BUCKET_NAME>/<OBJECT_KEY>?versionId=<VERSION_ID>'

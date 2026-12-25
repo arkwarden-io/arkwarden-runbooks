@@ -89,15 +89,15 @@ For the commands below, on the resources they name. Encrypted data can also need
 
    Expected: The blob's details are printed and the file is written.
 
-8. *Read.* List the versions and deleted blobs. Note the current version and the last good one.
+8. *Read.* List the versions, snapshots and deleted blobs. Note the current version and the last good one.
 
    ```sh
-   az storage blob list --account-name <STATE_STORAGE_ACCOUNT> --container-name <STATE_CONTAINER> --prefix <STATE_KEY> --include dv --auth-mode login --query "[].{name:name,version:versionId,current:isCurrentVersion,deleted:deleted,modified:properties.lastModified}" --output table
+   az storage blob list --account-name <STATE_STORAGE_ACCOUNT> --container-name <STATE_CONTAINER> --prefix <STATE_KEY> --include dsv --auth-mode login --query "[].{name:name,snapshot:snapshot,version:versionId,current:isCurrentVersion,deleted:deleted,modified:properties.lastModified}" --output table
    ```
 
    Expected: The blob's versions with their times; deleted ones are marked.
 
-9. *Change.* Deleted blob, versioning off: undelete it (soft delete must be on and in retention), then take the copy above. With versioning on, undelete does not bring the blob back: download the last good version and upload it, as in the next two steps.
+9. *Change.* Deleted blob, versioning off: undelete it (soft delete must be on and in retention), then take the copy above. With versioning off, an overwritten blob leaves a soft-deleted snapshot: undelete it too, then download the snapshot with --snapshot and its time in place of --version-id. With versioning on, undelete does not bring the blob back: download the last good version and upload it, as in the next two steps.
 
    ```sh
    az storage blob undelete --account-name <STATE_STORAGE_ACCOUNT> --container-name <STATE_CONTAINER> --name <STATE_KEY> --auth-mode login

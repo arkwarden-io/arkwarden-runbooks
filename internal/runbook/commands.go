@@ -81,7 +81,7 @@ const (
 	awsS3Head       = `aws s3api head-object --region {region} --bucket <BUCKET_NAME> --key <OBJECT_KEY>`
 
 	azBlobProps    = `az storage account blob-service-properties show --subscription {account} --resource-group <RESOURCE_GROUP> --account-name <STORAGE_ACCOUNT_NAME> --query "{versioning:isVersioningEnabled,softDelete:deleteRetentionPolicy,pointInTime:restorePolicy}"`
-	azBlobList     = `az storage blob list --account-name <STORAGE_ACCOUNT_NAME> --container-name <CONTAINER_NAME> --prefix <BLOB_NAME_PREFIX> --include dv --auth-mode login --output table`
+	azBlobList     = `az storage blob list --account-name <STORAGE_ACCOUNT_NAME> --container-name <CONTAINER_NAME> --prefix <BLOB_NAME_PREFIX> --include dsv --auth-mode login --output table`
 	azBlobUndelete = `az storage blob undelete --account-name <STORAGE_ACCOUNT_NAME> --container-name <CONTAINER_NAME> --name <BLOB_NAME> --auth-mode login`
 	azBlobCopyBack = `az storage blob copy start --account-name <STORAGE_ACCOUNT_NAME> --destination-container <CONTAINER_NAME> --destination-blob <BLOB_NAME> --source-uri <BLOB_VERSION_URI> --auth-mode login`
 	azBlobShow     = `az storage blob show --account-name <STORAGE_ACCOUNT_NAME> --container-name <CONTAINER_NAME> --name <BLOB_NAME> --auth-mode login --query "{size:properties.contentLength,modified:properties.lastModified}"`
@@ -251,7 +251,7 @@ var Placeholders = map[string]string{ //nolint:gosec // G101: CLI placeholder de
 	"<DB_PARAMETER_GROUP>":         "DB parameter group of the live database. A restore otherwise uses the default group.",
 	"<DB_CLUSTER_PARAMETER_GROUP>": "DB cluster parameter group of the live cluster. A restore otherwise uses the default group.",
 	"<DB_INSTANCE_CLASS>":          "Instance class for the restored cluster's writer, the same as the live one.",
-	"<ENGINE>":                     "Database engine of the cluster, such as aurora-postgresql.",
+	"<ENGINE>":                     "Engine of the live cluster, such as aurora-postgresql, redis or valkey.",
 	"<RESOURCE_GROUP>":             "Azure resource group that holds the resource.",
 	"<SQL_SERVER_NAME>":            "Name of the Azure SQL logical server.",
 	"<DATABASE_NAME>":              "Name of the live database.",
@@ -272,7 +272,7 @@ var Placeholders = map[string]string{ //nolint:gosec // G101: CLI placeholder de
 	"<CONTAINER_NAME>":             "Blob container name.",
 	"<BLOB_NAME_PREFIX>":           "Name prefix of the blobs to look for.",
 	"<BLOB_NAME>":                  "Name of the blob to restore.",
-	"<BLOB_VERSION_URI>":           "URI of the blob version to bring back, with its versionid query, from the version list.",
+	"<BLOB_VERSION_URI>":           "URI of the blob version or snapshot to bring back, with its versionid or snapshot query, from the blob list.",
 	"<GENERATION>":                 "Generation number of the object version, shown after # in the listing.",
 	"<SECRET_ID>":                  "Name of the secret; on AWS its ARN works too.",
 	"<NEW_SECRET_FILE>":            "Path of a file, readable only by you, that holds the new secret value. Delete it afterwards.",

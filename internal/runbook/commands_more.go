@@ -34,7 +34,7 @@ const ( //nolint:gosec // G101: command templates with placeholders, not credent
 	// State in an azurerm backend.
 	azStateProps      = `az storage account blob-service-properties show --account-name <STATE_STORAGE_ACCOUNT> --resource-group <STATE_RESOURCE_GROUP> --query "{versioning:isVersioningEnabled,softDelete:deleteRetentionPolicy}"`
 	azStateCopy       = `az storage blob download --account-name <STATE_STORAGE_ACCOUNT> --container-name <STATE_CONTAINER> --name <STATE_KEY> --file <STATE_COPY_FILE> --auth-mode login`
-	azStateVersions   = `az storage blob list --account-name <STATE_STORAGE_ACCOUNT> --container-name <STATE_CONTAINER> --prefix <STATE_KEY> --include dv --auth-mode login --query "[].{name:name,version:versionId,current:isCurrentVersion,deleted:deleted,modified:properties.lastModified}" --output table`
+	azStateVersions   = `az storage blob list --account-name <STATE_STORAGE_ACCOUNT> --container-name <STATE_CONTAINER> --prefix <STATE_KEY> --include dsv --auth-mode login --query "[].{name:name,snapshot:snapshot,version:versionId,current:isCurrentVersion,deleted:deleted,modified:properties.lastModified}" --output table`
 	azStateUndelete   = `az storage blob undelete --account-name <STATE_STORAGE_ACCOUNT> --container-name <STATE_CONTAINER> --name <STATE_KEY> --auth-mode login`
 	azStateGetVersion = `az storage blob download --account-name <STATE_STORAGE_ACCOUNT> --container-name <STATE_CONTAINER> --name <STATE_KEY> --version-id <STATE_VERSION_ID> --file <STATE_VERSION_FILE> --auth-mode login`
 	azStateRestore    = `az storage blob upload --account-name <STATE_STORAGE_ACCOUNT> --container-name <STATE_CONTAINER> --name <STATE_KEY> --file <STATE_VERSION_FILE> --overwrite true --auth-mode login`
@@ -91,12 +91,12 @@ const ( //nolint:gosec // G101: command templates with placeholders, not credent
 	// ElastiCache.
 	awsCacheGroupSnapshots = `aws elasticache describe-snapshots --region {region} --replication-group-id <REPLICATION_GROUP_ID>`
 	awsCacheGroupSnapshot  = `aws elasticache create-snapshot --region {region} --replication-group-id <REPLICATION_GROUP_ID> --snapshot-name <SAFETY_SNAPSHOT_ID>`
-	awsCacheGroupRestore   = `aws elasticache create-replication-group --region {region} --replication-group-id <RESTORED_REPLICATION_GROUP_ID> --replication-group-description <DESCRIPTION> --snapshot-name <SNAPSHOT_ID> --cache-subnet-group-name <CACHE_SUBNET_GROUP> --security-group-ids <SECURITY_GROUP_IDS>`
+	awsCacheGroupRestore   = `aws elasticache create-replication-group --region {region} --replication-group-id <RESTORED_REPLICATION_GROUP_ID> --replication-group-description <DESCRIPTION> --snapshot-name <SNAPSHOT_ID> --cache-subnet-group-name <CACHE_SUBNET_GROUP> --security-group-ids <SECURITY_GROUP_IDS> --cache-parameter-group-name <CACHE_PARAMETER_GROUP>`
 	awsCacheGroupWait      = `aws elasticache wait replication-group-available --region {region} --replication-group-id <RESTORED_REPLICATION_GROUP_ID>` //nolint:gosec // G101: a command template, not a credential
 	awsCacheGroupStatus    = `aws elasticache describe-replication-groups --region {region} --replication-group-id <RESTORED_REPLICATION_GROUP_ID>`
 	awsCacheSnapshots      = `aws elasticache describe-snapshots --region {region} --cache-cluster-id <CACHE_CLUSTER_ID>`
 	awsCacheSnapshot       = `aws elasticache create-snapshot --region {region} --cache-cluster-id <CACHE_CLUSTER_ID> --snapshot-name <SAFETY_SNAPSHOT_ID>`
-	awsCacheRestore        = `aws elasticache create-cache-cluster --region {region} --cache-cluster-id <RESTORED_CACHE_CLUSTER_ID> --snapshot-name <SNAPSHOT_ID> --cache-subnet-group-name <CACHE_SUBNET_GROUP> --security-group-ids <SECURITY_GROUP_IDS>`
+	awsCacheRestore        = `aws elasticache create-cache-cluster --region {region} --cache-cluster-id <RESTORED_CACHE_CLUSTER_ID> --snapshot-name <SNAPSHOT_ID> --engine <ENGINE> --cache-subnet-group-name <CACHE_SUBNET_GROUP> --security-group-ids <SECURITY_GROUP_IDS> --cache-parameter-group-name <CACHE_PARAMETER_GROUP>`
 	awsCacheWait           = `aws elasticache wait cache-cluster-available --region {region} --cache-cluster-id <RESTORED_CACHE_CLUSTER_ID>`
 	awsCacheStatus         = `aws elasticache describe-cache-clusters --region {region} --cache-cluster-id <RESTORED_CACHE_CLUSTER_ID> --show-cache-node-info`
 
@@ -405,6 +405,7 @@ var morePlaceholders = map[string]string{ //nolint:gosec // G101: CLI placeholde
 	"<BIGTABLE_INSTANCE_ID>":          "ID of the Bigtable instance.",
 	"<BLOB_CONTAINER_URL>":            "URL of the blob container for the export, without a SAS token.",
 	"<CACHE_CLUSTER_ID>":              "ID of the live cache cluster.",
+	"<CACHE_PARAMETER_GROUP>":         "Parameter group of the live cache. A restore that names none can get the default one.",
 	"<CACHE_SUBNET_GROUP>":            "Cache subnet group of the live cache.",
 	"<CAPACITY>":                      "Size of the file share, with its unit, such as 1TB.",
 	"<CLUSTER_PARAMETER_GROUP>":       "Parameter group of the live data warehouse cluster.",

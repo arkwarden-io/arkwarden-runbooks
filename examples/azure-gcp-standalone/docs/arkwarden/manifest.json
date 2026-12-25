@@ -72,11 +72,11 @@
     },
     {
       "path": "azure-prod/runbooks/state-recover.md",
-      "sha256": "739da526a9a63d191118f3a2e435f2a90b915335eca057b676d5eee8b1ada924"
+      "sha256": "2c6bcef1fb16dd8b56cc580249992705d6cf0f0ba3319a59789c37266b467a15"
     },
     {
       "path": "azure-prod/runbooks/storage-restore.md",
-      "sha256": "95c5bcf2849d7b06000d886193394a1ede6418529a02205394f34edfc837d27d"
+      "sha256": "d0e1eb3ca23e38ddf175a319d21cefce255586765e24c0dd27ed3719fab08e45"
     },
     {
       "path": "gcp-prod/access.md",
@@ -144,7 +144,7 @@
     },
     {
       "path": "gcp-prod/runbooks/storage-restore.md",
-      "sha256": "a1f8ed14ca5c1d54de8688694f907eb830d815b2a6a62047105265f6eaa6cd24"
+      "sha256": "f786c54fcdf103a119145c9736ce0dd8b1a39dd35deefe281808530e91567c87"
     }
   ]
 }
