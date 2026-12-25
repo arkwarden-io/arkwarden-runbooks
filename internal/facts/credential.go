@@ -35,9 +35,9 @@ var (
 	randomRE = regexp.MustCompile(`[A-Za-z0-9+]{32,}={0,2}|[A-Za-z0-9+/]{40,}={0,2}`)
 )
 
-// looksLikeCredential reports whether a value should not be copied into a
+// LooksLikeCredential reports whether a value should not be copied into a
 // committed document.
-func looksLikeCredential(s string) bool {
+func LooksLikeCredential(s string) bool {
 	lower := strings.ToLower(s)
 	if slices.ContainsFunc(webhookURLs, func(u string) bool { return strings.Contains(lower, u) }) {
 		return true

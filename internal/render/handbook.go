@@ -5,11 +5,11 @@ package render
 
 import (
 	"fmt"
-	"regexp"
 	"slices"
 	"strings"
 
 	"github.com/arkwarden-io/arkwarden-runbooks/internal/estate"
+	"github.com/arkwarden-io/arkwarden-runbooks/internal/facts"
 	"github.com/arkwarden-io/arkwarden-runbooks/internal/input"
 	"github.com/arkwarden-io/arkwarden-runbooks/internal/md"
 	"github.com/arkwarden-io/arkwarden-runbooks/internal/runbook"
@@ -217,16 +217,13 @@ func withValues(page string) string {
 
 const maxFreeRunes = 200
 
-var credentialRE = regexp.MustCompile(`AKIA[0-9A-Z]{16}|-----BEGIN|gh[pousr]_[A-Za-z0-9]{20}|` +
-	`(?i:(password|passwd|secret|token|api[_-]?key)\s*[:=]\s*[^\s<{$]{6})|://[^/\s:@]+:[^/\s@]+@`)
-
 // free writes text a person wrote (a description, a name from a pipeline file)
 // so that it stays one piece of plain text: no code span, link or bare URL,
 // and nothing verify would read as one. Something that looks like a credential
 // is not written at all.
 func free(s string) string {
 	s = md.OneLine(s)
-	if credentialRE.MatchString(s) {
+	if facts.LooksLikeCredential(s) {
 		return "(not shown: it looks like it holds a credential)"
 	}
 	if r := []rune(s); len(r) > maxFreeRunes {

@@ -4,9 +4,12 @@
 package input
 
 import (
+	"fmt"
 	"path/filepath"
 	"reflect"
+	"strings"
 	"testing"
+	"time"
 
 	"github.com/arkwarden-io/arkwarden-runbooks/internal/estate"
 )
@@ -168,5 +171,80 @@ resource "aws_sqs_queue" "shared" { name = "shared" }
 	}
 	if len(env.Omitted) != 0 {
 		t.Errorf("omitted %+v", env.Omitted)
+	}
+}
+
+// A name must not cost more to resolve than the code is long.
+func TestNamesAreBounded(t *testing.T) {
+	var b strings.Builder
+	b.WriteString("locals {\n  l0 = \"abcdefghij\"\n  e0 = \"\"\n")
+	for i := 1; i <= 15; i++ {
+		fmt.Fprintf(&b, "  l%d = %q\n", i, strings.Repeat(fmt.Sprintf("${local.l%d}", i-1), 40))
+		fmt.Fprintf(&b, "  e%d = %q\n", i, strings.Repeat(fmt.Sprintf("${local.e%d}", i-1), 40))
+	}
+	b.WriteString("}\n")
+	list := "[" + strings.Repeat("1,", 200) + "1]"
+	loop := "x"
+	for i := range 8 {
+		loop = fmt.Sprintf("%%{ for v%d in %s }%s%%{ endfor }", i, list, loop)
+	}
+	fmt.Fprintf(&b, `
+resource "aws_sqs_queue" "long" { name = local.l15 }
+resource "aws_sqs_queue" "empty" { name = "jobs${local.e15}" }
+resource "aws_sqs_queue" "loop" { name = "%s" }
+`, loop)
+	dir := writeFiles(t, map[string]string{
+		"main.tf":      b.String(),
+		"more.tf.json": `{"resource":{"aws_sqs_queue":{"json":{"name":"` + loop + `"},"plain":{"name":"${local.l0}-q"}}}}`,
+	})
+	done := make(chan map[string]estate.Resource, 1)
+	go func() {
+		e, err := Load(Options{Repo: dir})
+		if err != nil {
+			t.Error(err)
+			done <- nil
+			return
+		}
+		done <- byAddress(e.Environments[0])
+	}()
+	select {
+	case rs := <-done:
+		for addr, want := range map[string]string{
+			"aws_sqs_queue.long": "", "aws_sqs_queue.loop": "", "aws_sqs_queue.json": "",
+			"aws_sqs_queue.empty": "jobs", "aws_sqs_queue.plain": "abcdefghij-q",
+		} {
+			if got := rs[addr].Names.Code; got != want {
+				t.Errorf("%s = %q, want %q", addr, got, want)
+			}
+		}
+	case <-time.After(20 * time.Second):
+		t.Fatal("resolving the names did not finish")
+	}
+}
+
+func TestOverrideFileKeepsAVariableSensitive(t *testing.T) {
+	dir := writeFiles(t, map[string]string{
+		"main.tf": `module "m" { source = "./m" }`,
+		"m/main.tf": `
+variable "hidden" { sensitive = true }
+variable "plain" { default = "first" }
+resource "aws_sqs_queue" "h" { name = var.hidden }
+resource "aws_sqs_queue" "p" { name = var.plain }
+`,
+		"m/a_override.tf": `
+variable "hidden" { default = "hush" }
+variable "plain" { default = "second" }
+`,
+	})
+	e, err := Load(Options{Repo: dir})
+	if err != nil {
+		t.Fatal(err)
+	}
+	rs := byAddress(e.Environments[0])
+	if got := rs["module.m.aws_sqs_queue.h"].Names.Code; got != "" {
+		t.Errorf("a sensitive variable's default was kept: %q", got)
+	}
+	if got := rs["module.m.aws_sqs_queue.p"].Names.Code; got != "second" {
+		t.Errorf("the override's default was not used: %q", got)
 	}
 }

@@ -153,7 +153,12 @@ func scan(repo string, exclude []string) (map[string]*dirConfig, []skippedFile, 
 	}
 	out := map[string]*dirConfig{}
 	for dir, list := range files {
-		sort.Strings(list)
+		sort.Slice(list, func(i, j int) bool {
+			if a, b := isOverride(list[i]), isOverride(list[j]); a != b {
+				return b
+			}
+			return list[i] < list[j]
+		})
 		cfg := newDirConfig(dir)
 		for _, rel := range overridden(list) {
 			src, err := os.ReadFile(filepath.Join(repo, filepath.FromSlash(rel)))
@@ -177,7 +182,9 @@ func scan(repo string, exclude []string) (map[string]*dirConfig, []skippedFile, 
 			}
 			maps.Copy(cfg.Locals, file.Locals)
 			maps.Copy(cfg.LocalExprs, file.LocalExprs)
-			maps.Copy(cfg.Variables, file.Variables)
+			for name, d := range file.Variables {
+				cfg.Variables[name] = cfg.Variables[name].merge(d)
+			}
 			cfg.Moves = append(cfg.Moves, file.Moves...)
 		}
 		if len(cfg.Resources) > 0 || len(cfg.Modules) > 0 {
@@ -190,6 +197,14 @@ func scan(repo string, exclude []string) (map[string]*dirConfig, []skippedFile, 
 
 func newDirConfig(dir string) *dirConfig {
 	return &dirConfig{Dir: dir, Locals: map[string][]string{}, LocalExprs: map[string]hcl.Expression{}, Variables: map[string]variableDecl{}}
+}
+
+// isOverride reports whether Terraform reads a file after all the others and
+// merges its blocks into theirs.
+func isOverride(rel string) bool {
+	base := strings.TrimSuffix(path.Base(rel), ".json")
+	base = strings.TrimSuffix(strings.TrimSuffix(base, ".tf"), ".tofu")
+	return base == "override" || strings.HasSuffix(base, "_override")
 }
 
 // overridden drops a *.tf file that has a *.tofu file of the same name:

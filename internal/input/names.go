@@ -13,9 +13,11 @@ import (
 	"strings"
 
 	"github.com/hashicorp/hcl/v2"
+	"github.com/hashicorp/hcl/v2/hclsyntax"
 	"github.com/zclconf/go-cty/cty"
 
 	"github.com/arkwarden-io/arkwarden-runbooks/internal/estate"
+	"github.com/arkwarden-io/arkwarden-runbooks/internal/facts"
 )
 
 // namingArgs is the argument that names a resource in the cloud, for the types
@@ -72,6 +74,16 @@ type variableDecl struct {
 	Sensitive bool
 }
 
+// merge puts an override file's declaration over this one. A variable that any
+// declaration marks sensitive stays so.
+func (d variableDecl) merge(over variableDecl) variableDecl {
+	if over.Default != nil {
+		d.Default = over.Default
+	}
+	d.Sensitive = d.Sensitive || over.Sensitive
+	return d
+}
+
 // scope is what the expressions of one module instance can be resolved from. A
 // root module's variables are never resolved: a tfvars file, -var or TF_VAR_
 // can set them.
@@ -79,14 +91,18 @@ type scope struct {
 	cfg    *dirConfig
 	parent *scope
 	args   map[string]hcl.Expression // the arguments of the module call
+	known  map[string]string         // what "local.x" and "var.x" resolved to
 }
 
-const maxResolveDepth = 16
+// A chain of references is followed this far, and a value is dropped as soon
+// as it is longer than any name: a local that doubles another one must not
+// grow through every step.
+const maxResolveDepth, maxNameLen = 16, 255
 
 // eval resolves an expression to a string when the code leaves one value: only
 // literals, locals and a called module's variables, and no functions.
 func (s *scope) eval(e hcl.Expression, depth int) (string, bool) {
-	if e == nil || depth > maxResolveDepth {
+	if e == nil || depth > maxResolveDepth || hasLoop(e) {
 		return "", false
 	}
 	vals := map[string]map[string]cty.Value{"var": {}, "local": {}}
@@ -98,27 +114,55 @@ func (s *scope) eval(e hcl.Expression, depth int) (string, bool) {
 		if !ok {
 			return "", false
 		}
-		var v string
-		switch tr.RootName() {
-		case "local":
-			v, ok = s.eval(s.cfg.LocalExprs[attr.Name], depth+1)
-		case "var":
-			v, ok = s.variable(attr.Name, depth+1)
-		default:
-			return "", false
-		}
+		key := tr.RootName() + "." + attr.Name
+		v, ok := s.known[key]
 		if !ok {
-			return "", false
+			switch tr.RootName() {
+			case "local":
+				v, ok = s.eval(s.cfg.LocalExprs[attr.Name], depth+1)
+			case "var":
+				v, ok = s.variable(attr.Name, depth+1)
+			}
+			if !ok {
+				return "", false
+			}
+			if s.known == nil {
+				s.known = map[string]string{}
+			}
+			s.known[key] = v
 		}
 		vals[tr.RootName()][attr.Name] = cty.StringVal(v)
 	}
 	v, diags := e.Value(&hcl.EvalContext{Variables: map[string]cty.Value{
 		"var": cty.ObjectVal(vals["var"]), "local": cty.ObjectVal(vals["local"]),
 	}})
-	if diags.HasErrors() || v.IsNull() || !v.IsKnown() || v.IsMarked() || v.Type() != cty.String {
+	if diags.HasErrors() || v.IsNull() || !v.IsKnown() || v.IsMarked() || v.Type() != cty.String || len(v.AsString()) > maxNameLen {
 		return "", false
 	}
 	return v.AsString(), true
+}
+
+// hasLoop reports whether an expression has a for expression in it. Nested ones
+// over literal lists multiply, and no name needs one.
+func hasLoop(e hcl.Expression) bool {
+	node, ok := e.(hclsyntax.Node)
+	if !ok {
+		// JSON syntax: without a context, a string is its template's source.
+		v, diags := e.Value(nil)
+		if diags.HasErrors() || v.IsNull() || !v.IsKnown() || v.Type() != cty.String {
+			return true
+		}
+		if node, diags = hclsyntax.ParseTemplate([]byte(v.AsString()), "", hcl.InitialPos); diags.HasErrors() {
+			return true
+		}
+	}
+	found := false
+	_ = hclsyntax.VisitAll(node, func(n hclsyntax.Node) hcl.Diagnostics {
+		_, loop := n.(*hclsyntax.ForExpr)
+		found = found || loop
+		return nil
+	})
+	return found
 }
 
 func (s *scope) variable(name string, depth int) (string, bool) {
@@ -187,7 +231,7 @@ var secretRE = regexp.MustCompile(`(?:AKIA|ASIA)[A-Z0-9]{16}|(?:^|[^A-Za-z0-9])(
 // looksSecret reports whether a value has the shape of a credential: a known
 // key prefix, a password assignment, or a long run of mixed case and digits.
 func looksSecret(v string) bool {
-	if secretRE.MatchString(v) {
+	if secretRE.MatchString(v) || facts.LooksLikeCredential(v) {
 		return true
 	}
 	for _, run := range strings.FieldsFunc(v, func(r rune) bool { return strings.ContainsRune("-_./: ", r) }) {
@@ -205,7 +249,7 @@ var commandWords = []string{"terraform", "tofu", "aws", "az", "gcloud", "gsutil"
 
 // safeName reports whether a name can be printed.
 func safeName(v string) bool {
-	if !validText(v) || v != strings.TrimSpace(v) || len(v) > 255 || looksSecret(v) || addressRE.MatchString(v) {
+	if !validText(v) || v != strings.TrimSpace(v) || len(v) > maxNameLen || looksSecret(v) || addressRE.MatchString(v) {
 		return false
 	}
 	f := strings.Fields(v)

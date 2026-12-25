@@ -184,3 +184,17 @@ func TestDeliveryNamesTheVariableFile(t *testing.T) {
 		}
 	}
 }
+
+func TestFreeTextHoldsNoCredential(t *testing.T) {
+	for _, s := range []string{
+		"ASIAIOSFODNN7EXAMPLE", "glpat-abcdefghijklmnop1234", "AccountKey=abc123==",
+		"https://hooks.slack.com/services/T0/B0/x", "eyJhbGciOi.eyJzdWIiOi.sig", "see https://x.test/a?sig=abcdef",
+	} {
+		if got := free(s); !strings.HasPrefix(got, "(not shown") {
+			t.Errorf("free(%q) = %q", s, got)
+		}
+	}
+	if got := free("The token bucket size"); got != "The token bucket size" {
+		t.Errorf("ordinary text was changed: %q", got)
+	}
+}
