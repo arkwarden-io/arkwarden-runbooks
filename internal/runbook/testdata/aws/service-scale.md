@@ -118,7 +118,7 @@ For the commands below, on the resources they name. Encrypted data can also need
     aws ecs wait services-stable --region eu-west-1 --cluster <ECS_CLUSTER_NAME> --services <ECS_SERVICE_NAME>
     ```
 
-    Expected: The command returns with no output once the service is stable.
+    Expected: The command returns with no output once the service is stable. If it gives up first (exit code 255), run it again.
 
 11. `aws_ecs_service.api`: *Read.* Check the running count reached the target.
 
@@ -148,7 +148,7 @@ For the commands below, on the resources they name. Encrypted data can also need
 
 Only to undo the steps above. These are not part of a normal run.
 
-1. `aws_autoscaling_group.web`: Set the desired capacity back first, then the bounds. If the recorded desired capacity is below the current minimum, lower the minimum first; the maximum cannot go below the desired capacity.
+1. `aws_autoscaling_group.web`: Set the desired capacity back first, then the bounds. If the recorded desired capacity is below the current minimum, lower the minimum first. A new maximum under the desired capacity lowers it to match.
 
 2. `aws_appautoscaling_target.api`: Register the target again with the recorded bounds.
 

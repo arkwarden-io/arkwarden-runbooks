@@ -161,7 +161,7 @@ var restartRecipes = map[string]recipe{
 	"google_compute_instance": fixed(
 		st{"Check the current status.", gcVMStatus},
 		st{"Reset the instance. This is a hard power cycle: unsaved data in memory is lost.", gcVMReset},
-		st{"Check it reads RUNNING and the start time is new.", gcVMStatus},
+		st{"Check it reads RUNNING. Then sign in and check that `uptime -s` is later than the reset command.", gcVMStatus},
 		st{"Rollback: a reset cannot be undone. If the instance is stopped, start it.", gcVMStart},
 	),
 	"google_compute_instance_group_manager": fixed(

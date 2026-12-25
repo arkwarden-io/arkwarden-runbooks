@@ -578,7 +578,7 @@ For the commands below, on the resources they name. Encrypted data can also need
 
     Expected: A restore operation is started without an error.
 
-72. `google_firestore_database.x`: *Read.* Check the new database exists, then compare documents. Security rules do not come with it: deploy them again.
+72. `google_firestore_database.x`: *Read.* Check the new database exists, then compare documents. Security rules and time-to-live policies do not come with it: set them again.
 
     ```sh
     gcloud firestore databases describe --database <RESTORED_DATABASE_ID> --project acme-prod-1234
@@ -630,7 +630,7 @@ For the commands below, on the resources they name. Encrypted data can also need
 
     Expected: The resource's recorded attributes are printed. "No instance found" means the address or root is wrong: stop.
 
-80. `google_redis_instance.x`: *Read.* Note the tier, size and version.
+80. `google_redis_instance.x`: *Read.* Note the tier, size, version, network, AUTH and in-transit encryption.
 
     ```sh
     gcloud redis instances describe <REDIS_NAME> --region europe-west2 --project acme-prod-1234
@@ -646,10 +646,10 @@ For the commands below, on the resources they name. Encrypted data can also need
 
     Expected: The export finishes without an error.
 
-82. `google_redis_instance.x`: *Change.* Create a new instance for the restored data.
+82. `google_redis_instance.x`: *Change.* Create a new instance for the restored data, on the same network. Turn AUTH and in-transit encryption on if the old one has them: they are off unless asked for.
 
     ```sh
-    gcloud redis instances create <RESTORED_REDIS_NAME> --size <SIZE_GB> --tier <TIER> --region europe-west2 --project acme-prod-1234
+    gcloud redis instances create <RESTORED_REDIS_NAME> --size <SIZE_GB> --tier <TIER> --region europe-west2 --network <VPC_NETWORK> --project acme-prod-1234
     ```
 
     Expected: The new instance is created without an error.

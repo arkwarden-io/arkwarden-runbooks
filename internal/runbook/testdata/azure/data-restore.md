@@ -272,7 +272,7 @@ For the commands below, on the resources they name. Encrypted data can also need
 
     Expected: The resource's recorded attributes are printed. "No instance found" means the address or root is wrong: stop.
 
-32. `azurerm_redis_cache.x`: *Read.* Note the SKU. Export and import need the Premium or Enterprise tier.
+32. `azurerm_redis_cache.x`: *Read.* Note the SKU. Export and import need the Premium tier.
 
     ```sh
     az redis show --subscription 00000000-0000-0000-0000-000000000001 --resource-group <RESOURCE_GROUP> --name <REDIS_NAME> --query "{sku:sku.name,state:provisioningState,version:redisVersion}"

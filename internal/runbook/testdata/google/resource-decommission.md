@@ -313,7 +313,7 @@ For the commands below, on the resources they name. Encrypted data can also need
 
     Expected: The backup is created without an error.
 
-38. `google_bigtable_instance.x`: *Change.* Copy each backup to another instance: backups are deleted with their instance.
+38. `google_bigtable_instance.x`: *Change.* Copy each backup to another instance, then delete the original: an instance that holds backups cannot be deleted.
 
     ```sh
     gcloud bigtable backups copy --source-backup <SAFETY_SNAPSHOT_ID> --source-instance <BIGTABLE_INSTANCE_ID> --source-cluster <BIGTABLE_CLUSTER_ID> --destination-backup <SAFETY_SNAPSHOT_ID> --destination-instance <BACKUP_INSTANCE_ID> --destination-cluster <BACKUP_CLUSTER_ID> --retention-period <RETENTION> --project acme-prod-1234

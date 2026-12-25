@@ -139,7 +139,7 @@ For the commands below, on the resources they name. Encrypted data can also need
     aws route53 wait resource-record-sets-changed --id <CHANGE_ID>
     ```
 
-    Expected: The command returns with no output once the change is INSYNC.
+    Expected: The command returns with no output once the change is INSYNC. If it gives up first (exit code 255), run it again.
 
 15. *Read.* Check what Route 53 answers now.
 

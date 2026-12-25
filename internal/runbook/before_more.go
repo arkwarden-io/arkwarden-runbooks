@@ -439,7 +439,7 @@ var moreExpected = map[string]string{ //nolint:gosec // sentences about commands
 
 	awsSearchDescribe: "Whether a change is in progress, the engine version and the endpoint.",
 
-	awsVolumeDescribe:     "The zone, type, size and attachment of the volume.",
+	awsVolumeDescribe:     "The zone, type, size, IOPS, throughput and attachment of the volume.",
 	awsVolumeSnapshot:     "A SnapshotId is returned with the state pending. Note it.",
 	awsVolumeSnapshotWait: "The command returns with no output once the snapshot is complete.",
 	awsVolumeSnapshots:    "A table of the volume's snapshots with their times.",

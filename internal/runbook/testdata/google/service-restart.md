@@ -108,7 +108,7 @@ For the commands below, on the resources they name. Encrypted data can also need
 
    Expected: The instance is updated without an error.
 
-9. `google_compute_instance.x`: *Read.* Check it reads RUNNING and the start time is new.
+9. `google_compute_instance.x`: *Read.* Check it reads RUNNING. Then sign in and check that `uptime -s` is later than the reset command.
 
    ```sh
    gcloud compute instances describe <VM_NAME> --zone <ZONE> --project acme-prod-1234 --format="value(status,lastStartTimestamp)"

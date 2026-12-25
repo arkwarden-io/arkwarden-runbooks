@@ -960,7 +960,7 @@ For the commands below, on the resources they name. Encrypted data can also need
 
      Expected: Each line that names it, with the file and line number. No output means no match in this repository.
 
-142. `azurerm_redis_cache.x`: *Change.* Back up: export the data to blob storage. This needs the Premium or Enterprise tier; without it, the data cannot be saved.
+142. `azurerm_redis_cache.x`: *Change.* Back up: export the data to blob storage. This needs the Premium tier; without it, the data cannot be saved.
 
      ```sh
      az redis export --subscription 00000000-0000-0000-0000-000000000001 --resource-group <RESOURCE_GROUP> --name <REDIS_NAME> --prefix <EXPORT_PREFIX> --container <BLOB_CONTAINER_URL> --preferred-data-archive-auth-method ManagedIdentity

@@ -110,7 +110,7 @@ func writeSteps(b *strings.Builder, steps []Step, extra map[int]string, rollback
 			fence := md.Fence(command)
 			fmt.Fprintf(b, "\n%s%ssh\n%s%s\n%s%s\n", pad, fence, pad, command, pad, fence)
 			if tpl, ok := templateOf(s.Command); ok && expected[tpl] != "" {
-				fmt.Fprintf(b, "\n%sExpected: %s\n", pad, expected[tpl])
+				fmt.Fprintf(b, "\n%sExpected: %s\n", pad, expected[tpl]+givesUp(tpl))
 			}
 		}
 		if x := strings.TrimSpace(extra[i]); x != "" {
@@ -156,4 +156,13 @@ func placeholdersOf(rb Runbook) []string {
 	}
 	sort.Strings(out)
 	return out
+}
+
+// givesUp says what to do when an AWS waiter stops before the resource is
+// ready: each one exits with 255 after a fixed number of checks.
+func givesUp(tpl string) string {
+	if strings.HasPrefix(tpl, "aws ") && strings.Contains(tpl, " wait ") {
+		return " If it gives up first (exit code 255), run it again."
+	}
+	return ""
 }

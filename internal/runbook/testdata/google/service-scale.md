@@ -113,7 +113,7 @@ For the commands below, on the resources they name. Encrypted data can also need
 
    Expected: The pool's initial node count, which is not the number of nodes now, and its autoscaling bounds are shown.
 
-10. `google_container_cluster.main`: *Change.* Resize the pool. On a regional cluster the count is per zone. This does not work on a pool the autoscaler manages.
+10. `google_container_cluster.main`: *Change.* Resize the pool. On a regional cluster the count is per zone. Do not use it on a pool the autoscaler manages.
 
     ```sh
     gcloud container clusters resize <CLUSTER_NAME> --node-pool <NODE_POOL_NAME> --num-nodes <NUM_NODES> --location europe-west2 --project acme-prod-1234
@@ -153,7 +153,7 @@ For the commands below, on the resources they name. Encrypted data can also need
 
     Expected: The pool's initial node count, which is not the number of nodes now, and its autoscaling bounds are shown.
 
-15. `google_container_node_pool.batch`: *Change.* Resize the pool. On a regional cluster the count is per zone. This does not work on a pool the autoscaler manages.
+15. `google_container_node_pool.batch`: *Change.* Resize the pool. On a regional cluster the count is per zone. Do not use it on a pool the autoscaler manages.
 
     ```sh
     gcloud container clusters resize <CLUSTER_NAME> --node-pool <NODE_POOL_NAME> --num-nodes <NUM_NODES> --location europe-west2 --project acme-prod-1234

@@ -96,7 +96,7 @@ var retireRecipes = map[string]recipe{
 		st{"Back up each one to blob storage with the T-SQL statement `BACKUP DATABASE`, using `WITH COPY_ONLY`, and check the file restores. It does not work for a database encrypted with a service-managed key.", ""},
 	),
 	"azurerm_redis_cache": fixed(
-		st{"Back up: export the data to blob storage. This needs the Premium or Enterprise tier; without it, the data cannot be saved.", azRedisExport},
+		st{"Back up: export the data to blob storage. This needs the Premium tier; without it, the data cannot be saved.", azRedisExport},
 	),
 
 	"google_alloydb_cluster": fixed(
@@ -109,7 +109,7 @@ var retireRecipes = map[string]recipe{
 	),
 	"google_bigtable_instance": fixed(
 		st{"Back up: take a backup of each table.", gcBigtableBackup},
-		st{"Copy each backup to another instance: backups are deleted with their instance.", gcBigtableCopy},
+		st{"Copy each backup to another instance, then delete the original: an instance that holds backups cannot be deleted.", gcBigtableCopy},
 	),
 	"google_compute_disk": fixed(
 		st{"Back up: take a last snapshot.", gcDiskSnapshot},

@@ -87,7 +87,7 @@ For the commands below, on the resources they name. Encrypted data can also need
    aws ecs wait services-stable --region eu-west-1 --cluster <ECS_CLUSTER_NAME> --services <ECS_SERVICE_NAME>
    ```
 
-   Expected: The command returns with no output once the service is stable.
+   Expected: The command returns with no output once the service is stable. If it gives up first (exit code 255), run it again.
 
 7. `aws_ecs_service.api`: *Read.* Check the running count matches the desired count.
 
@@ -153,7 +153,7 @@ For the commands below, on the resources they name. Encrypted data can also need
     aws ec2 wait instance-status-ok --region eu-west-1 --instance-ids <INSTANCE_ID>
     ```
 
-    Expected: The command returns with no output once both checks pass.
+    Expected: The command returns with no output once both checks pass. If it gives up first (exit code 255), run it again.
 
 ## Rolling back
 
@@ -191,7 +191,7 @@ Only to undo the steps above. These are not part of a normal run.
    aws ec2 wait instance-stopped --region eu-west-1 --instance-ids <INSTANCE_ID>
    ```
 
-   Expected: The command returns with no output once the instance is stopped.
+   Expected: The command returns with no output once the instance is stopped. If it gives up first (exit code 255), run it again.
 
 6. `aws_instance.x`: *Change.* Start it again. A public address that is not an Elastic IP changes.
 

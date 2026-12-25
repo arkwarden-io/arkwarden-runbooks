@@ -44,7 +44,7 @@
     },
     {
       "path": "dev/runbooks/db-restore.md",
-      "sha256": "bdde4ac2534534dc34bffe060defe8933e4a93382a6cdc7d761d3594ace6515c"
+      "sha256": "34e209ef68545ae6dc1045bb0390cc7af81731f72696c69c3780b2781eb74bc6"
     },
     {
       "path": "dev/runbooks/dns-change.md",
@@ -56,7 +56,7 @@
     },
     {
       "path": "dev/runbooks/resource-decommission.md",
-      "sha256": "a9a9790d43b70147ebe53b78704315c578bf9b0b72c97eeffa1f6929cc408f79"
+      "sha256": "d1ffb43949523938a86020b036579497daf0f392c1cf193d8cfffe0a050f1c2f"
     },
     {
       "path": "dev/runbooks/secret-rotate.md",
@@ -68,11 +68,11 @@
     },
     {
       "path": "dev/runbooks/service-restart.md",
-      "sha256": "04337aa1b5b568cc38d3c07fd4bafde9a1f17d5c1135dc1832945e56257cc03e"
+      "sha256": "e66eab32ac0336917dc7da7b35eaffcffae0fbc65d4e38fc69642ea546bf3e47"
     },
     {
       "path": "dev/runbooks/service-scale.md",
-      "sha256": "9d372d2a28e5cbac72693b08f38bcf1869e4eab4b90dc5efa4d3a4f383324b0c"
+      "sha256": "09bc457dd73e945be09d284d3505634f1518007f9ef8cfe0c91d4212c7175f09"
     },
     {
       "path": "dev/runbooks/state-recover.md",
@@ -124,7 +124,7 @@
     },
     {
       "path": "prod/runbooks/db-restore.md",
-      "sha256": "efa7ab33bb559fac608f7b7e0e3b310676443b2735cdfade1b55d6de37da50fc"
+      "sha256": "03b843154300fcf23e61f1c59ab82fe3ac438d49d1da99be645041ab8946cb6a"
     },
     {
       "path": "prod/runbooks/dns-change.md",
@@ -136,7 +136,7 @@
     },
     {
       "path": "prod/runbooks/resource-decommission.md",
-      "sha256": "9c1086e07581f3ade19146b4eb6f925699b33f70debc24e246eb64b01d3dcb90"
+      "sha256": "172b91e33fe902b5dcbab584b7bfd28c7b16ecdec74796386cf3eba06db93271"
     },
     {
       "path": "prod/runbooks/secret-rotate.md",
@@ -148,11 +148,11 @@
     },
     {
       "path": "prod/runbooks/service-restart.md",
-      "sha256": "04337aa1b5b568cc38d3c07fd4bafde9a1f17d5c1135dc1832945e56257cc03e"
+      "sha256": "e66eab32ac0336917dc7da7b35eaffcffae0fbc65d4e38fc69642ea546bf3e47"
     },
     {
       "path": "prod/runbooks/service-scale.md",
-      "sha256": "73cbfc28c4a33fdf4e85a248229097a3d198de90a0a904634eeaba3d9a2c7748"
+      "sha256": "e542b3c1ed5460a9efb4891a4126b07bdea282e1c4dccfdf9a0f2a9d1e492b1d"
     },
     {
       "path": "prod/runbooks/state-recover.md",

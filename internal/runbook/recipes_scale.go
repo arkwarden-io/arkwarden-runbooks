@@ -35,7 +35,7 @@ func awsASG(r estate.Resource) []Step {
 		cmd(r, "Set the desired capacity.", awsASGDesired),
 		cmd(r, "Check the group has the new capacity and the instances are InService.", awsASGDescribe),
 		codeCatchUp(r, "capacity or size"),
-		note(r, "Rollback: set the desired capacity back first, then the bounds. If the recorded desired capacity is below the current minimum, lower the minimum first; the maximum cannot go below the desired capacity."),
+		note(r, "Rollback: set the desired capacity back first, then the bounds. If the recorded desired capacity is below the current minimum, lower the minimum first. A new maximum under the desired capacity lowers it to match."),
 	}
 }
 
@@ -74,7 +74,7 @@ func azurePlan(r estate.Resource) []Step {
 func googleGKE(r estate.Resource) []Step {
 	return []Step{
 		cmd(r, "Record the node count and autoscaling bounds of the pool. You need them to roll back.", gcGKEDescribe),
-		cmd(r, "Resize the pool. On a regional cluster the count is per zone. This does not work on a pool the autoscaler manages.", gcGKEResize),
+		cmd(r, "Resize the pool. On a regional cluster the count is per zone. Do not use it on a pool the autoscaler manages.", gcGKEResize),
 		cmd(r, "With the autoscaler on, change its bounds instead. Counts are per zone.", gcGKEBounds),
 		cmd(r, "Check the pool has the new size.", gcGKEDescribe),
 		codeCatchUp(r, "the node count or autoscaling"),

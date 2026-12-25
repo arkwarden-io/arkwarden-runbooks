@@ -87,7 +87,7 @@ For the commands below, on the resources they name. Encrypted data can also need
 
    Expected: The snapshot is returned with the status creating.
 
-7. `module.database.aws_db_instance.this`: *Change.* Restore to a new instance at a time just before the damage. Set the subnet group, security groups and parameter group yourself: a restore otherwise gets the defaults.
+7. `module.database.aws_db_instance.this`: *Change.* Restore to a new instance at a time just before the damage. Set the subnet group, security groups and parameter group yourself: a restore otherwise gets the defaults. It is also single-AZ: turn Multi-AZ on if the live one has it.
 
    ```sh
    aws rds restore-db-instance-to-point-in-time --region eu-west-1 --source-db-instance-identifier <DB_INSTANCE_ID> --target-db-instance-identifier <RESTORED_DB_INSTANCE_ID> --restore-time <RESTORE_TIME_UTC> --db-subnet-group-name <DB_SUBNET_GROUP> --vpc-security-group-ids <SECURITY_GROUP_IDS> --db-parameter-group-name <DB_PARAMETER_GROUP>
@@ -103,7 +103,7 @@ For the commands below, on the resources they name. Encrypted data can also need
 
    Expected: A table of snapshots with their times. Choose one marked available from before the damage.
 
-9. `module.database.aws_db_instance.this`: *Change.* Restore the chosen snapshot to a new instance, with the same three settings.
+9. `module.database.aws_db_instance.this`: *Change.* Restore the chosen snapshot to a new instance, with the same three settings, and check Multi-AZ.
 
    ```sh
    aws rds restore-db-instance-from-db-snapshot --region eu-west-1 --db-instance-identifier <RESTORED_DB_INSTANCE_ID> --db-snapshot-identifier <SNAPSHOT_ID> --db-subnet-group-name <DB_SUBNET_GROUP> --vpc-security-group-ids <SECURITY_GROUP_IDS> --db-parameter-group-name <DB_PARAMETER_GROUP>
@@ -117,7 +117,7 @@ For the commands below, on the resources they name. Encrypted data can also need
     aws rds wait db-instance-available --region eu-west-1 --db-instance-identifier <RESTORED_DB_INSTANCE_ID>
     ```
 
-    Expected: The command returns with no output once the instance is available.
+    Expected: The command returns with no output once the instance is available. If it gives up first (exit code 255), run it again.
 
 11. `module.database.aws_db_instance.this`: *Read.* Get its endpoint. Check row counts and the newest rows before anything points at it.
 
