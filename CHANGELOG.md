@@ -1,5 +1,25 @@
 # Changelog
 
+## [0.1.4](https://github.com/arkwarden-io/arkwarden-runbooks/compare/v0.1.3...v0.1.4) (2026-12-25)
+
+
+### Features
+
+* add handbook pages, team facts and six more runbooks, and fix Azure blob restore ([#39](https://github.com/arkwarden-io/arkwarden-runbooks/issues/39)) ([968734a](https://github.com/arkwarden-io/arkwarden-runbooks/commit/968734a5b656a01ddec3a6a3fb97db6ecde716db04d7248ded83e317bec05dee))
+* **estate:** carry resource names, team facts and other teams' resources ([#38](https://github.com/arkwarden-io/arkwarden-runbooks/issues/38)) ([8452a41](https://github.com/arkwarden-io/arkwarden-runbooks/commit/8452a41e1a0486a57bd429394649b25afa31b2ab93ec6ce2ca7641f88e2e02c1))
+
+
+### Bug Fixes
+
+* **action:** refuse events that can carry a fork's code, and say what a passing verify did not check ([#30](https://github.com/arkwarden-io/arkwarden-runbooks/issues/30)) ([9fe8e54](https://github.com/arkwarden-io/arkwarden-runbooks/commit/9fe8e54596f3f531575bad067a16e6e8a541f51439ae73de7252debebe5a3db2))
+* **prose:** refuse a managed token that was minted for another product ([#31](https://github.com/arkwarden-io/arkwarden-runbooks/issues/31)) ([87066b2](https://github.com/arkwarden-io/arkwarden-runbooks/commit/87066b2853a9ce7c288133b7a9ab14c1a9ffa02a9e2facf164ec83f6a0d18cb3))
+
+
+### Documentation
+
+* say which plan ArkWarden Cloud needs and what works without one ([#36](https://github.com/arkwarden-io/arkwarden-runbooks/issues/36)) ([643c00a](https://github.com/arkwarden-io/arkwarden-runbooks/commit/643c00ac65193c39eef9da162e6e5ac50092705b232843dc3907f3a2ab1be2eb))
+* **security:** add safe harbour for good-faith research ([#37](https://github.com/arkwarden-io/arkwarden-runbooks/issues/37)) ([f6da765](https://github.com/arkwarden-io/arkwarden-runbooks/commit/f6da76585d5c25a7ec661215b4ce8db0133a8177e44acd5ce9337dbe07f27c35))
+
 ## [0.1.3](https://github.com/arkwarden-io/arkwarden-runbooks/compare/v0.1.2...v0.1.3) (2026-12-15)
 
 
