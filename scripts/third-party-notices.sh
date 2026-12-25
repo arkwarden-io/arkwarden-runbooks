@@ -30,6 +30,7 @@ declare -A spdx=(
   [github.com/santhosh-tekuri/jsonschema/v6]=Apache-2.0
   [github.com/yuin/goldmark]=MIT
   [github.com/zclconf/go-cty]=MIT
+  [go.yaml.in/yaml/v3]='MIT AND Apache-2.0'
   [golang.org/x/text]=BSD-3-Clause
 )
 
@@ -39,6 +40,7 @@ signature() {
     Apache-2.0) printf '%s\n' 'Apache License' 'Version 2.0, January 2004' ;;
     MIT) printf '%s\n' 'Permission is hereby granted, free of charge' 'THE SOFTWARE IS PROVIDED "AS IS"' ;;
     MPL-2.0) printf '%s\n' 'Mozilla Public License, version 2.0' ;;
+    'MIT AND Apache-2.0') printf '%s\n' 'Permission is hereby granted, free of charge' 'Licensed under the Apache License, Version 2.0' ;;
     BSD-3-Clause) printf '%s\n' 'Redistribution and use in source and binary forms' 'Neither the name of' ;;
   esac
 }

@@ -9,6 +9,7 @@ require (
 	github.com/santhosh-tekuri/jsonschema/v6 v6.0.3
 	github.com/yuin/goldmark v1.8.8
 	github.com/zclconf/go-cty v1.20.1
+	go.yaml.in/yaml/v3 v3.0.5
 )
 
 require (

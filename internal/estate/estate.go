@@ -6,10 +6,14 @@
 // input from the Terraform in the repository and ArkWarden Import's
 // inventory/v1 and graph/v1 files.
 //
-// It carries no attribute values: only what graph/v1 and inventory/v1 already
-// carry (type, address, file, module, environment, account, region, tags that
-// inventory/v1 keeps) so the redaction those files applied still holds.
+// The one attribute value it carries is a resource's name (Names). Facts is what
+// the team wrote. The rest is
+// what graph/v1 and inventory/v1 already carry (type, address, file, module,
+// environment, account, region, tags that inventory/v1 keeps), so the
+// redaction those files applied still holds.
 package estate
+
+import "github.com/arkwarden-io/arkwarden-runbooks/internal/facts"
 
 // InstanceKey stands in for the index of a count or for_each instance in
 // Resource.Instance.
@@ -36,6 +40,13 @@ type Environment struct {
 	Modules   []Module   // sorted by Address
 	Edges     []Edge     // sorted by From, then To
 	Omitted   []Omission // what Import left out, and why
+	Others    []Other    // other teams' resources and those with no owner decided
+	// Facts is what the team wrote about the environment in the facts file;
+	// nil without one.
+	Facts *facts.Environment
+	// Backends is the state backend type of each root module that configures
+	// one ("s3", "azurerm", "gcs", "cloud" and so on), by root directory.
+	Backends map[string]string
 }
 
 // Resource is one managed resource.
@@ -55,6 +66,10 @@ type Resource struct {
 	// declared with count or for_each, so a command can name one instance.
 	// It is empty when no segment is.
 	Instance string
+
+	Names   Names
+	Earlier []string // addresses moved blocks give it before Address, sorted
+	Held    string   // HeldTeam or HeldUnclear, else ""
 }
 
 // Module is one module call.
