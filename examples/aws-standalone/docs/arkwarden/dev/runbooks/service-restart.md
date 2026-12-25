@@ -28,7 +28,7 @@ For the commands below, on the resources they name. Encrypted data can also need
 | --- | --- |
 | `<ECS_CLUSTER_NAME>` | Name of the ECS cluster. |
 | `<ECS_SERVICE_NAME>` | Name of the ECS service. |
-| `<PREVIOUS_TASK_DEFINITION>` | Task definition the service ran before, as the first command printed it. |
+| `<PREVIOUS_TASK_DEFINITION>` | Task definition revision to deploy, such as web:41. |
 | `<REGION>` | Region of the resource; the model does not carry one for it. |
 
 ## Steps
@@ -69,7 +69,7 @@ For the commands below, on the resources they name. Encrypted data can also need
 
 Only to undo the steps above. These are not part of a normal run.
 
-1. `module.service.aws_ecs_service.this`: *Change.* A restart cannot be undone. If the new tasks fail, deploy the recorded task definition again.
+1. `module.service.aws_ecs_service.this`: *Change.* A restart cannot be undone, and the recorded task definition is what already runs. If the new tasks fail because an image tag has moved, register a revision of it that names the old image digest, and deploy that: give it as `<PREVIOUS_TASK_DEFINITION>`.
 
    ```sh
    aws ecs update-service --region <REGION> --cluster <ECS_CLUSTER_NAME> --service <ECS_SERVICE_NAME> --task-definition <PREVIOUS_TASK_DEFINITION> --force-new-deployment

@@ -40,7 +40,7 @@
     },
     {
       "path": "azure-prod/runbooks/db-restore.md",
-      "sha256": "4abf0a171e6b5c3c05e5bbb41a5f5d0cba47d72225688798b1bc38bbec3e44e8"
+      "sha256": "91991c9bfbae032b6ad5248eae0073e8487636ec6b3728abeb0d0da4231cdf16"
     },
     {
       "path": "azure-prod/runbooks/dns-change.md",
@@ -52,11 +52,11 @@
     },
     {
       "path": "azure-prod/runbooks/resource-decommission.md",
-      "sha256": "426b8d477254e59c9ef8ac7a92d7fbddff70b4e03c6b942bfb42013ded4adc62"
+      "sha256": "363aff6a2d7f6e8c6db148bc125cb0b809c6f1ad67b809045e67e68d792f3395"
     },
     {
       "path": "azure-prod/runbooks/secret-rotate.md",
-      "sha256": "6a7bfecada6b22b1a889f9373c111f6d7167d5e9cd1be35fec656cf03305d139"
+      "sha256": "f6dd1abb4d38b09b252248f8507859343f3d72adba8c3f929d9b236bfab0a836"
     },
     {
       "path": "azure-prod/runbooks/service-diagnose.md",
@@ -64,7 +64,7 @@
     },
     {
       "path": "azure-prod/runbooks/service-restart.md",
-      "sha256": "5dfc2f603121f6832e8abdf33b8a15e9273c4a8f6f73ebd41810534c6eeafb7d"
+      "sha256": "4fed6955294876725fda908abab8bd31e1116e26cf34caff9fb12bebf385d5d5"
     },
     {
       "path": "azure-prod/runbooks/service-scale.md",
@@ -112,7 +112,7 @@
     },
     {
       "path": "gcp-prod/runbooks/db-restore.md",
-      "sha256": "5df34fee454846731f1a566ada6ce251023e51ae82bc4dac1b9c6c438ac38fa3"
+      "sha256": "3487480aa4587029b664beb907008c3d82098688e3cdf842432fa47d253058ad"
     },
     {
       "path": "gcp-prod/runbooks/key-rotate.md",
@@ -120,11 +120,11 @@
     },
     {
       "path": "gcp-prod/runbooks/resource-decommission.md",
-      "sha256": "ae007d692ecd29fd8cc91949e545c2cbe4badb35a6132e0e52e4f3387f166a47"
+      "sha256": "8d87826b0ee364c201045590d077179c0b58555bb7de467412bfa9f2c27e66ae"
     },
     {
       "path": "gcp-prod/runbooks/secret-rotate.md",
-      "sha256": "d9eca169b5e475ffda74d7927e8a98ff108e55d3ec8016e2168cde5d02c55a56"
+      "sha256": "6fd09e962bdc80331d82c46bee94f0e9db623135ab76cca4f7aaacefbb6c25e8"
     },
     {
       "path": "gcp-prod/runbooks/service-diagnose.md",

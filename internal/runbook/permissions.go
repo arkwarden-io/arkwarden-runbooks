@@ -124,6 +124,8 @@ var permissions = map[string][]string{
 
 	awsRDSPromote:     {"rds:PromoteReadReplica", rdsTag},
 	awsAuroraPromote:  {"rds:PromoteReadReplicaDBCluster"},
+	awsRDSPromoted:    {"rds:DescribeDBInstances"},
+	awsAuroraPromoted: {"rds:DescribeDBClusters"},
 	awsDNSList:        {"route53:ListResourceRecordSets"},
 	awsDNSChange:      {"route53:ChangeResourceRecordSets"},
 	awsDNSChangeState: {"route53:GetChange"},

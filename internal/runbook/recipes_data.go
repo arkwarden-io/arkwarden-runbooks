@@ -49,7 +49,7 @@ func rollbackSwap(r estate.Resource, noun string) []Step {
 	var steps []Step
 	// A volume or disk is attached, not addressed: its own steps put it back.
 	if noun != "volume" && noun != "disk" {
-		steps = append(steps, note(r, "Rollback: point the application back at the old "+noun+". Do this first; it is the only step that restores service."))
+		steps = append(steps, note(r, "Rollback: point the application back at the old "+noun+". Do this first; it is the only step that restores service. What was written to the restored "+noun+" since the cut-over is not in the old one: copy across what matters."))
 	}
 	return append(steps,
 		cmd(r, "Rollback: release the address from the restored "+noun+".", tfStateRm),

@@ -74,7 +74,7 @@ For the commands below, on the resources they name. Encrypted data can also need
 
 5. `module.api.google_cloud_run_v2_service.this`: Choose one. Keep it running, outside Terraform: delete the resource block and add a `removed` block whose `from` is this address without any index, with `destroy = false` in its `lifecycle` block. This needs Terraform 1.7 or OpenTofu 1.7 (with OpenTofu before 1.9, leave the `lifecycle` block out).
 
-6. `module.api.google_cloud_run_v2_service.this`: Or destroy it: delete the resource block. In a module used more than once, this removes it from every use. If it has deletion protection or `prevent_destroy`, turn that off in a change of its own, on purpose.
+6. `module.api.google_cloud_run_v2_service.this`: Or destroy it. Anything written after the backup is not in it, so stop the writers first and back up again if they kept writing. Delete the resource block. In a module used more than once, this removes it from every use. If it has deletion protection or `prevent_destroy`, turn that off in a change of its own, on purpose.
 
 7. `module.api.google_cloud_run_v2_service.this`: *Read.* Plan and save the plan. Keeping: it must say the resource will no longer be managed, and destroy nothing. Destroying: read every line that is destroyed or replaced.
 
@@ -134,11 +134,13 @@ For the commands below, on the resources they name. Encrypted data can also need
 
     Expected: The copy completes without an error.
 
-15. `module.exports.google_storage_bucket.this`: Choose one. Keep it running, outside Terraform: delete the resource block and add a `removed` block whose `from` is this address without any index, with `destroy = false` in its `lifecycle` block. This needs Terraform 1.7 or OpenTofu 1.7 (with OpenTofu before 1.9, leave the `lifecycle` block out).
+15. `module.exports.google_storage_bucket.this`: A bucket cannot be destroyed while it holds anything. Emptying it, or `force_destroy = true` applied on its own first, deletes every object for good, older versions included, which the copy above does not have.
 
-16. `module.exports.google_storage_bucket.this`: Or destroy it: delete the resource block. In a module used more than once, this removes it from every use. If it has deletion protection or `prevent_destroy`, turn that off in a change of its own, on purpose.
+16. `module.exports.google_storage_bucket.this`: Choose one. Keep it running, outside Terraform: delete the resource block and add a `removed` block whose `from` is this address without any index, with `destroy = false` in its `lifecycle` block. This needs Terraform 1.7 or OpenTofu 1.7 (with OpenTofu before 1.9, leave the `lifecycle` block out).
 
-17. `module.exports.google_storage_bucket.this`: *Read.* Plan and save the plan. Keeping: it must say the resource will no longer be managed, and destroy nothing. Destroying: read every line that is destroyed or replaced.
+17. `module.exports.google_storage_bucket.this`: Or destroy it. Anything written after the backup is not in it, so stop the writers first and back up again if they kept writing. Delete the resource block. In a module used more than once, this removes it from every use. If it has deletion protection or `prevent_destroy`, turn that off in a change of its own, on purpose.
+
+18. `module.exports.google_storage_bucket.this`: *Read.* Plan and save the plan. Keeping: it must say the resource will no longer be managed, and destroy nothing. Destroying: read every line that is destroyed or replaced.
 
     ```sh
     terraform -chdir=envs/gcp-prod plan -out=<PLAN_FILE>
@@ -146,7 +148,7 @@ For the commands below, on the resources they name. Encrypted data can also need
 
     Expected: The plan ends without an error and names the file it was saved to.
 
-18. `module.exports.google_storage_bucket.this`: *Destroy.* Apply exactly that plan. A destroy cannot be undone.
+19. `module.exports.google_storage_bucket.this`: *Destroy.* Apply exactly that plan. A destroy cannot be undone.
 
     ```sh
     terraform -chdir=envs/gcp-prod apply <PLAN_FILE>
@@ -154,7 +156,7 @@ For the commands below, on the resources they name. Encrypted data can also need
 
     Expected: The apply ends with "Apply complete", with the counts the plan showed.
 
-19. `module.exports.google_storage_bucket.this`: *Read.* Check the address is no longer listed.
+20. `module.exports.google_storage_bucket.this`: *Read.* Check the address is no longer listed.
 
     ```sh
     terraform -chdir=envs/gcp-prod state list
@@ -162,7 +164,7 @@ For the commands below, on the resources they name. Encrypted data can also need
 
     Expected: One address per line.
 
-20. `module.exports.google_storage_bucket.this`: *Read.* Check nothing else is left to change: exit code 0.
+21. `module.exports.google_storage_bucket.this`: *Read.* Check nothing else is left to change: exit code 0.
 
     ```sh
     terraform -chdir=envs/gcp-prod plan -detailed-exitcode
@@ -170,7 +172,7 @@ For the commands below, on the resources they name. Encrypted data can also need
 
     Expected: Exit code 0 means no changes, 2 means there is a diff to read, and 1 means the plan failed.
 
-21. `module.sql.google_sql_database_instance.this`: *Read.* Confirm Terraform tracks the resource you are about to remove.
+22. `module.sql.google_sql_database_instance.this`: *Read.* Confirm Terraform tracks the resource you are about to remove.
 
     ```sh
     terraform -chdir=envs/gcp-prod state show module.sql.google_sql_database_instance.this
@@ -178,9 +180,9 @@ For the commands below, on the resources they name. Encrypted data can also need
 
     Expected: The resource's recorded attributes are printed. "No instance found" means the address or root is wrong: stop.
 
-22. `module.sql.google_sql_database_instance.this`: The code shows these referring to it: `module.sql.google_sql_database.orders`. Change or remove each one first, in the same change or an earlier one.
+23. `module.sql.google_sql_database_instance.this`: The code shows these referring to it: `module.sql.google_sql_database.orders`. Change or remove each one first, in the same change or an earlier one.
 
-23. `module.sql.google_sql_database_instance.this`: *Read.* Search the repository for the resource's name. Also ask the teams that use it: code in other repositories, scripts and applications do not show here.
+24. `module.sql.google_sql_database_instance.this`: *Read.* Search the repository for the resource's name. Also ask the teams that use it: code in other repositories, scripts and applications do not show here.
 
     ```sh
     git grep -n <SEARCH_NAME>
@@ -188,7 +190,7 @@ For the commands below, on the resources they name. Encrypted data can also need
 
     Expected: Each line that names it, with the file and line number. No output means no match in this repository.
 
-24. `module.sql.google_sql_database_instance.this`: *Change.* Back up: export each database to a bucket that stays. The instance's service account needs write access to it.
+25. `module.sql.google_sql_database_instance.this`: *Change.* Back up: export each database to a bucket that stays. The instance's service account needs write access to it.
 
     ```sh
     gcloud sql export sql <INSTANCE_NAME> gs://<BACKUP_BUCKET_NAME>/<DUMP_FILE> --database <DATABASE_NAME> --project <PROJECT_ID>
@@ -196,11 +198,11 @@ For the commands below, on the resources they name. Encrypted data can also need
 
     Expected: The export finishes without an error.
 
-25. `module.sql.google_sql_database_instance.this`: Choose one. Keep it running, outside Terraform: delete the resource block and add a `removed` block whose `from` is this address without any index, with `destroy = false` in its `lifecycle` block. This needs Terraform 1.7 or OpenTofu 1.7 (with OpenTofu before 1.9, leave the `lifecycle` block out).
+26. `module.sql.google_sql_database_instance.this`: Choose one. Keep it running, outside Terraform: delete the resource block and add a `removed` block whose `from` is this address without any index, with `destroy = false` in its `lifecycle` block. This needs Terraform 1.7 or OpenTofu 1.7 (with OpenTofu before 1.9, leave the `lifecycle` block out).
 
-26. `module.sql.google_sql_database_instance.this`: Or destroy it: delete the resource block. In a module used more than once, this removes it from every use. If it has deletion protection or `prevent_destroy`, turn that off in a change of its own, on purpose.
+27. `module.sql.google_sql_database_instance.this`: Or destroy it. Anything written after the backup is not in it, so stop the writers first and back up again if they kept writing. Delete the resource block. In a module used more than once, this removes it from every use. If it has deletion protection or `prevent_destroy`, turn that off in a change of its own, on purpose.
 
-27. `module.sql.google_sql_database_instance.this`: *Read.* Plan and save the plan. Keeping: it must say the resource will no longer be managed, and destroy nothing. Destroying: read every line that is destroyed or replaced.
+28. `module.sql.google_sql_database_instance.this`: *Read.* Plan and save the plan. Keeping: it must say the resource will no longer be managed, and destroy nothing. Destroying: read every line that is destroyed or replaced.
 
     ```sh
     terraform -chdir=envs/gcp-prod plan -out=<PLAN_FILE>
@@ -208,7 +210,7 @@ For the commands below, on the resources they name. Encrypted data can also need
 
     Expected: The plan ends without an error and names the file it was saved to.
 
-28. `module.sql.google_sql_database_instance.this`: *Destroy.* Apply exactly that plan. A destroy cannot be undone.
+29. `module.sql.google_sql_database_instance.this`: *Destroy.* Apply exactly that plan. A destroy cannot be undone.
 
     ```sh
     terraform -chdir=envs/gcp-prod apply <PLAN_FILE>
@@ -216,7 +218,7 @@ For the commands below, on the resources they name. Encrypted data can also need
 
     Expected: The apply ends with "Apply complete", with the counts the plan showed.
 
-29. `module.sql.google_sql_database_instance.this`: *Read.* Check the address is no longer listed.
+30. `module.sql.google_sql_database_instance.this`: *Read.* Check the address is no longer listed.
 
     ```sh
     terraform -chdir=envs/gcp-prod state list
@@ -224,7 +226,7 @@ For the commands below, on the resources they name. Encrypted data can also need
 
     Expected: One address per line.
 
-30. `module.sql.google_sql_database_instance.this`: *Read.* Check nothing else is left to change: exit code 0.
+31. `module.sql.google_sql_database_instance.this`: *Read.* Check nothing else is left to change: exit code 0.
 
     ```sh
     terraform -chdir=envs/gcp-prod plan -detailed-exitcode

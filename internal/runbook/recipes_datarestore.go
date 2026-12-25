@@ -9,8 +9,8 @@ import "github.com/arkwarden-io/arkwarden-runbooks/internal/estate"
 // nor object storage. Each restores into something new.
 var dataRecipes = map[string]recipe{
 	"aws_dynamodb_table":                dynamoTable,
-	"aws_docdb_cluster":                 documentCluster("DocumentDB", awsDocDBDescribe, awsDocDBSnapshot, awsDocDBRestorePITR, awsDocDBSnapshots, awsDocDBRestoreSnapshot, awsDocDBInstance, awsDocDBWait, awsDocDBStatus),
-	"aws_neptune_cluster":               documentCluster("Neptune", awsNeptuneDescribe, awsNeptuneSnapshot, awsNeptuneRestorePITR, awsNeptuneSnapshots, awsNeptuneRestoreSnapshot, awsNeptuneInstance, awsNeptuneWait, awsNeptuneStatus),
+	"aws_docdb_cluster":                 documentCluster("DocumentDB", awsDocDBDescribe, awsDocDBSnapshot, awsDocDBRestorePITR, awsDocDBSnapshots, awsDocDBRestoreSnapshot, awsDocDBParameters, awsDocDBInstance, awsDocDBWait, awsDocDBStatus),
+	"aws_neptune_cluster":               documentCluster("Neptune", awsNeptuneDescribe, awsNeptuneSnapshot, awsNeptuneRestorePITR, awsNeptuneSnapshots, awsNeptuneRestoreSnapshot, "", awsNeptuneInstance, awsNeptuneWait, awsNeptuneStatus),
 	"aws_redshift_cluster":              redshiftCluster,
 	"aws_elasticache_replication_group": cacheGroup,
 	"aws_elasticache_cluster":           cacheCluster,
@@ -72,18 +72,24 @@ func dynamoTable(r estate.Resource) []Step {
 
 // documentCluster is the restore of a cluster-based database of one AWS
 // service, whose commands are alike but for the service name.
-func documentCluster(service, describe, snapshot, pitr, list, fromSnapshot, instance, wait, status string) recipe {
+func documentCluster(service, describe, snapshot, pitr, list, fromSnapshot, parameters, instance, wait, status string) recipe {
 	return func(r estate.Resource) []Step {
-		return restoreInto(r, "cluster",
-			st{"Check the " + service + " cluster's backups and note the latest restorable time, the subnet group and the parameter group.", describe},
-			st{"Back up the live cluster with a snapshot, so nothing is lost if the restore goes wrong.", snapshot},
-			st{"Restore to a new cluster at a time just before the damage.", pitr},
-			st{"To restore a snapshot instead, list them.", list},
-			st{"Restore the chosen snapshot to a new cluster.", fromSnapshot},
+		lines := []st{
+			{"Check the " + service + " cluster's backups and note the latest restorable time, the subnet group and the parameter group.", describe},
+			{"Back up the live cluster with a snapshot, so nothing is lost if the restore goes wrong.", snapshot},
+			{"Restore to a new cluster at a time just before the damage.", pitr},
+			{"To restore a snapshot instead, list them.", list},
+			{"Restore the chosen snapshot to a new cluster.", fromSnapshot},
+			{"Wait for the new cluster: repeat until it reads available. An instance cannot be added before.", status},
+		}
+		if parameters != "" {
+			lines = append(lines, st{"After a restore to a point in time, set the parameter group: that restore gives the new cluster the default one.", parameters})
+		}
+		return restoreInto(r, "cluster", append(lines,
 			st{"Add an instance: a restored cluster has none.", instance},
 			st{"Wait until the instance is available.", wait},
-			st{"Get the endpoint. Set the parameter group as the live cluster has it, then check the data.", status},
-		)
+			st{"Get the endpoint, then check the data.", status},
+		)...)
 	}
 }
 
@@ -171,7 +177,7 @@ func managedDisk(r estate.Resource) []Step {
 		st{"Note the SKU, size, zone and the virtual machine the disk is attached to.", azDiskShow},
 		st{"Back up the live disk with a snapshot.", azDiskSnapshot},
 		st{"List the snapshots and pick the last good one.", azDiskSnapshots},
-		st{"Create a new disk from it. Match the SKU and zone of the old one.", azDiskCreate},
+		st{"Create a new disk from it, with the SKU, location and zone of the old one. Leave out --zone when the old disk has none.", azDiskCreate},
 		st{"Stop writes to the old disk first, then detach it. An operating system disk cannot be detached: swap it on the virtual machine instead.", azDiskDetach},
 		st{"Attach the new disk, mount it and check the files.", azDiskAttach},
 		st{"Rollback: stop writes to the new disk first, then detach it. It stays, with whatever was written to it.", azDiskDetachNew},
@@ -231,7 +237,7 @@ func persistentDisk(r estate.Resource) []Step {
 		st{"Note the type, size and the instances that use the disk.", gcDiskDescribe},
 		st{"Back up the live disk with a snapshot.", gcDiskSnapshot},
 		st{"List the snapshots and pick the last good one.", gcDiskSnapshots},
-		st{"Create a new disk from it in the same zone. Here <SNAPSHOT_ID> is the snapshot's name.", gcDiskCreate},
+		st{"Create a new disk from it of the same type and in the same zone; without --type it gets a standard disk. Here <SNAPSHOT_ID> is the snapshot's name.", gcDiskCreate},
 		st{"Stop writes to the old disk first, then detach it. A boot disk needs the instance stopped. The disk itself stays.", gcDiskDetach},
 		st{"Attach the new disk, mount it and check the files.", gcDiskAttach},
 		st{"Rollback: stop writes to the new disk first, then detach it. It stays, with whatever was written to it.", gcDiskDetachNew},

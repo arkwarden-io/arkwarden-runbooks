@@ -82,7 +82,7 @@ var classByCommand = map[string]Class{
 	"mysqldump":                                         Read,
 	"terraform import":                                  Change,
 	"terraform state rm":                                Change, // the resource keeps running
-	"kubectl rollout undo":                              Change,
+	"aws docdb modify-db-cluster":                       Change,
 	"az monitor log-analytics workspace list":           Read,
 	"gcloud compute instance-groups managed wait-until": Read,
 	"gcloud compute instance-groups managed rolling-action stop-proactive-update": Change,

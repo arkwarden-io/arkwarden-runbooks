@@ -36,11 +36,11 @@
     },
     {
       "path": "production/runbooks/cert-renew.md",
-      "sha256": "89e63e7fe1cae75bf9c897024ff50d57d02be9e21adc4e90dfd2e5636cf5ad33"
+      "sha256": "b78606ef887a11fb7a2bf0310a78e309f6a46c565f7b43f34de3104de2d418f5"
     },
     {
       "path": "production/runbooks/db-restore.md",
-      "sha256": "d8ccf03fe8d7de3b0d63bbd6cc2f90db437b897916135377582318540d6e1cc4"
+      "sha256": "8b0cd49dc2671110349da6c719569e8e1d2886e252fbee22b027a61cafbe8a44"
     },
     {
       "path": "production/runbooks/key-rotate.md",
@@ -48,15 +48,15 @@
     },
     {
       "path": "production/runbooks/region-failover.md",
-      "sha256": "f0e81fc9d4fddcb06af33715911ccc8823af30c0bf4c713e1b3da58f81ddc4e6"
+      "sha256": "a279cfe6daa1ec849a328abbe2e1fa32047401ec6712e37d7924cb99ea504314"
     },
     {
       "path": "production/runbooks/resource-decommission.md",
-      "sha256": "891b5a5f7aad5ee1376299fd3081d8103a5e041db5d27dfc23e237c04a8f309e"
+      "sha256": "b7c23f37702a93669039880ed7d919ed412933a3a2d185982dc5a1c4b6ede350"
     },
     {
       "path": "production/runbooks/secret-rotate.md",
-      "sha256": "43846f1f6710e7f3c29d80e2fa53bc8d947f2f9178cd9687e910c0259cede805"
+      "sha256": "1977d1b4e7c5cf7fa1b903fe39209dd67a369b6d62842c22f907e8301f98398b"
     },
     {
       "path": "production/runbooks/service-diagnose.md",
@@ -64,7 +64,7 @@
     },
     {
       "path": "production/runbooks/service-restart.md",
-      "sha256": "b803a6ba2fe31c376c7cec1340e9f829bfd45f909fc76dc89096718109abfc04"
+      "sha256": "fbfa9b12bb67edfbd8ae72fa10be640d2c5689f1fd1f29bb3085bbae38c2200f"
     },
     {
       "path": "production/runbooks/service-scale.md",
@@ -112,11 +112,11 @@
     },
     {
       "path": "staging/runbooks/cert-renew.md",
-      "sha256": "b874f3530fa83f7da090475d2bdd3d36e80c919547938ff01ad1aa4620f92f4d"
+      "sha256": "dd3e574ca0c564a3d376f4b72c344b85daca53edf4b3715db1760ba2b8e6cf91"
     },
     {
       "path": "staging/runbooks/db-restore.md",
-      "sha256": "c6dcad897b9e1a455c539d0f617477109c3dd0f7c6a7852201c9e4c1a50f271b"
+      "sha256": "f9f71cfe3f1a128d20fb85b2556f1ed4b564489737f8c5c2843b70e8ca4bc5fe"
     },
     {
       "path": "staging/runbooks/key-rotate.md",
@@ -124,11 +124,11 @@
     },
     {
       "path": "staging/runbooks/resource-decommission.md",
-      "sha256": "5d2b174e1c0a301c576955c571b473e4f7d7d6c6bbcacbb79e9a07e2234c61ad"
+      "sha256": "e93e1ae4ef0b32b61122811fee79a313f7a1f59f1511784d213b9e3ca88c9347"
     },
     {
       "path": "staging/runbooks/secret-rotate.md",
-      "sha256": "69552f85fbc5f5c8f1268eb8cf43225cfb8bd5c7c6933ffcfe57e2feb0c64807"
+      "sha256": "75b1ecc0549dc7f21ce327965791b548af3ab24846a26e5de90373c2eed31fe3"
     },
     {
       "path": "staging/runbooks/service-diagnose.md",
@@ -136,7 +136,7 @@
     },
     {
       "path": "staging/runbooks/service-restart.md",
-      "sha256": "7fb3608c8edf1350178adf1fa36694ec5b9dd25b663fe321ef50a5379920b1ef"
+      "sha256": "fb5c23782e1afccefd35899b54f0d320a9010cac6bd45828fac5313991813fbf"
     },
     {
       "path": "staging/runbooks/service-scale.md",

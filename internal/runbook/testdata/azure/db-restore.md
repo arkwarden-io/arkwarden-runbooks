@@ -252,7 +252,7 @@ For the commands below, on the resources they name. Encrypted data can also need
 
 Only to undo the steps above. These are not part of a normal run.
 
-1. `azurerm_mssql_database.app`: Point the application back at the old database. Do this first; it is the only step that restores service.
+1. `azurerm_mssql_database.app`: Point the application back at the old database. Do this first; it is the only step that restores service. What was written to the restored database since the cut-over is not in the old one: copy across what matters.
 
 2. `azurerm_mssql_database.app`: *Change.* Release the address from the restored database.
 
@@ -270,7 +270,7 @@ Only to undo the steps above. These are not part of a normal run.
 
    Expected: Terraform reports "Import successful".
 
-4. `azurerm_mysql_flexible_server.cms`: Point the application back at the old server. Do this first; it is the only step that restores service.
+4. `azurerm_mysql_flexible_server.cms`: Point the application back at the old server. Do this first; it is the only step that restores service. What was written to the restored server since the cut-over is not in the old one: copy across what matters.
 
 5. `azurerm_mysql_flexible_server.cms`: *Change.* Release the address from the restored server.
 
@@ -288,7 +288,7 @@ Only to undo the steps above. These are not part of a normal run.
 
    Expected: Terraform reports "Import successful".
 
-7. `azurerm_postgresql_flexible_server.orders`: Point the application back at the old server. Do this first; it is the only step that restores service.
+7. `azurerm_postgresql_flexible_server.orders`: Point the application back at the old server. Do this first; it is the only step that restores service. What was written to the restored server since the cut-over is not in the old one: copy across what matters.
 
 8. `azurerm_postgresql_flexible_server.orders`: *Change.* Release the address from the restored server.
 

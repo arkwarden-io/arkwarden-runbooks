@@ -64,7 +64,8 @@ const ( //nolint:gosec // G101: command templates with placeholders, not credent
 	awsDocDBSnapshot        = `aws docdb create-db-cluster-snapshot --region {region} --db-cluster-identifier <DB_CLUSTER_ID> --db-cluster-snapshot-identifier <SAFETY_SNAPSHOT_ID>`
 	awsDocDBSnapshots       = `aws docdb describe-db-cluster-snapshots --region {region} --db-cluster-identifier <DB_CLUSTER_ID>`
 	awsDocDBRestorePITR     = `aws docdb restore-db-cluster-to-point-in-time --region {region} --source-db-cluster-identifier <DB_CLUSTER_ID> --db-cluster-identifier <RESTORED_DB_CLUSTER_ID> --restore-to-time <RESTORE_TIME_UTC> --db-subnet-group-name <DB_SUBNET_GROUP> --vpc-security-group-ids <SECURITY_GROUP_IDS>`
-	awsDocDBRestoreSnapshot = `aws docdb restore-db-cluster-from-snapshot --region {region} --db-cluster-identifier <RESTORED_DB_CLUSTER_ID> --snapshot-identifier <SNAPSHOT_ID> --engine docdb --db-subnet-group-name <DB_SUBNET_GROUP> --vpc-security-group-ids <SECURITY_GROUP_IDS>`
+	awsDocDBRestoreSnapshot = `aws docdb restore-db-cluster-from-snapshot --region {region} --db-cluster-identifier <RESTORED_DB_CLUSTER_ID> --snapshot-identifier <SNAPSHOT_ID> --engine docdb --db-subnet-group-name <DB_SUBNET_GROUP> --vpc-security-group-ids <SECURITY_GROUP_IDS> --db-cluster-parameter-group-name <DB_CLUSTER_PARAMETER_GROUP>`
+	awsDocDBParameters      = `aws docdb modify-db-cluster --region {region} --db-cluster-identifier <RESTORED_DB_CLUSTER_ID> --db-cluster-parameter-group-name <DB_CLUSTER_PARAMETER_GROUP> --apply-immediately`
 	awsDocDBInstance        = `aws docdb create-db-instance --region {region} --db-instance-identifier <RESTORED_DB_INSTANCE_ID> --db-cluster-identifier <RESTORED_DB_CLUSTER_ID> --db-instance-class <DB_INSTANCE_CLASS> --engine docdb`
 	awsDocDBWait            = `aws docdb wait db-instance-available --region {region} --db-instance-identifier <RESTORED_DB_INSTANCE_ID>`
 	awsDocDBStatus          = `aws docdb describe-db-clusters --region {region} --db-cluster-identifier <RESTORED_DB_CLUSTER_ID> --query "DBClusters[0].[Status,Endpoint]"`
@@ -73,8 +74,8 @@ const ( //nolint:gosec // G101: command templates with placeholders, not credent
 	awsNeptuneDescribe        = `aws neptune describe-db-clusters --region {region} --db-cluster-identifier <DB_CLUSTER_ID> --query "DBClusters[0].[Status,BackupRetentionPeriod,LatestRestorableTime,DBSubnetGroup,DBClusterParameterGroup]"`
 	awsNeptuneSnapshot        = `aws neptune create-db-cluster-snapshot --region {region} --db-cluster-identifier <DB_CLUSTER_ID> --db-cluster-snapshot-identifier <SAFETY_SNAPSHOT_ID>`
 	awsNeptuneSnapshots       = `aws neptune describe-db-cluster-snapshots --region {region} --db-cluster-identifier <DB_CLUSTER_ID>`
-	awsNeptuneRestorePITR     = `aws neptune restore-db-cluster-to-point-in-time --region {region} --source-db-cluster-identifier <DB_CLUSTER_ID> --db-cluster-identifier <RESTORED_DB_CLUSTER_ID> --restore-to-time <RESTORE_TIME_UTC> --db-subnet-group-name <DB_SUBNET_GROUP> --vpc-security-group-ids <SECURITY_GROUP_IDS>`
-	awsNeptuneRestoreSnapshot = `aws neptune restore-db-cluster-from-snapshot --region {region} --db-cluster-identifier <RESTORED_DB_CLUSTER_ID> --snapshot-identifier <SNAPSHOT_ID> --engine neptune --db-subnet-group-name <DB_SUBNET_GROUP> --vpc-security-group-ids <SECURITY_GROUP_IDS>`
+	awsNeptuneRestorePITR     = `aws neptune restore-db-cluster-to-point-in-time --region {region} --source-db-cluster-identifier <DB_CLUSTER_ID> --db-cluster-identifier <RESTORED_DB_CLUSTER_ID> --restore-to-time <RESTORE_TIME_UTC> --db-subnet-group-name <DB_SUBNET_GROUP> --vpc-security-group-ids <SECURITY_GROUP_IDS> --db-cluster-parameter-group-name <DB_CLUSTER_PARAMETER_GROUP>`
+	awsNeptuneRestoreSnapshot = `aws neptune restore-db-cluster-from-snapshot --region {region} --db-cluster-identifier <RESTORED_DB_CLUSTER_ID> --snapshot-identifier <SNAPSHOT_ID> --engine neptune --db-subnet-group-name <DB_SUBNET_GROUP> --vpc-security-group-ids <SECURITY_GROUP_IDS> --db-cluster-parameter-group-name <DB_CLUSTER_PARAMETER_GROUP>`
 	awsNeptuneInstance        = `aws neptune create-db-instance --region {region} --db-instance-identifier <RESTORED_DB_INSTANCE_ID> --db-cluster-identifier <RESTORED_DB_CLUSTER_ID> --db-instance-class <DB_INSTANCE_CLASS> --engine neptune`
 	awsNeptuneWait            = `aws neptune wait db-instance-available --region {region} --db-instance-identifier <RESTORED_DB_INSTANCE_ID>`
 	awsNeptuneStatus          = `aws neptune describe-db-clusters --region {region} --db-cluster-identifier <RESTORED_DB_CLUSTER_ID> --query "DBClusters[0].[Status,Endpoint]"`
@@ -130,10 +131,10 @@ const ( //nolint:gosec // G101: command templates with placeholders, not credent
 	azCosmosStatus     = `az cosmosdb show --subscription {account} --resource-group <RESOURCE_GROUP> --name <RESTORED_COSMOS_ACCOUNT_NAME> --query "{state:provisioningState,endpoint:documentEndpoint}"`
 
 	// Managed disks.
-	azDiskShow      = `az disk show --subscription {account} --resource-group <RESOURCE_GROUP> --name <DISK_NAME> --query "{sku:sku.name,size:diskSizeGB,zones:zones,attachedTo:managedBy}"`
+	azDiskShow      = `az disk show --subscription {account} --resource-group <RESOURCE_GROUP> --name <DISK_NAME> --query "{sku:sku.name,size:diskSizeGB,location:location,zones:zones,attachedTo:managedBy}"`
 	azDiskSnapshot  = `az snapshot create --subscription {account} --resource-group <RESOURCE_GROUP> --name <SAFETY_SNAPSHOT_ID> --source <DISK_NAME>`
 	azDiskSnapshots = `az snapshot list --subscription {account} --resource-group <RESOURCE_GROUP> --output table`
-	azDiskCreate    = `az disk create --subscription {account} --resource-group <RESOURCE_GROUP> --name <NEW_DISK_NAME> --source <SNAPSHOT_ID>`
+	azDiskCreate    = `az disk create --subscription {account} --resource-group <RESOURCE_GROUP> --name <NEW_DISK_NAME> --source <SNAPSHOT_ID> --sku <DISK_SKU> --location <RESOURCE_LOCATION> --zone <ZONE>`
 	azDiskDetach    = `az vm disk detach --subscription {account} --resource-group <RESOURCE_GROUP> --vm-name <VM_NAME> --name <DISK_NAME>`
 	azDiskAttach    = `az vm disk attach --subscription {account} --resource-group <RESOURCE_GROUP> --vm-name <VM_NAME> --name <NEW_DISK_NAME>`
 	azDiskDetachNew = `az vm disk detach --subscription {account} --resource-group <RESOURCE_GROUP> --vm-name <VM_NAME> --name <NEW_DISK_NAME>`
@@ -176,7 +177,7 @@ const ( //nolint:gosec // G101: command templates with placeholders, not credent
 	gcDiskDescribe  = `gcloud compute disks describe <DISK_NAME> --zone <ZONE> --project {account}`
 	gcDiskSnapshot  = `gcloud compute disks snapshot <DISK_NAME> --snapshot-names <SAFETY_SNAPSHOT_ID> --zone <ZONE> --project {account}`
 	gcDiskSnapshots = `gcloud compute snapshots list --filter "sourceDisk~<DISK_NAME>" --project {account}`
-	gcDiskCreate    = `gcloud compute disks create <NEW_DISK_NAME> --source-snapshot <SNAPSHOT_ID> --zone <ZONE> --project {account}`
+	gcDiskCreate    = `gcloud compute disks create <NEW_DISK_NAME> --source-snapshot <SNAPSHOT_ID> --type <DISK_TYPE> --zone <ZONE> --project {account}`
 	gcDiskDetach    = `gcloud compute instances detach-disk <VM_NAME> --disk <DISK_NAME> --zone <ZONE> --project {account}`
 	gcDiskAttach    = `gcloud compute instances attach-disk <VM_NAME> --disk <NEW_DISK_NAME> --zone <ZONE> --project {account}`
 	gcDiskDetachNew = `gcloud compute instances detach-disk <VM_NAME> --disk <NEW_DISK_NAME> --zone <ZONE> --project {account}`
@@ -223,7 +224,6 @@ const ( //nolint:gosec // G101: command templates with placeholders, not credent
 	kubeLogs         = `kubectl logs <POD_NAME> --namespace <NAMESPACE> --previous`
 	kubeRestart      = `kubectl rollout restart deployment/<DEPLOYMENT_NAME> --namespace <NAMESPACE>`
 	kubeStatus       = `kubectl rollout status deployment/<DEPLOYMENT_NAME> --namespace <NAMESPACE>`
-	kubeUndo         = `kubectl rollout undo deployment/<DEPLOYMENT_NAME> --namespace <NAMESPACE>`
 
 	// AWS services: first checks and restart.
 	awsECSEvents         = `aws ecs describe-services --region {region} --cluster <ECS_CLUSTER_NAME> --services <ECS_SERVICE_NAME> --query "services[0].events[:10].[createdAt,message]" --output text`
@@ -339,7 +339,7 @@ var moreTemplates = []string{
 	azStateGetVersion, azStateRestore, azStateRollback, gcStateDescribe, gcStateCopy, gcStateVersions,
 	gcStateDeleted, gcStateUndelete, gcStateGetVersion, gcStateRestore, gcStateRollback, awsDDBPITR,
 	awsDDBBackup, awsDDBBackups, awsDDBRestorePITR, awsDDBRestoreBackup, awsDDBWait, awsDDBStatus,
-	awsDocDBDescribe, awsDocDBSnapshot, awsDocDBSnapshots, awsDocDBRestorePITR, awsDocDBRestoreSnapshot, awsDocDBInstance,
+	awsDocDBDescribe, awsDocDBSnapshot, awsDocDBSnapshots, awsDocDBRestorePITR, awsDocDBRestoreSnapshot, awsDocDBParameters, awsDocDBInstance,
 	awsDocDBWait, awsDocDBStatus, awsNeptuneDescribe, awsNeptuneSnapshot, awsNeptuneSnapshots, awsNeptuneRestorePITR,
 	awsNeptuneRestoreSnapshot, awsNeptuneInstance, awsNeptuneWait, awsNeptuneStatus, awsRedshiftSnapshots, awsRedshiftSnapshot,
 	awsRedshiftSnapshotWait, awsRedshiftRestore, awsRedshiftWait, awsRedshiftStatus, awsCacheGroupSnapshots, awsCacheGroupSnapshot,
@@ -359,7 +359,7 @@ var moreTemplates = []string{
 	gcRedisImport, gcRedisStatus, gcSpannerBackups, gcSpannerBackup, gcSpannerCopy, gcSpannerRestore,
 	gcSpannerStatus, awsEKSDescribe, awsEKSKubeconfig, azAKSPower, azAKSCredentials, gcGKEStatus,
 	gcGKECredentials, kubePods, kubeEvents, kubeDescribe, kubeLogs, kubeRestart,
-	kubeStatus, kubeUndo, awsECSEvents, awsECSStopped, awsECSTasks, awsLogsTail,
+	kubeStatus, awsECSEvents, awsECSStopped, awsECSTasks, awsLogsTail,
 	awsLambdaState, awsASGActivities, awsASGInstances, awsEC2Status, awsEC2Console, awsLBState,
 	awsTargetHealth, awsECSTaskDefinition, awsECSRestart, awsECSRevert, awsEC2Reboot, awsEC2Wait,
 	awsEC2Stop, awsEC2Stopped, awsEC2Start, awsASGRefresh, awsASGRefreshStatus, awsASGRefreshCancel,
@@ -448,13 +448,15 @@ var morePlaceholders = map[string]string{ //nolint:gosec // G101: CLI placeholde
 	"<NEW_VOLUME_ID>":                 "ID of the volume that create-volume returned.",
 	"<PLAN_FILE>":                     "File for the saved plan. It can hold secrets: keep it out of the repository and delete it afterwards.",
 	"<POD_NAME>":                      "Name of a failing pod, from the pod list.",
-	"<PREVIOUS_TASK_DEFINITION>":      "Task definition the service ran before, as the first command printed it.",
+	"<PREVIOUS_TASK_DEFINITION>":      "Task definition revision to deploy, such as web:41.",
 	"<RECORD_NAME>":                   "Name of the record inside the zone, such as www, or @ for the zone itself.",
 	"<RECOVERY_POINT_ARN>":            "ARN of the recovery point to restore, from the list.",
 	"<REDIS_NAME>":                    "Name of the live Redis instance.",
 	"<REDSHIFT_CLUSTER_ID>":           "Identifier of the live data warehouse cluster.",
 	"<REPLICATION_GROUP_ID>":          "ID of the live replication group.",
-	"<RESOURCE_LOCATION>":             "Location of the account, such as uksouth.",
+	"<RESOURCE_LOCATION>":             "Azure location of the resource, such as uksouth.",
+	"<DISK_SKU>":                      "SKU of the old disk, such as Premium_LRS, from the first look at it.",
+	"<DISK_TYPE>":                     "Type of the old disk, such as pd-ssd or pd-balanced, from the first look at it.",
 	"<RESTART_LABEL>":                 "A new label value, such as the date and time in lower case.",
 	"<RESTORED_CACHE_CLUSTER_ID>":     "ID for the restored cache cluster. It must not exist yet.",
 	"<RESTORED_CLUSTER_ID>":           "ID for the restored cluster. It must not exist yet.",

@@ -26,7 +26,7 @@ Run the commands from the repository root. They use `terraform`; use `tofu` if y
 For the commands below, on the resources they name. Encrypted data can also need use of its key.
 
 - Google Cloud: `compute.instanceGroupManagers.get`, `compute.instanceGroupManagers.update`, `compute.instances.get`, `compute.instances.reset`, `compute.instances.start`, `compute.regionOperations.get`, `compute.zoneOperations.get`, `container.clusters.get`, `iam.serviceAccounts.actAs`, `run.revisions.list`, `run.services.get`, `run.services.update`
-- Kubernetes: Get and patch deployments; get and patch deployments, and list replicasets; get, list and watch deployments; list pods
+- Kubernetes: Get and patch deployments; get, list and watch deployments; list pods
 
 ## Values to fill in
 
@@ -256,10 +256,4 @@ Only to undo the steps above. These are not part of a normal run.
 
    Expected: The group is updated without an error.
 
-8. `google_container_cluster.main`: *Change.* Return to the previous revision of the deployment.
-
-   ```sh
-   kubectl rollout undo deployment/<DEPLOYMENT_NAME> --namespace <NAMESPACE>
-   ```
-
-   Expected: The deployment is reported as rolled back.
+8. `google_container_cluster.main`: A restart cannot be undone, and undoing the rollout would only remove the restart mark: it brings back no older image behind the same tag, ConfigMap or Secret. If the new pods fail, read why, then correct what changed since the old pods started.

@@ -110,7 +110,7 @@ For the commands below, on the resources they name. Encrypted data can also need
 
 Only to undo the steps above. These are not part of a normal run.
 
-1. `module.postgres.azurerm_postgresql_flexible_server.this`: Point the application back at the old server. Do this first; it is the only step that restores service.
+1. `module.postgres.azurerm_postgresql_flexible_server.this`: Point the application back at the old server. Do this first; it is the only step that restores service. What was written to the restored server since the cut-over is not in the old one: copy across what matters.
 
 2. `module.postgres.azurerm_postgresql_flexible_server.this`: *Change.* Release the address from the restored server.
 
