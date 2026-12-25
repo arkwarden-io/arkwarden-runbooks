@@ -41,7 +41,7 @@ For the commands below, on the resources they name. Encrypted data can also need
 
 2. `aws_acm_certificate.api`: A public certificate renews itself while its DNS validation record exists. A validation status other than SUCCESS means the record is missing: recreate it in Terraform before anything else.
 
-3. `aws_acm_certificate.api`: *Change.* Renew by hand only for an exported private certificate; the API renews nothing else.
+3. `aws_acm_certificate.api`: *Change.* Renew by hand only a certificate that has been exported; the API renews nothing else.
 
    ```sh
    aws acm renew-certificate --region eu-west-1 --certificate-arn <CERTIFICATE_ARN>
@@ -65,7 +65,7 @@ For the commands below, on the resources they name. Encrypted data can also need
 
    Expected: The plan ends without an error. Compare every change it lists with what the step says to expect.
 
-6. `aws_acm_certificate.api`: *Read.* If it cannot renew, plan a replacement. The new certificate has a new ARN; listeners and distributions must switch to it, so the code needs create_before_destroy.
+6. `aws_acm_certificate.api`: *Read.* If it cannot renew, plan a replacement. The new certificate has a new ARN; listeners and distributions must switch to it, so the code needs create_before_destroy, and they should take the ARN from an `aws_acm_certificate_validation`, so they move only once it is issued.
 
    ```sh
    terraform -chdir=envs/staging plan -replace=aws_acm_certificate.api
@@ -93,4 +93,4 @@ For the commands below, on the resources they name. Encrypted data can also need
 
 Only to undo the steps above. These are not part of a normal run.
 
-1. `aws_acm_certificate.api`: Renewal keeps the ARN and cannot be undone. After a replacement, point listeners back at the previous ARN; the old certificate is kept until it is destroyed.
+1. `aws_acm_certificate.api`: A renewal keeps the ARN and cannot be undone. A replacement deletes the old certificate in the same apply, so there is none to go back to: replace only a certificate that cannot renew.

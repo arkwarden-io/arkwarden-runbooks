@@ -24,7 +24,7 @@ Run the commands from the repository root. They use `terraform`; use `tofu` if y
 For the commands below, on the resources they name. Encrypted data can also need use of its key.
 
 - AWS: `autoscaling:CancelInstanceRefresh`, `autoscaling:DescribeAutoScalingGroups`, `autoscaling:DescribeInstanceRefreshes`, `autoscaling:StartInstanceRefresh`, `ec2:DescribeInstanceStatus`, `ec2:DescribeInstances`, `ec2:RebootInstances`, `ec2:StartInstances`, `ec2:StopInstances`, `ecs:DescribeServices`, `ecs:UpdateService`, `eks:DescribeCluster`
-- Kubernetes: Get and patch deployments; get and patch deployments, and list replicasets; get, list and watch deployments; list pods
+- Kubernetes: Get and patch deployments; get, list and watch deployments; list pods
 
 ## Values to fill in
 
@@ -37,7 +37,7 @@ For the commands below, on the resources they name. Encrypted data can also need
 | `<EKS_CLUSTER_NAME>` | Name of the EKS cluster. |
 | `<INSTANCE_ID>` | ID of the virtual machine instance. |
 | `<NAMESPACE>` | Kubernetes namespace of the service. |
-| `<PREVIOUS_TASK_DEFINITION>` | Task definition the service ran before, as the first command printed it. |
+| `<PREVIOUS_TASK_DEFINITION>` | Task definition revision to deploy, such as web:41. |
 
 ## Steps
 
@@ -165,7 +165,7 @@ Only to undo the steps above. These are not part of a normal run.
 
    Expected: The id of the cancelled refresh is returned.
 
-2. `aws_ecs_service.api`: *Change.* A restart cannot be undone. If the new tasks fail, deploy the recorded task definition again.
+2. `aws_ecs_service.api`: *Change.* A restart cannot be undone, and the recorded task definition is what already runs. If the new tasks fail because an image tag has moved, register a revision of it that names the old image digest, and deploy that: give it as `<PREVIOUS_TASK_DEFINITION>`.
 
    ```sh
    aws ecs update-service --region eu-west-1 --cluster <ECS_CLUSTER_NAME> --service <ECS_SERVICE_NAME> --task-definition <PREVIOUS_TASK_DEFINITION> --force-new-deployment
@@ -173,13 +173,7 @@ Only to undo the steps above. These are not part of a normal run.
 
    Expected: The service is returned with the recorded task definition.
 
-3. `aws_eks_cluster.x`: *Change.* Return to the previous revision of the deployment.
-
-   ```sh
-   kubectl rollout undo deployment/<DEPLOYMENT_NAME> --namespace <NAMESPACE>
-   ```
-
-   Expected: The deployment is reported as rolled back.
+3. `aws_eks_cluster.x`: A restart cannot be undone, and undoing the rollout would only remove the restart mark: it brings back no older image behind the same tag, ConfigMap or Secret. If the new pods fail, read why, then correct what changed since the old pods started.
 
 4. `aws_instance.x`: *Destroy.* If it does not come back, stop it. This moves it to other hardware on the next start, and instance store data is lost: copy what you need first.
 

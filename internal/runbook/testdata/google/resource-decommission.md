@@ -111,7 +111,7 @@ For the commands below, on the resources they name. Encrypted data can also need
 
 6. `google_alloydb_cluster.x`: Choose one. Keep it running, outside Terraform: delete the resource block and add a `removed` block whose `from` is this address without any index, with `destroy = false` in its `lifecycle` block. This needs Terraform 1.7 or OpenTofu 1.7 (with OpenTofu before 1.9, leave the `lifecycle` block out).
 
-7. `google_alloydb_cluster.x`: Or destroy it: delete the resource block. In a module used more than once, this removes it from every use. If it has deletion protection or `prevent_destroy`, turn that off in a change of its own, on purpose.
+7. `google_alloydb_cluster.x`: Or destroy it. Anything written after the backup is not in it, so stop the writers first and back up again if they kept writing. Delete the resource block. In a module used more than once, this removes it from every use. If it has deletion protection or `prevent_destroy`, turn that off in a change of its own, on purpose.
 
 8. `google_alloydb_cluster.x`: *Read.* Plan and save the plan. Keeping: it must say the resource will no longer be managed, and destroy nothing. Destroying: read every line that is destroyed or replaced.
 
@@ -181,7 +181,7 @@ For the commands below, on the resources they name. Encrypted data can also need
 
 17. `google_bigquery_dataset.x`: Choose one. Keep it running, outside Terraform: delete the resource block and add a `removed` block whose `from` is this address without any index, with `destroy = false` in its `lifecycle` block. This needs Terraform 1.7 or OpenTofu 1.7 (with OpenTofu before 1.9, leave the `lifecycle` block out).
 
-18. `google_bigquery_dataset.x`: Or destroy it: delete the resource block. In a module used more than once, this removes it from every use. If it has deletion protection or `prevent_destroy`, turn that off in a change of its own, on purpose.
+18. `google_bigquery_dataset.x`: Or destroy it. Anything written after the backup is not in it, so stop the writers first and back up again if they kept writing. Delete the resource block. In a module used more than once, this removes it from every use. If it has deletion protection or `prevent_destroy`, turn that off in a change of its own, on purpose.
 
 19. `google_bigquery_dataset.x`: *Read.* Plan and save the plan. Keeping: it must say the resource will no longer be managed, and destroy nothing. Destroying: read every line that is destroyed or replaced.
 
@@ -251,7 +251,7 @@ For the commands below, on the resources they name. Encrypted data can also need
 
 28. `google_bigtable_instance.x`: Choose one. Keep it running, outside Terraform: delete the resource block and add a `removed` block whose `from` is this address without any index, with `destroy = false` in its `lifecycle` block. This needs Terraform 1.7 or OpenTofu 1.7 (with OpenTofu before 1.9, leave the `lifecycle` block out).
 
-29. `google_bigtable_instance.x`: Or destroy it: delete the resource block. In a module used more than once, this removes it from every use. If it has deletion protection or `prevent_destroy`, turn that off in a change of its own, on purpose.
+29. `google_bigtable_instance.x`: Or destroy it. Anything written after the backup is not in it, so stop the writers first and back up again if they kept writing. Delete the resource block. In a module used more than once, this removes it from every use. If it has deletion protection or `prevent_destroy`, turn that off in a change of its own, on purpose.
 
 30. `google_bigtable_instance.x`: *Read.* Plan and save the plan. Keeping: it must say the resource will no longer be managed, and destroy nothing. Destroying: read every line that is destroyed or replaced.
 
@@ -313,7 +313,7 @@ For the commands below, on the resources they name. Encrypted data can also need
 
 38. `google_cloud_run_service.worker`: Choose one. Keep it running, outside Terraform: delete the resource block and add a `removed` block whose `from` is this address without any index, with `destroy = false` in its `lifecycle` block. This needs Terraform 1.7 or OpenTofu 1.7 (with OpenTofu before 1.9, leave the `lifecycle` block out).
 
-39. `google_cloud_run_service.worker`: Or destroy it: delete the resource block. In a module used more than once, this removes it from every use. If it has deletion protection or `prevent_destroy`, turn that off in a change of its own, on purpose.
+39. `google_cloud_run_service.worker`: Or destroy it. Anything written after the backup is not in it, so stop the writers first and back up again if they kept writing. Delete the resource block. In a module used more than once, this removes it from every use. If it has deletion protection or `prevent_destroy`, turn that off in a change of its own, on purpose.
 
 40. `google_cloud_run_service.worker`: *Read.* Plan and save the plan. Keeping: it must say the resource will no longer be managed, and destroy nothing. Destroying: read every line that is destroyed or replaced.
 
@@ -375,7 +375,7 @@ For the commands below, on the resources they name. Encrypted data can also need
 
 48. `google_cloud_run_v2_service.api`: Choose one. Keep it running, outside Terraform: delete the resource block and add a `removed` block whose `from` is this address without any index, with `destroy = false` in its `lifecycle` block. This needs Terraform 1.7 or OpenTofu 1.7 (with OpenTofu before 1.9, leave the `lifecycle` block out).
 
-49. `google_cloud_run_v2_service.api`: Or destroy it: delete the resource block. In a module used more than once, this removes it from every use. If it has deletion protection or `prevent_destroy`, turn that off in a change of its own, on purpose.
+49. `google_cloud_run_v2_service.api`: Or destroy it. Anything written after the backup is not in it, so stop the writers first and back up again if they kept writing. Delete the resource block. In a module used more than once, this removes it from every use. If it has deletion protection or `prevent_destroy`, turn that off in a change of its own, on purpose.
 
 50. `google_cloud_run_v2_service.api`: *Read.* Plan and save the plan. Keeping: it must say the resource will no longer be managed, and destroy nothing. Destroying: read every line that is destroyed or replaced.
 
@@ -445,7 +445,7 @@ For the commands below, on the resources they name. Encrypted data can also need
 
 59. `google_compute_disk.x`: Choose one. Keep it running, outside Terraform: delete the resource block and add a `removed` block whose `from` is this address without any index, with `destroy = false` in its `lifecycle` block. This needs Terraform 1.7 or OpenTofu 1.7 (with OpenTofu before 1.9, leave the `lifecycle` block out).
 
-60. `google_compute_disk.x`: Or destroy it: delete the resource block. In a module used more than once, this removes it from every use. If it has deletion protection or `prevent_destroy`, turn that off in a change of its own, on purpose.
+60. `google_compute_disk.x`: Or destroy it. Anything written after the backup is not in it, so stop the writers first and back up again if they kept writing. Delete the resource block. In a module used more than once, this removes it from every use. If it has deletion protection or `prevent_destroy`, turn that off in a change of its own, on purpose.
 
 61. `google_compute_disk.x`: *Read.* Plan and save the plan. Keeping: it must say the resource will no longer be managed, and destroy nothing. Destroying: read every line that is destroyed or replaced.
 
@@ -507,7 +507,7 @@ For the commands below, on the resources they name. Encrypted data can also need
 
 69. `google_compute_instance.x`: Choose one. Keep it running, outside Terraform: delete the resource block and add a `removed` block whose `from` is this address without any index, with `destroy = false` in its `lifecycle` block. This needs Terraform 1.7 or OpenTofu 1.7 (with OpenTofu before 1.9, leave the `lifecycle` block out).
 
-70. `google_compute_instance.x`: Or destroy it: delete the resource block. In a module used more than once, this removes it from every use. If it has deletion protection or `prevent_destroy`, turn that off in a change of its own, on purpose.
+70. `google_compute_instance.x`: Or destroy it. Anything written after the backup is not in it, so stop the writers first and back up again if they kept writing. Delete the resource block. In a module used more than once, this removes it from every use. If it has deletion protection or `prevent_destroy`, turn that off in a change of its own, on purpose.
 
 71. `google_compute_instance.x`: *Read.* Plan and save the plan. Keeping: it must say the resource will no longer be managed, and destroy nothing. Destroying: read every line that is destroyed or replaced.
 
@@ -577,7 +577,7 @@ For the commands below, on the resources they name. Encrypted data can also need
 
 80. `google_filestore_instance.x`: Choose one. Keep it running, outside Terraform: delete the resource block and add a `removed` block whose `from` is this address without any index, with `destroy = false` in its `lifecycle` block. This needs Terraform 1.7 or OpenTofu 1.7 (with OpenTofu before 1.9, leave the `lifecycle` block out).
 
-81. `google_filestore_instance.x`: Or destroy it: delete the resource block. In a module used more than once, this removes it from every use. If it has deletion protection or `prevent_destroy`, turn that off in a change of its own, on purpose.
+81. `google_filestore_instance.x`: Or destroy it. Anything written after the backup is not in it, so stop the writers first and back up again if they kept writing. Delete the resource block. In a module used more than once, this removes it from every use. If it has deletion protection or `prevent_destroy`, turn that off in a change of its own, on purpose.
 
 82. `google_filestore_instance.x`: *Read.* Plan and save the plan. Keeping: it must say the resource will no longer be managed, and destroy nothing. Destroying: read every line that is destroyed or replaced.
 
@@ -639,7 +639,7 @@ For the commands below, on the resources they name. Encrypted data can also need
 
 90. `google_firestore_database.x`: Choose one. Keep it running, outside Terraform: delete the resource block and add a `removed` block whose `from` is this address without any index, with `destroy = false` in its `lifecycle` block. This needs Terraform 1.7 or OpenTofu 1.7 (with OpenTofu before 1.9, leave the `lifecycle` block out).
 
-91. `google_firestore_database.x`: Or destroy it: delete the resource block. In a module used more than once, this removes it from every use. If it has deletion protection or `prevent_destroy`, turn that off in a change of its own, on purpose.
+91. `google_firestore_database.x`: Or destroy it. Anything written after the backup is not in it, so stop the writers first and back up again if they kept writing. Delete the resource block. In a module used more than once, this removes it from every use. If it has deletion protection or `prevent_destroy`, turn that off in a change of its own, on purpose.
 
 92. `google_firestore_database.x`: *Read.* Plan and save the plan. Keeping: it must say the resource will no longer be managed, and destroy nothing. Destroying: read every line that is destroyed or replaced.
 
@@ -701,7 +701,7 @@ For the commands below, on the resources they name. Encrypted data can also need
 
 100. `google_redis_instance.x`: Choose one. Keep it running, outside Terraform: delete the resource block and add a `removed` block whose `from` is this address without any index, with `destroy = false` in its `lifecycle` block. This needs Terraform 1.7 or OpenTofu 1.7 (with OpenTofu before 1.9, leave the `lifecycle` block out).
 
-101. `google_redis_instance.x`: Or destroy it: delete the resource block. In a module used more than once, this removes it from every use. If it has deletion protection or `prevent_destroy`, turn that off in a change of its own, on purpose.
+101. `google_redis_instance.x`: Or destroy it. Anything written after the backup is not in it, so stop the writers first and back up again if they kept writing. Delete the resource block. In a module used more than once, this removes it from every use. If it has deletion protection or `prevent_destroy`, turn that off in a change of its own, on purpose.
 
 102. `google_redis_instance.x`: *Read.* Plan and save the plan. Keeping: it must say the resource will no longer be managed, and destroy nothing. Destroying: read every line that is destroyed or replaced.
 
@@ -771,7 +771,7 @@ For the commands below, on the resources they name. Encrypted data can also need
 
 111. `google_spanner_instance.x`: Choose one. Keep it running, outside Terraform: delete the resource block and add a `removed` block whose `from` is this address without any index, with `destroy = false` in its `lifecycle` block. This needs Terraform 1.7 or OpenTofu 1.7 (with OpenTofu before 1.9, leave the `lifecycle` block out).
 
-112. `google_spanner_instance.x`: Or destroy it: delete the resource block. In a module used more than once, this removes it from every use. If it has deletion protection or `prevent_destroy`, turn that off in a change of its own, on purpose.
+112. `google_spanner_instance.x`: Or destroy it. Anything written after the backup is not in it, so stop the writers first and back up again if they kept writing. Delete the resource block. In a module used more than once, this removes it from every use. If it has deletion protection or `prevent_destroy`, turn that off in a change of its own, on purpose.
 
 113. `google_spanner_instance.x`: *Read.* Plan and save the plan. Keeping: it must say the resource will no longer be managed, and destroy nothing. Destroying: read every line that is destroyed or replaced.
 
@@ -833,7 +833,7 @@ For the commands below, on the resources they name. Encrypted data can also need
 
 121. `google_sql_database_instance.main`: Choose one. Keep it running, outside Terraform: delete the resource block and add a `removed` block whose `from` is this address without any index, with `destroy = false` in its `lifecycle` block. This needs Terraform 1.7 or OpenTofu 1.7 (with OpenTofu before 1.9, leave the `lifecycle` block out).
 
-122. `google_sql_database_instance.main`: Or destroy it: delete the resource block. In a module used more than once, this removes it from every use. If it has deletion protection or `prevent_destroy`, turn that off in a change of its own, on purpose.
+122. `google_sql_database_instance.main`: Or destroy it. Anything written after the backup is not in it, so stop the writers first and back up again if they kept writing. Delete the resource block. In a module used more than once, this removes it from every use. If it has deletion protection or `prevent_destroy`, turn that off in a change of its own, on purpose.
 
 123. `google_sql_database_instance.main`: *Read.* Plan and save the plan. Keeping: it must say the resource will no longer be managed, and destroy nothing. Destroying: read every line that is destroyed or replaced.
 
@@ -893,11 +893,13 @@ For the commands below, on the resources they name. Encrypted data can also need
 
      Expected: The copy completes without an error.
 
-131. `google_storage_bucket.assets`: Choose one. Keep it running, outside Terraform: delete the resource block and add a `removed` block whose `from` is this address without any index, with `destroy = false` in its `lifecycle` block. This needs Terraform 1.7 or OpenTofu 1.7 (with OpenTofu before 1.9, leave the `lifecycle` block out).
+131. `google_storage_bucket.assets`: A bucket cannot be destroyed while it holds anything. Emptying it, or `force_destroy = true` applied on its own first, deletes every object for good, older versions included, which the copy above does not have.
 
-132. `google_storage_bucket.assets`: Or destroy it: delete the resource block. In a module used more than once, this removes it from every use. If it has deletion protection or `prevent_destroy`, turn that off in a change of its own, on purpose.
+132. `google_storage_bucket.assets`: Choose one. Keep it running, outside Terraform: delete the resource block and add a `removed` block whose `from` is this address without any index, with `destroy = false` in its `lifecycle` block. This needs Terraform 1.7 or OpenTofu 1.7 (with OpenTofu before 1.9, leave the `lifecycle` block out).
 
-133. `google_storage_bucket.assets`: *Read.* Plan and save the plan. Keeping: it must say the resource will no longer be managed, and destroy nothing. Destroying: read every line that is destroyed or replaced.
+133. `google_storage_bucket.assets`: Or destroy it. Anything written after the backup is not in it, so stop the writers first and back up again if they kept writing. Delete the resource block. In a module used more than once, this removes it from every use. If it has deletion protection or `prevent_destroy`, turn that off in a change of its own, on purpose.
+
+134. `google_storage_bucket.assets`: *Read.* Plan and save the plan. Keeping: it must say the resource will no longer be managed, and destroy nothing. Destroying: read every line that is destroyed or replaced.
 
      ```sh
      terraform -chdir=envs/prod plan -out=<PLAN_FILE>
@@ -905,7 +907,7 @@ For the commands below, on the resources they name. Encrypted data can also need
 
      Expected: The plan ends without an error and names the file it was saved to.
 
-134. `google_storage_bucket.assets`: *Destroy.* Apply exactly that plan. A destroy cannot be undone.
+135. `google_storage_bucket.assets`: *Destroy.* Apply exactly that plan. A destroy cannot be undone.
 
      ```sh
      terraform -chdir=envs/prod apply <PLAN_FILE>
@@ -913,7 +915,7 @@ For the commands below, on the resources they name. Encrypted data can also need
 
      Expected: The apply ends with "Apply complete", with the counts the plan showed.
 
-135. `google_storage_bucket.assets`: *Read.* Check the address is no longer listed.
+136. `google_storage_bucket.assets`: *Read.* Check the address is no longer listed.
 
      ```sh
      terraform -chdir=envs/prod state list
@@ -921,7 +923,7 @@ For the commands below, on the resources they name. Encrypted data can also need
 
      Expected: One address per line.
 
-136. `google_storage_bucket.assets`: *Read.* Check nothing else is left to change: exit code 0.
+137. `google_storage_bucket.assets`: *Read.* Check nothing else is left to change: exit code 0.
 
      ```sh
      terraform -chdir=envs/prod plan -detailed-exitcode
@@ -929,7 +931,7 @@ For the commands below, on the resources they name. Encrypted data can also need
 
      Expected: Exit code 0 means no changes, 2 means there is a diff to read, and 1 means the plan failed.
 
-137. `google_storage_bucket.assets_dr`: *Read.* Confirm Terraform tracks the resource you are about to remove.
+138. `google_storage_bucket.assets_dr`: *Read.* Confirm Terraform tracks the resource you are about to remove.
 
      ```sh
      terraform -chdir=envs/prod state show google_storage_bucket.assets_dr
@@ -937,9 +939,9 @@ For the commands below, on the resources they name. Encrypted data can also need
 
      Expected: The resource's recorded attributes are printed. "No instance found" means the address or root is wrong: stop.
 
-138. `google_storage_bucket.assets_dr`: The code shows nothing in this environment referring to it. That is not proof that nothing uses it.
+139. `google_storage_bucket.assets_dr`: The code shows nothing in this environment referring to it. That is not proof that nothing uses it.
 
-139. `google_storage_bucket.assets_dr`: *Read.* Search the repository for the resource's name. Also ask the teams that use it: code in other repositories, scripts and applications do not show here.
+140. `google_storage_bucket.assets_dr`: *Read.* Search the repository for the resource's name. Also ask the teams that use it: code in other repositories, scripts and applications do not show here.
 
      ```sh
      git grep -n <SEARCH_NAME>
@@ -947,7 +949,7 @@ For the commands below, on the resources they name. Encrypted data can also need
 
      Expected: Each line that names it, with the file and line number. No output means no match in this repository.
 
-140. `google_storage_bucket.assets_dr`: *Read.* Back up: copy the current objects. Older generations are not copied by this.
+141. `google_storage_bucket.assets_dr`: *Read.* Back up: copy the current objects. Older generations are not copied by this.
 
      ```sh
      gcloud storage cp --recursive gs://<BUCKET_NAME> <BACKUP_DIR> --project acme-prod-1234
@@ -955,11 +957,13 @@ For the commands below, on the resources they name. Encrypted data can also need
 
      Expected: The copy completes without an error.
 
-141. `google_storage_bucket.assets_dr`: Choose one. Keep it running, outside Terraform: delete the resource block and add a `removed` block whose `from` is this address without any index, with `destroy = false` in its `lifecycle` block. This needs Terraform 1.7 or OpenTofu 1.7 (with OpenTofu before 1.9, leave the `lifecycle` block out).
+142. `google_storage_bucket.assets_dr`: A bucket cannot be destroyed while it holds anything. Emptying it, or `force_destroy = true` applied on its own first, deletes every object for good, older versions included, which the copy above does not have.
 
-142. `google_storage_bucket.assets_dr`: Or destroy it: delete the resource block. In a module used more than once, this removes it from every use. If it has deletion protection or `prevent_destroy`, turn that off in a change of its own, on purpose.
+143. `google_storage_bucket.assets_dr`: Choose one. Keep it running, outside Terraform: delete the resource block and add a `removed` block whose `from` is this address without any index, with `destroy = false` in its `lifecycle` block. This needs Terraform 1.7 or OpenTofu 1.7 (with OpenTofu before 1.9, leave the `lifecycle` block out).
 
-143. `google_storage_bucket.assets_dr`: *Read.* Plan and save the plan. Keeping: it must say the resource will no longer be managed, and destroy nothing. Destroying: read every line that is destroyed or replaced.
+144. `google_storage_bucket.assets_dr`: Or destroy it. Anything written after the backup is not in it, so stop the writers first and back up again if they kept writing. Delete the resource block. In a module used more than once, this removes it from every use. If it has deletion protection or `prevent_destroy`, turn that off in a change of its own, on purpose.
+
+145. `google_storage_bucket.assets_dr`: *Read.* Plan and save the plan. Keeping: it must say the resource will no longer be managed, and destroy nothing. Destroying: read every line that is destroyed or replaced.
 
      ```sh
      terraform -chdir=envs/prod plan -out=<PLAN_FILE>
@@ -967,7 +971,7 @@ For the commands below, on the resources they name. Encrypted data can also need
 
      Expected: The plan ends without an error and names the file it was saved to.
 
-144. `google_storage_bucket.assets_dr`: *Destroy.* Apply exactly that plan. A destroy cannot be undone.
+146. `google_storage_bucket.assets_dr`: *Destroy.* Apply exactly that plan. A destroy cannot be undone.
 
      ```sh
      terraform -chdir=envs/prod apply <PLAN_FILE>
@@ -975,7 +979,7 @@ For the commands below, on the resources they name. Encrypted data can also need
 
      Expected: The apply ends with "Apply complete", with the counts the plan showed.
 
-145. `google_storage_bucket.assets_dr`: *Read.* Check the address is no longer listed.
+147. `google_storage_bucket.assets_dr`: *Read.* Check the address is no longer listed.
 
      ```sh
      terraform -chdir=envs/prod state list
@@ -983,7 +987,7 @@ For the commands below, on the resources they name. Encrypted data can also need
 
      Expected: One address per line.
 
-146. `google_storage_bucket.assets_dr`: *Read.* Check nothing else is left to change: exit code 0.
+148. `google_storage_bucket.assets_dr`: *Read.* Check nothing else is left to change: exit code 0.
 
      ```sh
      terraform -chdir=envs/prod plan -detailed-exitcode

@@ -107,7 +107,7 @@ For the commands below, on the resources they name. Encrypted data can also need
 
 5. `aws_autoscaling_group.web`: Choose one. Keep it running, outside Terraform: delete the resource block and add a `removed` block whose `from` is this address without any index, with `destroy = false` in its `lifecycle` block. This needs Terraform 1.7 or OpenTofu 1.7 (with OpenTofu before 1.9, leave the `lifecycle` block out).
 
-6. `aws_autoscaling_group.web`: Or destroy it: delete the resource block. In a module used more than once, this removes it from every use. If it has deletion protection or `prevent_destroy`, turn that off in a change of its own, on purpose.
+6. `aws_autoscaling_group.web`: Or destroy it. Anything written after the backup is not in it, so stop the writers first and back up again if they kept writing. Delete the resource block. In a module used more than once, this removes it from every use. If it has deletion protection or `prevent_destroy`, turn that off in a change of its own, on purpose.
 
 7. `aws_autoscaling_group.web`: *Read.* Plan and save the plan. Keeping: it must say the resource will no longer be managed, and destroy nothing. Destroying: read every line that is destroyed or replaced.
 
@@ -177,7 +177,7 @@ For the commands below, on the resources they name. Encrypted data can also need
 
 16. `aws_docdb_cluster.x`: Choose one. Keep it running, outside Terraform: delete the resource block and add a `removed` block whose `from` is this address without any index, with `destroy = false` in its `lifecycle` block. This needs Terraform 1.7 or OpenTofu 1.7 (with OpenTofu before 1.9, leave the `lifecycle` block out).
 
-17. `aws_docdb_cluster.x`: Or destroy it: delete the resource block. In a module used more than once, this removes it from every use. If it has deletion protection or `prevent_destroy`, turn that off in a change of its own, on purpose.
+17. `aws_docdb_cluster.x`: Or destroy it. Anything written after the backup is not in it, so stop the writers first and back up again if they kept writing. Delete the resource block. In a module used more than once, this removes it from every use. If it has deletion protection or `prevent_destroy`, turn that off in a change of its own, on purpose.
 
 18. `aws_docdb_cluster.x`: *Read.* Plan and save the plan. Keeping: it must say the resource will no longer be managed, and destroy nothing. Destroying: read every line that is destroyed or replaced.
 
@@ -247,7 +247,7 @@ For the commands below, on the resources they name. Encrypted data can also need
 
 27. `aws_dynamodb_table.x`: Choose one. Keep it running, outside Terraform: delete the resource block and add a `removed` block whose `from` is this address without any index, with `destroy = false` in its `lifecycle` block. This needs Terraform 1.7 or OpenTofu 1.7 (with OpenTofu before 1.9, leave the `lifecycle` block out).
 
-28. `aws_dynamodb_table.x`: Or destroy it: delete the resource block. In a module used more than once, this removes it from every use. If it has deletion protection or `prevent_destroy`, turn that off in a change of its own, on purpose.
+28. `aws_dynamodb_table.x`: Or destroy it. Anything written after the backup is not in it, so stop the writers first and back up again if they kept writing. Delete the resource block. In a module used more than once, this removes it from every use. If it has deletion protection or `prevent_destroy`, turn that off in a change of its own, on purpose.
 
 29. `aws_dynamodb_table.x`: *Read.* Plan and save the plan. Keeping: it must say the resource will no longer be managed, and destroy nothing. Destroying: read every line that is destroyed or replaced.
 
@@ -317,7 +317,7 @@ For the commands below, on the resources they name. Encrypted data can also need
 
 38. `aws_ebs_volume.x`: Choose one. Keep it running, outside Terraform: delete the resource block and add a `removed` block whose `from` is this address without any index, with `destroy = false` in its `lifecycle` block. This needs Terraform 1.7 or OpenTofu 1.7 (with OpenTofu before 1.9, leave the `lifecycle` block out).
 
-39. `aws_ebs_volume.x`: Or destroy it: delete the resource block. In a module used more than once, this removes it from every use. If it has deletion protection or `prevent_destroy`, turn that off in a change of its own, on purpose.
+39. `aws_ebs_volume.x`: Or destroy it. Anything written after the backup is not in it, so stop the writers first and back up again if they kept writing. Delete the resource block. In a module used more than once, this removes it from every use. If it has deletion protection or `prevent_destroy`, turn that off in a change of its own, on purpose.
 
 40. `aws_ebs_volume.x`: *Read.* Plan and save the plan. Keeping: it must say the resource will no longer be managed, and destroy nothing. Destroying: read every line that is destroyed or replaced.
 
@@ -379,7 +379,7 @@ For the commands below, on the resources they name. Encrypted data can also need
 
 48. `aws_ecs_service.api`: Choose one. Keep it running, outside Terraform: delete the resource block and add a `removed` block whose `from` is this address without any index, with `destroy = false` in its `lifecycle` block. This needs Terraform 1.7 or OpenTofu 1.7 (with OpenTofu before 1.9, leave the `lifecycle` block out).
 
-49. `aws_ecs_service.api`: Or destroy it: delete the resource block. In a module used more than once, this removes it from every use. If it has deletion protection or `prevent_destroy`, turn that off in a change of its own, on purpose.
+49. `aws_ecs_service.api`: Or destroy it. Anything written after the backup is not in it, so stop the writers first and back up again if they kept writing. Delete the resource block. In a module used more than once, this removes it from every use. If it has deletion protection or `prevent_destroy`, turn that off in a change of its own, on purpose.
 
 50. `aws_ecs_service.api`: *Read.* Plan and save the plan. Keeping: it must say the resource will no longer be managed, and destroy nothing. Destroying: read every line that is destroyed or replaced.
 
@@ -449,7 +449,7 @@ For the commands below, on the resources they name. Encrypted data can also need
 
 59. `aws_efs_file_system.x`: Choose one. Keep it running, outside Terraform: delete the resource block and add a `removed` block whose `from` is this address without any index, with `destroy = false` in its `lifecycle` block. This needs Terraform 1.7 or OpenTofu 1.7 (with OpenTofu before 1.9, leave the `lifecycle` block out).
 
-60. `aws_efs_file_system.x`: Or destroy it: delete the resource block. In a module used more than once, this removes it from every use. If it has deletion protection or `prevent_destroy`, turn that off in a change of its own, on purpose.
+60. `aws_efs_file_system.x`: Or destroy it. Anything written after the backup is not in it, so stop the writers first and back up again if they kept writing. Delete the resource block. In a module used more than once, this removes it from every use. If it has deletion protection or `prevent_destroy`, turn that off in a change of its own, on purpose.
 
 61. `aws_efs_file_system.x`: *Read.* Plan and save the plan. Keeping: it must say the resource will no longer be managed, and destroy nothing. Destroying: read every line that is destroyed or replaced.
 
@@ -519,7 +519,7 @@ For the commands below, on the resources they name. Encrypted data can also need
 
 70. `aws_elasticache_cluster.x`: Choose one. Keep it running, outside Terraform: delete the resource block and add a `removed` block whose `from` is this address without any index, with `destroy = false` in its `lifecycle` block. This needs Terraform 1.7 or OpenTofu 1.7 (with OpenTofu before 1.9, leave the `lifecycle` block out).
 
-71. `aws_elasticache_cluster.x`: Or destroy it: delete the resource block. In a module used more than once, this removes it from every use. If it has deletion protection or `prevent_destroy`, turn that off in a change of its own, on purpose.
+71. `aws_elasticache_cluster.x`: Or destroy it. Anything written after the backup is not in it, so stop the writers first and back up again if they kept writing. Delete the resource block. In a module used more than once, this removes it from every use. If it has deletion protection or `prevent_destroy`, turn that off in a change of its own, on purpose.
 
 72. `aws_elasticache_cluster.x`: *Read.* Plan and save the plan. Keeping: it must say the resource will no longer be managed, and destroy nothing. Destroying: read every line that is destroyed or replaced.
 
@@ -589,7 +589,7 @@ For the commands below, on the resources they name. Encrypted data can also need
 
 81. `aws_elasticache_replication_group.x`: Choose one. Keep it running, outside Terraform: delete the resource block and add a `removed` block whose `from` is this address without any index, with `destroy = false` in its `lifecycle` block. This needs Terraform 1.7 or OpenTofu 1.7 (with OpenTofu before 1.9, leave the `lifecycle` block out).
 
-82. `aws_elasticache_replication_group.x`: Or destroy it: delete the resource block. In a module used more than once, this removes it from every use. If it has deletion protection or `prevent_destroy`, turn that off in a change of its own, on purpose.
+82. `aws_elasticache_replication_group.x`: Or destroy it. Anything written after the backup is not in it, so stop the writers first and back up again if they kept writing. Delete the resource block. In a module used more than once, this removes it from every use. If it has deletion protection or `prevent_destroy`, turn that off in a change of its own, on purpose.
 
 83. `aws_elasticache_replication_group.x`: *Read.* Plan and save the plan. Keeping: it must say the resource will no longer be managed, and destroy nothing. Destroying: read every line that is destroyed or replaced.
 
@@ -659,7 +659,7 @@ For the commands below, on the resources they name. Encrypted data can also need
 
 92. `aws_instance.x`: Choose one. Keep it running, outside Terraform: delete the resource block and add a `removed` block whose `from` is this address without any index, with `destroy = false` in its `lifecycle` block. This needs Terraform 1.7 or OpenTofu 1.7 (with OpenTofu before 1.9, leave the `lifecycle` block out).
 
-93. `aws_instance.x`: Or destroy it: delete the resource block. In a module used more than once, this removes it from every use. If it has deletion protection or `prevent_destroy`, turn that off in a change of its own, on purpose.
+93. `aws_instance.x`: Or destroy it. Anything written after the backup is not in it, so stop the writers first and back up again if they kept writing. Delete the resource block. In a module used more than once, this removes it from every use. If it has deletion protection or `prevent_destroy`, turn that off in a change of its own, on purpose.
 
 94. `aws_instance.x`: *Read.* Plan and save the plan. Keeping: it must say the resource will no longer be managed, and destroy nothing. Destroying: read every line that is destroyed or replaced.
 
@@ -721,7 +721,7 @@ For the commands below, on the resources they name. Encrypted data can also need
 
 102. `aws_lambda_function.x`: Choose one. Keep it running, outside Terraform: delete the resource block and add a `removed` block whose `from` is this address without any index, with `destroy = false` in its `lifecycle` block. This needs Terraform 1.7 or OpenTofu 1.7 (with OpenTofu before 1.9, leave the `lifecycle` block out).
 
-103. `aws_lambda_function.x`: Or destroy it: delete the resource block. In a module used more than once, this removes it from every use. If it has deletion protection or `prevent_destroy`, turn that off in a change of its own, on purpose.
+103. `aws_lambda_function.x`: Or destroy it. Anything written after the backup is not in it, so stop the writers first and back up again if they kept writing. Delete the resource block. In a module used more than once, this removes it from every use. If it has deletion protection or `prevent_destroy`, turn that off in a change of its own, on purpose.
 
 104. `aws_lambda_function.x`: *Read.* Plan and save the plan. Keeping: it must say the resource will no longer be managed, and destroy nothing. Destroying: read every line that is destroyed or replaced.
 
@@ -791,7 +791,7 @@ For the commands below, on the resources they name. Encrypted data can also need
 
 113. `aws_neptune_cluster.x`: Choose one. Keep it running, outside Terraform: delete the resource block and add a `removed` block whose `from` is this address without any index, with `destroy = false` in its `lifecycle` block. This needs Terraform 1.7 or OpenTofu 1.7 (with OpenTofu before 1.9, leave the `lifecycle` block out).
 
-114. `aws_neptune_cluster.x`: Or destroy it: delete the resource block. In a module used more than once, this removes it from every use. If it has deletion protection or `prevent_destroy`, turn that off in a change of its own, on purpose.
+114. `aws_neptune_cluster.x`: Or destroy it. Anything written after the backup is not in it, so stop the writers first and back up again if they kept writing. Delete the resource block. In a module used more than once, this removes it from every use. If it has deletion protection or `prevent_destroy`, turn that off in a change of its own, on purpose.
 
 115. `aws_neptune_cluster.x`: *Read.* Plan and save the plan. Keeping: it must say the resource will no longer be managed, and destroy nothing. Destroying: read every line that is destroyed or replaced.
 
@@ -855,7 +855,7 @@ For the commands below, on the resources they name. Encrypted data can also need
 
 124. `aws_opensearch_domain.x`: Choose one. Keep it running, outside Terraform: delete the resource block and add a `removed` block whose `from` is this address without any index, with `destroy = false` in its `lifecycle` block. This needs Terraform 1.7 or OpenTofu 1.7 (with OpenTofu before 1.9, leave the `lifecycle` block out).
 
-125. `aws_opensearch_domain.x`: Or destroy it: delete the resource block. In a module used more than once, this removes it from every use. If it has deletion protection or `prevent_destroy`, turn that off in a change of its own, on purpose.
+125. `aws_opensearch_domain.x`: Or destroy it. Anything written after the backup is not in it, so stop the writers first and back up again if they kept writing. Delete the resource block. In a module used more than once, this removes it from every use. If it has deletion protection or `prevent_destroy`, turn that off in a change of its own, on purpose.
 
 126. `aws_opensearch_domain.x`: *Read.* Plan and save the plan. Keeping: it must say the resource will no longer be managed, and destroy nothing. Destroying: read every line that is destroyed or replaced.
 
@@ -923,11 +923,13 @@ For the commands below, on the resources they name. Encrypted data can also need
 
      Expected: The command returns with no output once the snapshot is available.
 
-135. `aws_rds_cluster.reports`: Choose one. Keep it running, outside Terraform: delete the resource block and add a `removed` block whose `from` is this address without any index, with `destroy = false` in its `lifecycle` block. This needs Terraform 1.7 or OpenTofu 1.7 (with OpenTofu before 1.9, leave the `lifecycle` block out).
+135. `aws_rds_cluster.reports`: An RDS or Aurora destroy fails unless the state holds `skip_final_snapshot = true` or a `final_snapshot_identifier`: to destroy it, apply that change on its own first.
 
-136. `aws_rds_cluster.reports`: Or destroy it: delete the resource block. In a module used more than once, this removes it from every use. If it has deletion protection or `prevent_destroy`, turn that off in a change of its own, on purpose.
+136. `aws_rds_cluster.reports`: Choose one. Keep it running, outside Terraform: delete the resource block and add a `removed` block whose `from` is this address without any index, with `destroy = false` in its `lifecycle` block. This needs Terraform 1.7 or OpenTofu 1.7 (with OpenTofu before 1.9, leave the `lifecycle` block out).
 
-137. `aws_rds_cluster.reports`: *Read.* Plan and save the plan. Keeping: it must say the resource will no longer be managed, and destroy nothing. Destroying: read every line that is destroyed or replaced.
+137. `aws_rds_cluster.reports`: Or destroy it. Anything written after the backup is not in it, so stop the writers first and back up again if they kept writing. Delete the resource block. In a module used more than once, this removes it from every use. If it has deletion protection or `prevent_destroy`, turn that off in a change of its own, on purpose.
+
+138. `aws_rds_cluster.reports`: *Read.* Plan and save the plan. Keeping: it must say the resource will no longer be managed, and destroy nothing. Destroying: read every line that is destroyed or replaced.
 
      ```sh
      terraform -chdir=envs/prod plan -out=<PLAN_FILE>
@@ -935,7 +937,7 @@ For the commands below, on the resources they name. Encrypted data can also need
 
      Expected: The plan ends without an error and names the file it was saved to.
 
-138. `aws_rds_cluster.reports`: *Destroy.* Apply exactly that plan. A destroy cannot be undone.
+139. `aws_rds_cluster.reports`: *Destroy.* Apply exactly that plan. A destroy cannot be undone.
 
      ```sh
      terraform -chdir=envs/prod apply <PLAN_FILE>
@@ -943,7 +945,7 @@ For the commands below, on the resources they name. Encrypted data can also need
 
      Expected: The apply ends with "Apply complete", with the counts the plan showed.
 
-139. `aws_rds_cluster.reports`: *Read.* Check the address is no longer listed.
+140. `aws_rds_cluster.reports`: *Read.* Check the address is no longer listed.
 
      ```sh
      terraform -chdir=envs/prod state list
@@ -951,7 +953,7 @@ For the commands below, on the resources they name. Encrypted data can also need
 
      Expected: One address per line.
 
-140. `aws_rds_cluster.reports`: *Read.* Check nothing else is left to change: exit code 0.
+141. `aws_rds_cluster.reports`: *Read.* Check nothing else is left to change: exit code 0.
 
      ```sh
      terraform -chdir=envs/prod plan -detailed-exitcode
@@ -959,7 +961,7 @@ For the commands below, on the resources they name. Encrypted data can also need
 
      Expected: Exit code 0 means no changes, 2 means there is a diff to read, and 1 means the plan failed.
 
-141. `aws_rds_cluster.reports_dr`: *Read.* Confirm Terraform tracks the resource you are about to remove.
+142. `aws_rds_cluster.reports_dr`: *Read.* Confirm Terraform tracks the resource you are about to remove.
 
      ```sh
      terraform -chdir=envs/prod state show aws_rds_cluster.reports_dr
@@ -967,9 +969,9 @@ For the commands below, on the resources they name. Encrypted data can also need
 
      Expected: The resource's recorded attributes are printed. "No instance found" means the address or root is wrong: stop.
 
-142. `aws_rds_cluster.reports_dr`: The code shows nothing in this environment referring to it. That is not proof that nothing uses it.
+143. `aws_rds_cluster.reports_dr`: The code shows nothing in this environment referring to it. That is not proof that nothing uses it.
 
-143. `aws_rds_cluster.reports_dr`: *Read.* Search the repository for the resource's name. Also ask the teams that use it: code in other repositories, scripts and applications do not show here.
+144. `aws_rds_cluster.reports_dr`: *Read.* Search the repository for the resource's name. Also ask the teams that use it: code in other repositories, scripts and applications do not show here.
 
      ```sh
      git grep -n <SEARCH_NAME>
@@ -977,7 +979,7 @@ For the commands below, on the resources they name. Encrypted data can also need
 
      Expected: Each line that names it, with the file and line number. No output means no match in this repository.
 
-144. `aws_rds_cluster.reports_dr`: *Change.* Back up: take a last cluster snapshot. A manual snapshot outlives the cluster.
+145. `aws_rds_cluster.reports_dr`: *Change.* Back up: take a last cluster snapshot. A manual snapshot outlives the cluster.
 
      ```sh
      aws rds create-db-cluster-snapshot --region eu-west-2 --db-cluster-identifier <DB_CLUSTER_ID> --db-cluster-snapshot-identifier <FINAL_SNAPSHOT_ID>
@@ -985,7 +987,7 @@ For the commands below, on the resources they name. Encrypted data can also need
 
      Expected: The cluster snapshot is returned with the status creating.
 
-145. `aws_rds_cluster.reports_dr`: *Read.* Wait until it is available.
+146. `aws_rds_cluster.reports_dr`: *Read.* Wait until it is available.
 
      ```sh
      aws rds wait db-cluster-snapshot-available --region eu-west-2 --db-cluster-snapshot-identifier <FINAL_SNAPSHOT_ID>
@@ -993,11 +995,13 @@ For the commands below, on the resources they name. Encrypted data can also need
 
      Expected: The command returns with no output once the snapshot is available.
 
-146. `aws_rds_cluster.reports_dr`: Choose one. Keep it running, outside Terraform: delete the resource block and add a `removed` block whose `from` is this address without any index, with `destroy = false` in its `lifecycle` block. This needs Terraform 1.7 or OpenTofu 1.7 (with OpenTofu before 1.9, leave the `lifecycle` block out).
+147. `aws_rds_cluster.reports_dr`: An RDS or Aurora destroy fails unless the state holds `skip_final_snapshot = true` or a `final_snapshot_identifier`: to destroy it, apply that change on its own first.
 
-147. `aws_rds_cluster.reports_dr`: Or destroy it: delete the resource block. In a module used more than once, this removes it from every use. If it has deletion protection or `prevent_destroy`, turn that off in a change of its own, on purpose.
+148. `aws_rds_cluster.reports_dr`: Choose one. Keep it running, outside Terraform: delete the resource block and add a `removed` block whose `from` is this address without any index, with `destroy = false` in its `lifecycle` block. This needs Terraform 1.7 or OpenTofu 1.7 (with OpenTofu before 1.9, leave the `lifecycle` block out).
 
-148. `aws_rds_cluster.reports_dr`: *Read.* Plan and save the plan. Keeping: it must say the resource will no longer be managed, and destroy nothing. Destroying: read every line that is destroyed or replaced.
+149. `aws_rds_cluster.reports_dr`: Or destroy it. Anything written after the backup is not in it, so stop the writers first and back up again if they kept writing. Delete the resource block. In a module used more than once, this removes it from every use. If it has deletion protection or `prevent_destroy`, turn that off in a change of its own, on purpose.
+
+150. `aws_rds_cluster.reports_dr`: *Read.* Plan and save the plan. Keeping: it must say the resource will no longer be managed, and destroy nothing. Destroying: read every line that is destroyed or replaced.
 
      ```sh
      terraform -chdir=envs/prod plan -out=<PLAN_FILE>
@@ -1005,7 +1009,7 @@ For the commands below, on the resources they name. Encrypted data can also need
 
      Expected: The plan ends without an error and names the file it was saved to.
 
-149. `aws_rds_cluster.reports_dr`: *Destroy.* Apply exactly that plan. A destroy cannot be undone.
+151. `aws_rds_cluster.reports_dr`: *Destroy.* Apply exactly that plan. A destroy cannot be undone.
 
      ```sh
      terraform -chdir=envs/prod apply <PLAN_FILE>
@@ -1013,7 +1017,7 @@ For the commands below, on the resources they name. Encrypted data can also need
 
      Expected: The apply ends with "Apply complete", with the counts the plan showed.
 
-150. `aws_rds_cluster.reports_dr`: *Read.* Check the address is no longer listed.
+152. `aws_rds_cluster.reports_dr`: *Read.* Check the address is no longer listed.
 
      ```sh
      terraform -chdir=envs/prod state list
@@ -1021,7 +1025,7 @@ For the commands below, on the resources they name. Encrypted data can also need
 
      Expected: One address per line.
 
-151. `aws_rds_cluster.reports_dr`: *Read.* Check nothing else is left to change: exit code 0.
+153. `aws_rds_cluster.reports_dr`: *Read.* Check nothing else is left to change: exit code 0.
 
      ```sh
      terraform -chdir=envs/prod plan -detailed-exitcode
@@ -1029,7 +1033,7 @@ For the commands below, on the resources they name. Encrypted data can also need
 
      Expected: Exit code 0 means no changes, 2 means there is a diff to read, and 1 means the plan failed.
 
-152. `aws_redshift_cluster.x`: *Read.* Confirm Terraform tracks the resource you are about to remove.
+154. `aws_redshift_cluster.x`: *Read.* Confirm Terraform tracks the resource you are about to remove.
 
      ```sh
      terraform -chdir=envs/prod state show aws_redshift_cluster.x
@@ -1037,9 +1041,9 @@ For the commands below, on the resources they name. Encrypted data can also need
 
      Expected: The resource's recorded attributes are printed. "No instance found" means the address or root is wrong: stop.
 
-153. `aws_redshift_cluster.x`: The code shows nothing in this environment referring to it. That is not proof that nothing uses it.
+155. `aws_redshift_cluster.x`: The code shows nothing in this environment referring to it. That is not proof that nothing uses it.
 
-154. `aws_redshift_cluster.x`: *Read.* Search the repository for the resource's name. Also ask the teams that use it: code in other repositories, scripts and applications do not show here.
+156. `aws_redshift_cluster.x`: *Read.* Search the repository for the resource's name. Also ask the teams that use it: code in other repositories, scripts and applications do not show here.
 
      ```sh
      git grep -n <SEARCH_NAME>
@@ -1047,7 +1051,7 @@ For the commands below, on the resources they name. Encrypted data can also need
 
      Expected: Each line that names it, with the file and line number. No output means no match in this repository.
 
-155. `aws_redshift_cluster.x`: *Change.* Back up: take a last manual snapshot.
+157. `aws_redshift_cluster.x`: *Change.* Back up: take a last manual snapshot.
 
      ```sh
      aws redshift create-cluster-snapshot --region eu-west-1 --cluster-identifier <REDSHIFT_CLUSTER_ID> --snapshot-identifier <SAFETY_SNAPSHOT_ID>
@@ -1055,7 +1059,7 @@ For the commands below, on the resources they name. Encrypted data can also need
 
      Expected: The snapshot is returned with the status creating.
 
-156. `aws_redshift_cluster.x`: *Read.* Wait until it is available.
+158. `aws_redshift_cluster.x`: *Read.* Wait until it is available.
 
      ```sh
      aws redshift wait snapshot-available --region eu-west-1 --snapshot-identifier <SAFETY_SNAPSHOT_ID>
@@ -1063,11 +1067,11 @@ For the commands below, on the resources they name. Encrypted data can also need
 
      Expected: The command returns with no output once the snapshot is available.
 
-157. `aws_redshift_cluster.x`: Choose one. Keep it running, outside Terraform: delete the resource block and add a `removed` block whose `from` is this address without any index, with `destroy = false` in its `lifecycle` block. This needs Terraform 1.7 or OpenTofu 1.7 (with OpenTofu before 1.9, leave the `lifecycle` block out).
+159. `aws_redshift_cluster.x`: Choose one. Keep it running, outside Terraform: delete the resource block and add a `removed` block whose `from` is this address without any index, with `destroy = false` in its `lifecycle` block. This needs Terraform 1.7 or OpenTofu 1.7 (with OpenTofu before 1.9, leave the `lifecycle` block out).
 
-158. `aws_redshift_cluster.x`: Or destroy it: delete the resource block. In a module used more than once, this removes it from every use. If it has deletion protection or `prevent_destroy`, turn that off in a change of its own, on purpose.
+160. `aws_redshift_cluster.x`: Or destroy it. Anything written after the backup is not in it, so stop the writers first and back up again if they kept writing. Delete the resource block. In a module used more than once, this removes it from every use. If it has deletion protection or `prevent_destroy`, turn that off in a change of its own, on purpose.
 
-159. `aws_redshift_cluster.x`: *Read.* Plan and save the plan. Keeping: it must say the resource will no longer be managed, and destroy nothing. Destroying: read every line that is destroyed or replaced.
+161. `aws_redshift_cluster.x`: *Read.* Plan and save the plan. Keeping: it must say the resource will no longer be managed, and destroy nothing. Destroying: read every line that is destroyed or replaced.
 
      ```sh
      terraform -chdir=envs/prod plan -out=<PLAN_FILE>
@@ -1075,7 +1079,7 @@ For the commands below, on the resources they name. Encrypted data can also need
 
      Expected: The plan ends without an error and names the file it was saved to.
 
-160. `aws_redshift_cluster.x`: *Destroy.* Apply exactly that plan. A destroy cannot be undone.
+162. `aws_redshift_cluster.x`: *Destroy.* Apply exactly that plan. A destroy cannot be undone.
 
      ```sh
      terraform -chdir=envs/prod apply <PLAN_FILE>
@@ -1083,7 +1087,7 @@ For the commands below, on the resources they name. Encrypted data can also need
 
      Expected: The apply ends with "Apply complete", with the counts the plan showed.
 
-161. `aws_redshift_cluster.x`: *Read.* Check the address is no longer listed.
+163. `aws_redshift_cluster.x`: *Read.* Check the address is no longer listed.
 
      ```sh
      terraform -chdir=envs/prod state list
@@ -1091,7 +1095,7 @@ For the commands below, on the resources they name. Encrypted data can also need
 
      Expected: One address per line.
 
-162. `aws_redshift_cluster.x`: *Read.* Check nothing else is left to change: exit code 0.
+164. `aws_redshift_cluster.x`: *Read.* Check nothing else is left to change: exit code 0.
 
      ```sh
      terraform -chdir=envs/prod plan -detailed-exitcode
@@ -1099,7 +1103,7 @@ For the commands below, on the resources they name. Encrypted data can also need
 
      Expected: Exit code 0 means no changes, 2 means there is a diff to read, and 1 means the plan failed.
 
-163. `aws_s3_bucket.assets`: *Read.* Confirm Terraform tracks the resource you are about to remove.
+165. `aws_s3_bucket.assets`: *Read.* Confirm Terraform tracks the resource you are about to remove.
 
      ```sh
      terraform -chdir=envs/prod state show aws_s3_bucket.assets
@@ -1107,9 +1111,9 @@ For the commands below, on the resources they name. Encrypted data can also need
 
      Expected: The resource's recorded attributes are printed. "No instance found" means the address or root is wrong: stop.
 
-164. `aws_s3_bucket.assets`: The code shows nothing in this environment referring to it. That is not proof that nothing uses it.
+166. `aws_s3_bucket.assets`: The code shows nothing in this environment referring to it. That is not proof that nothing uses it.
 
-165. `aws_s3_bucket.assets`: *Read.* Search the repository for the resource's name. Also ask the teams that use it: code in other repositories, scripts and applications do not show here.
+167. `aws_s3_bucket.assets`: *Read.* Search the repository for the resource's name. Also ask the teams that use it: code in other repositories, scripts and applications do not show here.
 
      ```sh
      git grep -n <SEARCH_NAME>
@@ -1117,7 +1121,7 @@ For the commands below, on the resources they name. Encrypted data can also need
 
      Expected: Each line that names it, with the file and line number. No output means no match in this repository.
 
-166. `aws_s3_bucket.assets`: *Read.* Back up: copy the current objects. Older versions are not copied by this.
+168. `aws_s3_bucket.assets`: *Read.* Back up: copy the current objects. Older versions are not copied by this.
 
      ```sh
      aws s3 sync s3://<BUCKET_NAME> <BACKUP_DIR> --region eu-west-1
@@ -1125,11 +1129,13 @@ For the commands below, on the resources they name. Encrypted data can also need
 
      Expected: One line per downloaded object, and no error.
 
-167. `aws_s3_bucket.assets`: Choose one. Keep it running, outside Terraform: delete the resource block and add a `removed` block whose `from` is this address without any index, with `destroy = false` in its `lifecycle` block. This needs Terraform 1.7 or OpenTofu 1.7 (with OpenTofu before 1.9, leave the `lifecycle` block out).
+169. `aws_s3_bucket.assets`: A bucket cannot be destroyed while it holds anything. Emptying it, or `force_destroy = true` applied on its own first, deletes every object for good, older versions included, which the copy above does not have.
 
-168. `aws_s3_bucket.assets`: Or destroy it: delete the resource block. In a module used more than once, this removes it from every use. If it has deletion protection or `prevent_destroy`, turn that off in a change of its own, on purpose.
+170. `aws_s3_bucket.assets`: Choose one. Keep it running, outside Terraform: delete the resource block and add a `removed` block whose `from` is this address without any index, with `destroy = false` in its `lifecycle` block. This needs Terraform 1.7 or OpenTofu 1.7 (with OpenTofu before 1.9, leave the `lifecycle` block out).
 
-169. `aws_s3_bucket.assets`: *Read.* Plan and save the plan. Keeping: it must say the resource will no longer be managed, and destroy nothing. Destroying: read every line that is destroyed or replaced.
+171. `aws_s3_bucket.assets`: Or destroy it. Anything written after the backup is not in it, so stop the writers first and back up again if they kept writing. Delete the resource block. In a module used more than once, this removes it from every use. If it has deletion protection or `prevent_destroy`, turn that off in a change of its own, on purpose.
+
+172. `aws_s3_bucket.assets`: *Read.* Plan and save the plan. Keeping: it must say the resource will no longer be managed, and destroy nothing. Destroying: read every line that is destroyed or replaced.
 
      ```sh
      terraform -chdir=envs/prod plan -out=<PLAN_FILE>
@@ -1137,7 +1143,7 @@ For the commands below, on the resources they name. Encrypted data can also need
 
      Expected: The plan ends without an error and names the file it was saved to.
 
-170. `aws_s3_bucket.assets`: *Destroy.* Apply exactly that plan. A destroy cannot be undone.
+173. `aws_s3_bucket.assets`: *Destroy.* Apply exactly that plan. A destroy cannot be undone.
 
      ```sh
      terraform -chdir=envs/prod apply <PLAN_FILE>
@@ -1145,7 +1151,7 @@ For the commands below, on the resources they name. Encrypted data can also need
 
      Expected: The apply ends with "Apply complete", with the counts the plan showed.
 
-171. `aws_s3_bucket.assets`: *Read.* Check the address is no longer listed.
+174. `aws_s3_bucket.assets`: *Read.* Check the address is no longer listed.
 
      ```sh
      terraform -chdir=envs/prod state list
@@ -1153,7 +1159,7 @@ For the commands below, on the resources they name. Encrypted data can also need
 
      Expected: One address per line.
 
-172. `aws_s3_bucket.assets`: *Read.* Check nothing else is left to change: exit code 0.
+175. `aws_s3_bucket.assets`: *Read.* Check nothing else is left to change: exit code 0.
 
      ```sh
      terraform -chdir=envs/prod plan -detailed-exitcode
@@ -1161,7 +1167,7 @@ For the commands below, on the resources they name. Encrypted data can also need
 
      Expected: Exit code 0 means no changes, 2 means there is a diff to read, and 1 means the plan failed.
 
-173. `aws_s3_bucket.logs["audit"]`: *Read.* Confirm Terraform tracks the resource you are about to remove.
+176. `aws_s3_bucket.logs["audit"]`: *Read.* Confirm Terraform tracks the resource you are about to remove.
 
      ```sh
      terraform -chdir=envs/prod state show 'aws_s3_bucket.logs["audit"]'
@@ -1169,9 +1175,9 @@ For the commands below, on the resources they name. Encrypted data can also need
 
      Expected: The resource's recorded attributes are printed. "No instance found" means the address or root is wrong: stop.
 
-174. `aws_s3_bucket.logs["audit"]`: The code shows nothing in this environment referring to it. That is not proof that nothing uses it.
+177. `aws_s3_bucket.logs["audit"]`: The code shows nothing in this environment referring to it. That is not proof that nothing uses it.
 
-175. `aws_s3_bucket.logs["audit"]`: *Read.* Search the repository for the resource's name. Also ask the teams that use it: code in other repositories, scripts and applications do not show here.
+178. `aws_s3_bucket.logs["audit"]`: *Read.* Search the repository for the resource's name. Also ask the teams that use it: code in other repositories, scripts and applications do not show here.
 
      ```sh
      git grep -n <SEARCH_NAME>
@@ -1179,7 +1185,7 @@ For the commands below, on the resources they name. Encrypted data can also need
 
      Expected: Each line that names it, with the file and line number. No output means no match in this repository.
 
-176. `aws_s3_bucket.logs["audit"]`: *Read.* Back up: copy the current objects. Older versions are not copied by this.
+179. `aws_s3_bucket.logs["audit"]`: *Read.* Back up: copy the current objects. Older versions are not copied by this.
 
      ```sh
      aws s3 sync s3://<BUCKET_NAME> <BACKUP_DIR> --region eu-west-1
@@ -1187,11 +1193,13 @@ For the commands below, on the resources they name. Encrypted data can also need
 
      Expected: One line per downloaded object, and no error.
 
-177. `aws_s3_bucket.logs["audit"]`: Choose one. Keep it running, outside Terraform: delete the resource block and add a `removed` block whose `from` is this address without any index, with `destroy = false` in its `lifecycle` block. This needs Terraform 1.7 or OpenTofu 1.7 (with OpenTofu before 1.9, leave the `lifecycle` block out).
+180. `aws_s3_bucket.logs["audit"]`: A bucket cannot be destroyed while it holds anything. Emptying it, or `force_destroy = true` applied on its own first, deletes every object for good, older versions included, which the copy above does not have.
 
-178. `aws_s3_bucket.logs["audit"]`: Or destroy it: delete the resource block. In a module used more than once, this removes it from every use. If it has deletion protection or `prevent_destroy`, turn that off in a change of its own, on purpose.
+181. `aws_s3_bucket.logs["audit"]`: Choose one. Keep it running, outside Terraform: delete the resource block and add a `removed` block whose `from` is this address without any index, with `destroy = false` in its `lifecycle` block. This needs Terraform 1.7 or OpenTofu 1.7 (with OpenTofu before 1.9, leave the `lifecycle` block out).
 
-179. `aws_s3_bucket.logs["audit"]`: *Read.* Plan and save the plan. Keeping: it must say the resource will no longer be managed, and destroy nothing. Destroying: read every line that is destroyed or replaced.
+182. `aws_s3_bucket.logs["audit"]`: Or destroy it. Anything written after the backup is not in it, so stop the writers first and back up again if they kept writing. Delete the resource block. In a module used more than once, this removes it from every use. If it has deletion protection or `prevent_destroy`, turn that off in a change of its own, on purpose.
+
+183. `aws_s3_bucket.logs["audit"]`: *Read.* Plan and save the plan. Keeping: it must say the resource will no longer be managed, and destroy nothing. Destroying: read every line that is destroyed or replaced.
 
      ```sh
      terraform -chdir=envs/prod plan -out=<PLAN_FILE>
@@ -1199,7 +1207,7 @@ For the commands below, on the resources they name. Encrypted data can also need
 
      Expected: The plan ends without an error and names the file it was saved to.
 
-180. `aws_s3_bucket.logs["audit"]`: *Destroy.* Apply exactly that plan. A destroy cannot be undone.
+184. `aws_s3_bucket.logs["audit"]`: *Destroy.* Apply exactly that plan. A destroy cannot be undone.
 
      ```sh
      terraform -chdir=envs/prod apply <PLAN_FILE>
@@ -1207,7 +1215,7 @@ For the commands below, on the resources they name. Encrypted data can also need
 
      Expected: The apply ends with "Apply complete", with the counts the plan showed.
 
-181. `aws_s3_bucket.logs["audit"]`: *Read.* Check the address is no longer listed.
+185. `aws_s3_bucket.logs["audit"]`: *Read.* Check the address is no longer listed.
 
      ```sh
      terraform -chdir=envs/prod state list
@@ -1215,7 +1223,7 @@ For the commands below, on the resources they name. Encrypted data can also need
 
      Expected: One address per line.
 
-182. `aws_s3_bucket.logs["audit"]`: *Read.* Check nothing else is left to change: exit code 0.
+186. `aws_s3_bucket.logs["audit"]`: *Read.* Check nothing else is left to change: exit code 0.
 
      ```sh
      terraform -chdir=envs/prod plan -detailed-exitcode
@@ -1223,7 +1231,7 @@ For the commands below, on the resources they name. Encrypted data can also need
 
      Expected: Exit code 0 means no changes, 2 means there is a diff to read, and 1 means the plan failed.
 
-183. `module.db.aws_db_instance.main`: *Read.* Confirm Terraform tracks the resource you are about to remove.
+187. `module.db.aws_db_instance.main`: *Read.* Confirm Terraform tracks the resource you are about to remove.
 
      ```sh
      terraform -chdir=envs/prod state show module.db.aws_db_instance.main
@@ -1231,9 +1239,9 @@ For the commands below, on the resources they name. Encrypted data can also need
 
      Expected: The resource's recorded attributes are printed. "No instance found" means the address or root is wrong: stop.
 
-184. `module.db.aws_db_instance.main`: The code shows nothing in this environment referring to it. That is not proof that nothing uses it.
+188. `module.db.aws_db_instance.main`: The code shows nothing in this environment referring to it. That is not proof that nothing uses it.
 
-185. `module.db.aws_db_instance.main`: *Read.* Search the repository for the resource's name. Also ask the teams that use it: code in other repositories, scripts and applications do not show here.
+189. `module.db.aws_db_instance.main`: *Read.* Search the repository for the resource's name. Also ask the teams that use it: code in other repositories, scripts and applications do not show here.
 
      ```sh
      git grep -n <SEARCH_NAME>
@@ -1241,7 +1249,7 @@ For the commands below, on the resources they name. Encrypted data can also need
 
      Expected: Each line that names it, with the file and line number. No output means no match in this repository.
 
-186. `module.db.aws_db_instance.main`: *Change.* Back up: take a last snapshot. A manual snapshot outlives the instance.
+190. `module.db.aws_db_instance.main`: *Change.* Back up: take a last snapshot. A manual snapshot outlives the instance.
 
      ```sh
      aws rds create-db-snapshot --region eu-west-1 --db-instance-identifier <DB_INSTANCE_ID> --db-snapshot-identifier <FINAL_SNAPSHOT_ID>
@@ -1249,7 +1257,7 @@ For the commands below, on the resources they name. Encrypted data can also need
 
      Expected: The snapshot is returned with the status creating.
 
-187. `module.db.aws_db_instance.main`: *Read.* Wait until it is available.
+191. `module.db.aws_db_instance.main`: *Read.* Wait until it is available.
 
      ```sh
      aws rds wait db-snapshot-available --region eu-west-1 --db-snapshot-identifier <FINAL_SNAPSHOT_ID>
@@ -1257,11 +1265,13 @@ For the commands below, on the resources they name. Encrypted data can also need
 
      Expected: The command returns with no output once the snapshot is available.
 
-188. `module.db.aws_db_instance.main`: Choose one. Keep it running, outside Terraform: delete the resource block and add a `removed` block whose `from` is this address without any index, with `destroy = false` in its `lifecycle` block. This needs Terraform 1.7 or OpenTofu 1.7 (with OpenTofu before 1.9, leave the `lifecycle` block out).
+192. `module.db.aws_db_instance.main`: An RDS or Aurora destroy fails unless the state holds `skip_final_snapshot = true` or a `final_snapshot_identifier`: to destroy it, apply that change on its own first.
 
-189. `module.db.aws_db_instance.main`: Or destroy it: delete the resource block. In a module used more than once, this removes it from every use. If it has deletion protection or `prevent_destroy`, turn that off in a change of its own, on purpose.
+193. `module.db.aws_db_instance.main`: Choose one. Keep it running, outside Terraform: delete the resource block and add a `removed` block whose `from` is this address without any index, with `destroy = false` in its `lifecycle` block. This needs Terraform 1.7 or OpenTofu 1.7 (with OpenTofu before 1.9, leave the `lifecycle` block out).
 
-190. `module.db.aws_db_instance.main`: *Read.* Plan and save the plan. Keeping: it must say the resource will no longer be managed, and destroy nothing. Destroying: read every line that is destroyed or replaced.
+194. `module.db.aws_db_instance.main`: Or destroy it. Anything written after the backup is not in it, so stop the writers first and back up again if they kept writing. Delete the resource block. In a module used more than once, this removes it from every use. If it has deletion protection or `prevent_destroy`, turn that off in a change of its own, on purpose.
+
+195. `module.db.aws_db_instance.main`: *Read.* Plan and save the plan. Keeping: it must say the resource will no longer be managed, and destroy nothing. Destroying: read every line that is destroyed or replaced.
 
      ```sh
      terraform -chdir=envs/prod plan -out=<PLAN_FILE>
@@ -1269,7 +1279,7 @@ For the commands below, on the resources they name. Encrypted data can also need
 
      Expected: The plan ends without an error and names the file it was saved to.
 
-191. `module.db.aws_db_instance.main`: *Destroy.* Apply exactly that plan. A destroy cannot be undone.
+196. `module.db.aws_db_instance.main`: *Destroy.* Apply exactly that plan. A destroy cannot be undone.
 
      ```sh
      terraform -chdir=envs/prod apply <PLAN_FILE>
@@ -1277,7 +1287,7 @@ For the commands below, on the resources they name. Encrypted data can also need
 
      Expected: The apply ends with "Apply complete", with the counts the plan showed.
 
-192. `module.db.aws_db_instance.main`: *Read.* Check the address is no longer listed.
+197. `module.db.aws_db_instance.main`: *Read.* Check the address is no longer listed.
 
      ```sh
      terraform -chdir=envs/prod state list
@@ -1285,7 +1295,7 @@ For the commands below, on the resources they name. Encrypted data can also need
 
      Expected: One address per line.
 
-193. `module.db.aws_db_instance.main`: *Read.* Check nothing else is left to change: exit code 0.
+198. `module.db.aws_db_instance.main`: *Read.* Check nothing else is left to change: exit code 0.
 
      ```sh
      terraform -chdir=envs/prod plan -detailed-exitcode
@@ -1293,9 +1303,9 @@ For the commands below, on the resources they name. Encrypted data can also need
 
      Expected: Exit code 0 means no changes, 2 means there is a diff to read, and 1 means the plan failed.
 
-194. `module.db_dr.aws_db_instance.replica`: This address is declared with count or for_each, directly or through its module call. The state commands name one instance: replace `<INSTANCE_KEY>` with its index. Removing the block removes every instance.
+199. `module.db_dr.aws_db_instance.replica`: This address is declared with count or for_each, directly or through its module call. The state commands name one instance: replace `<INSTANCE_KEY>` with its index. Removing the block removes every instance.
 
-195. `module.db_dr.aws_db_instance.replica`: *Read.* Confirm Terraform tracks the resource you are about to remove.
+200. `module.db_dr.aws_db_instance.replica`: *Read.* Confirm Terraform tracks the resource you are about to remove.
 
      ```sh
      terraform -chdir=envs/prod state show 'module.db_dr[<INSTANCE_KEY>].aws_db_instance.replica'
@@ -1303,9 +1313,9 @@ For the commands below, on the resources they name. Encrypted data can also need
 
      Expected: The resource's recorded attributes are printed. "No instance found" means the address or root is wrong: stop.
 
-196. `module.db_dr.aws_db_instance.replica`: The code shows nothing in this environment referring to it. That is not proof that nothing uses it.
+201. `module.db_dr.aws_db_instance.replica`: The code shows nothing in this environment referring to it. That is not proof that nothing uses it.
 
-197. `module.db_dr.aws_db_instance.replica`: *Read.* Search the repository for the resource's name. Also ask the teams that use it: code in other repositories, scripts and applications do not show here.
+202. `module.db_dr.aws_db_instance.replica`: *Read.* Search the repository for the resource's name. Also ask the teams that use it: code in other repositories, scripts and applications do not show here.
 
      ```sh
      git grep -n <SEARCH_NAME>
@@ -1313,7 +1323,7 @@ For the commands below, on the resources they name. Encrypted data can also need
 
      Expected: Each line that names it, with the file and line number. No output means no match in this repository.
 
-198. `module.db_dr.aws_db_instance.replica`: *Change.* Back up: take a last snapshot. A manual snapshot outlives the instance.
+203. `module.db_dr.aws_db_instance.replica`: *Change.* Back up: take a last snapshot. A manual snapshot outlives the instance.
 
      ```sh
      aws rds create-db-snapshot --region eu-west-2 --db-instance-identifier <DB_INSTANCE_ID> --db-snapshot-identifier <FINAL_SNAPSHOT_ID>
@@ -1321,7 +1331,7 @@ For the commands below, on the resources they name. Encrypted data can also need
 
      Expected: The snapshot is returned with the status creating.
 
-199. `module.db_dr.aws_db_instance.replica`: *Read.* Wait until it is available.
+204. `module.db_dr.aws_db_instance.replica`: *Read.* Wait until it is available.
 
      ```sh
      aws rds wait db-snapshot-available --region eu-west-2 --db-snapshot-identifier <FINAL_SNAPSHOT_ID>
@@ -1329,11 +1339,13 @@ For the commands below, on the resources they name. Encrypted data can also need
 
      Expected: The command returns with no output once the snapshot is available.
 
-200. `module.db_dr.aws_db_instance.replica`: Choose one. Keep it running, outside Terraform: delete the resource block and add a `removed` block whose `from` is this address without any index, with `destroy = false` in its `lifecycle` block. This needs Terraform 1.7 or OpenTofu 1.7 (with OpenTofu before 1.9, leave the `lifecycle` block out).
+205. `module.db_dr.aws_db_instance.replica`: An RDS or Aurora destroy fails unless the state holds `skip_final_snapshot = true` or a `final_snapshot_identifier`: to destroy it, apply that change on its own first.
 
-201. `module.db_dr.aws_db_instance.replica`: Or destroy it: delete the resource block. In a module used more than once, this removes it from every use. If it has deletion protection or `prevent_destroy`, turn that off in a change of its own, on purpose.
+206. `module.db_dr.aws_db_instance.replica`: Choose one. Keep it running, outside Terraform: delete the resource block and add a `removed` block whose `from` is this address without any index, with `destroy = false` in its `lifecycle` block. This needs Terraform 1.7 or OpenTofu 1.7 (with OpenTofu before 1.9, leave the `lifecycle` block out).
 
-202. `module.db_dr.aws_db_instance.replica`: *Read.* Plan and save the plan. Keeping: it must say the resource will no longer be managed, and destroy nothing. Destroying: read every line that is destroyed or replaced.
+207. `module.db_dr.aws_db_instance.replica`: Or destroy it. Anything written after the backup is not in it, so stop the writers first and back up again if they kept writing. Delete the resource block. In a module used more than once, this removes it from every use. If it has deletion protection or `prevent_destroy`, turn that off in a change of its own, on purpose.
+
+208. `module.db_dr.aws_db_instance.replica`: *Read.* Plan and save the plan. Keeping: it must say the resource will no longer be managed, and destroy nothing. Destroying: read every line that is destroyed or replaced.
 
      ```sh
      terraform -chdir=envs/prod plan -out=<PLAN_FILE>
@@ -1341,7 +1353,7 @@ For the commands below, on the resources they name. Encrypted data can also need
 
      Expected: The plan ends without an error and names the file it was saved to.
 
-203. `module.db_dr.aws_db_instance.replica`: *Destroy.* Apply exactly that plan. A destroy cannot be undone.
+209. `module.db_dr.aws_db_instance.replica`: *Destroy.* Apply exactly that plan. A destroy cannot be undone.
 
      ```sh
      terraform -chdir=envs/prod apply <PLAN_FILE>
@@ -1349,7 +1361,7 @@ For the commands below, on the resources they name. Encrypted data can also need
 
      Expected: The apply ends with "Apply complete", with the counts the plan showed.
 
-204. `module.db_dr.aws_db_instance.replica`: *Read.* Check the address is no longer listed.
+210. `module.db_dr.aws_db_instance.replica`: *Read.* Check the address is no longer listed.
 
      ```sh
      terraform -chdir=envs/prod state list
@@ -1357,7 +1369,7 @@ For the commands below, on the resources they name. Encrypted data can also need
 
      Expected: One address per line.
 
-205. `module.db_dr.aws_db_instance.replica`: *Read.* Check nothing else is left to change: exit code 0.
+211. `module.db_dr.aws_db_instance.replica`: *Read.* Check nothing else is left to change: exit code 0.
 
      ```sh
      terraform -chdir=envs/prod plan -detailed-exitcode

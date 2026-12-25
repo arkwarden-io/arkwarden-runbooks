@@ -24,7 +24,7 @@
     },
     {
       "path": "dev/index.md",
-      "sha256": "d5d7c01e1b29d444518b84241806cf2c34d586c3ee0b3fa809bc3d43a0d64bda"
+      "sha256": "9ada31d800a9a84e208eb984c2bbf8c44147d832fa2cf040e036ef6762746f54"
     },
     {
       "path": "dev/maintenance.md",
@@ -40,15 +40,15 @@
     },
     {
       "path": "dev/runbooks/cert-renew.md",
-      "sha256": "712f4c66570a1e502a266a30fde14881521d36f5b52cf092adf9d484e6334088"
+      "sha256": "26cee56037c44c8a5b27eafb73d26b7fc85fd6506bef1cf64173fb8b80db9b46"
     },
     {
       "path": "dev/runbooks/db-restore.md",
-      "sha256": "8219db29473e30a48184036ed2694dc282b84e228151a745bec641545f0a6b99"
+      "sha256": "bdde4ac2534534dc34bffe060defe8933e4a93382a6cdc7d761d3594ace6515c"
     },
     {
       "path": "dev/runbooks/dns-change.md",
-      "sha256": "6344b84b50781da4c0d0705cf3a26e1cb5f6ffd696cd89c43047a8becc16206b"
+      "sha256": "9595f3984636c6091fb6a4be5cccc993c88d108097d4bf475500ed85ef794893"
     },
     {
       "path": "dev/runbooks/key-rotate.md",
@@ -56,11 +56,11 @@
     },
     {
       "path": "dev/runbooks/resource-decommission.md",
-      "sha256": "e158f164e9b7fb4b25b6a40bdcdc36aa4a59a95cfdcf308e9a60f06964172103"
+      "sha256": "a9a9790d43b70147ebe53b78704315c578bf9b0b72c97eeffa1f6929cc408f79"
     },
     {
       "path": "dev/runbooks/secret-rotate.md",
-      "sha256": "b96b6a56efd9b4b7f88b203178c8e3e5f4e4ad1daf1d5b90a86554ef06e0858f"
+      "sha256": "188dd8265fc6c4f799f70cb94514773a926902070d9314e970e4710c2884bf77"
     },
     {
       "path": "dev/runbooks/service-diagnose.md",
@@ -68,7 +68,7 @@
     },
     {
       "path": "dev/runbooks/service-restart.md",
-      "sha256": "c1a8722061378ac928ef5948586ea531a56e4b7d2bb35ae5b825211571b33d77"
+      "sha256": "04337aa1b5b568cc38d3c07fd4bafde9a1f17d5c1135dc1832945e56257cc03e"
     },
     {
       "path": "dev/runbooks/service-scale.md",
@@ -104,7 +104,7 @@
     },
     {
       "path": "prod/index.md",
-      "sha256": "6845f5f1b4283ec5e28a729d1eacdc27ba4fcf7e16537dba74d2ef5f8b5edcfa"
+      "sha256": "161bb582fd818227bffdcd55ed301293c5563d4bc3b55461a7c6c817a4aa31d6"
     },
     {
       "path": "prod/maintenance.md",
@@ -120,15 +120,15 @@
     },
     {
       "path": "prod/runbooks/cert-renew.md",
-      "sha256": "7a7db719171b0d1c010a7594860a404e460b083cab37f774a63d509d92b8ffe7"
+      "sha256": "dc9f558850a290d6e459aa6085913f88a6ea3ee799deeef0b55f2232e3cecbd0"
     },
     {
       "path": "prod/runbooks/db-restore.md",
-      "sha256": "edc2713291b4b75f58dca01531599d31eadc42f6da37f3e7a78970570ad2a953"
+      "sha256": "efa7ab33bb559fac608f7b7e0e3b310676443b2735cdfade1b55d6de37da50fc"
     },
     {
       "path": "prod/runbooks/dns-change.md",
-      "sha256": "ef20db4675f566fa502787f23daab6bd532dc9fbb735261db60da7e42373afd5"
+      "sha256": "23cf7cf3e0f7131d9e7f08c3c7d4a48cb4fc5e8a5a6ee08de8b75ad0c85b9e88"
     },
     {
       "path": "prod/runbooks/key-rotate.md",
@@ -136,11 +136,11 @@
     },
     {
       "path": "prod/runbooks/resource-decommission.md",
-      "sha256": "a4073cc649908fded75b6c20d660135c5ad9d53fb7ecdee6cc8adf3545936b98"
+      "sha256": "9c1086e07581f3ade19146b4eb6f925699b33f70debc24e246eb64b01d3dcb90"
     },
     {
       "path": "prod/runbooks/secret-rotate.md",
-      "sha256": "231121ef8583b389f61116f68e3366ac2e1e160a9ba9e27db54ae39dab113bbe"
+      "sha256": "2101f39d492030399ee81d70b055e4c75bea310d91544d2c570c1a899ac62c28"
     },
     {
       "path": "prod/runbooks/service-diagnose.md",
@@ -148,7 +148,7 @@
     },
     {
       "path": "prod/runbooks/service-restart.md",
-      "sha256": "c1a8722061378ac928ef5948586ea531a56e4b7d2bb35ae5b825211571b33d77"
+      "sha256": "04337aa1b5b568cc38d3c07fd4bafde9a1f17d5c1135dc1832945e56257cc03e"
     },
     {
       "path": "prod/runbooks/service-scale.md",

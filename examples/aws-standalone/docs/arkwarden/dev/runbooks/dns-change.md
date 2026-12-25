@@ -86,7 +86,7 @@ For the commands below, on the resources they name. Encrypted data can also need
    aws route53 test-dns-answer --hosted-zone-id <HOSTED_ZONE_ID> --record-name <RECORD_FQDN> --record-type <RECORD_TYPE>
    ```
 
-   Expected: The answer names the surviving region's endpoint.
+   Expected: The answer holds the value clients should now get.
 
 ## Rolling back
 

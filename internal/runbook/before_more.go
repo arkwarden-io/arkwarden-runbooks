@@ -109,6 +109,7 @@ var morePermissions = map[string][]string{
 	awsDocDBSnapshots:         {"rds:DescribeDBClusterSnapshots"},
 	awsDocDBRestorePITR:       {"rds:RestoreDBClusterToPointInTime"},
 	awsDocDBRestoreSnapshot:   {"rds:RestoreDBClusterFromSnapshot"},
+	awsDocDBParameters:        {"rds:ModifyDBCluster"},
 	awsDocDBInstance:          {"rds:CreateDBInstance"},
 	awsDocDBWait:              {"rds:DescribeDBInstances"},
 	awsDocDBStatus:            {"rds:DescribeDBClusters"},
@@ -247,7 +248,6 @@ var morePermissions = map[string][]string{
 	kubeLogs:         {"get pods and pods/log"},
 	kubeRestart:      {"get and patch deployments"},
 	kubeStatus:       {"get, list and watch deployments"},
-	kubeUndo:         {"get and patch deployments, and list replicasets"},
 
 	awsECSEvents:         {"ecs:DescribeServices"},
 	awsECSStopped:        {"ecs:ListTasks"},
@@ -406,6 +406,7 @@ var moreExpected = map[string]string{ //nolint:gosec // sentences about commands
 	awsDocDBSnapshots:         "The cluster snapshots with their times and status.",
 	awsDocDBRestorePITR:       "The new cluster is returned with the status creating.",
 	awsDocDBRestoreSnapshot:   "The new cluster is returned.",
+	awsDocDBParameters:        "The cluster is returned with the parameter group.",
 	awsDocDBInstance:          "The instance is returned with the status creating.",
 	awsDocDBWait:              "The command returns with no output once the instance is available.",
 	awsDocDBStatus:            "available and the new endpoint.",
@@ -544,7 +545,6 @@ var moreExpected = map[string]string{ //nolint:gosec // sentences about commands
 	kubeLogs:         "The log of the previous container. An error saying there is none means it has not restarted.",
 	kubeRestart:      "The deployment is reported as restarted.",
 	kubeStatus:       "\"successfully rolled out\" is printed.",
-	kubeUndo:         "The deployment is reported as rolled back.",
 
 	awsECSEvents:         "Up to ten events, newest first.",
 	awsECSStopped:        "Task ARNs. An empty list means no task stopped recently.",

@@ -22,6 +22,8 @@ Purpose: Not recorded
   - [Recover Terraform state](runbooks/state-recover.md)
   - [Restore objects in storage](runbooks/storage-restore.md)
 
+Runbooks are written for some resource types only: a resource with none is still in the [resource catalogue](catalogue.md). [What the runbooks cover](controls.md#what-the-runbooks-cover) lists those types.
+
 ## Ownership and support
 
 - Owner: Not recorded

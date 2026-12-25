@@ -34,6 +34,7 @@ For the commands below, on the resources they name. Encrypted data can also need
 | `<COSMOS_ACCOUNT_NAME>` | Name of the live Cosmos DB account. |
 | `<DATABASE_NAME>` | Name of the live database. |
 | `<DISK_NAME>` | Name of the live disk. |
+| `<DISK_SKU>` | SKU of the old disk, such as Premium_LRS, from the first look at it. |
 | `<EXPORT_BLOB_URL>` | URL of the exported .rdb blob, without a SAS token. |
 | `<EXPORT_PREFIX>` | Name prefix for the exported files. |
 | `<IMPORT_ID>` | The ID the provider's Import section documents for this resource type. |
@@ -41,7 +42,7 @@ For the commands below, on the resources they name. Encrypted data can also need
 | `<NEW_DISK_NAME>` | Name for the restored disk. It must not exist yet. |
 | `<REDIS_NAME>` | Name of the live Redis instance. |
 | `<RESOURCE_GROUP>` | Azure resource group that holds the resource. |
-| `<RESOURCE_LOCATION>` | Location of the account, such as uksouth. |
+| `<RESOURCE_LOCATION>` | Azure location of the resource, such as uksouth. |
 | `<RESTORED_COSMOS_ACCOUNT_NAME>` | Name for the restored account. It must not exist yet. |
 | `<RESTORED_DATABASE_NAME>` | Name for the restored database. It must not exist yet. |
 | `<RESTORED_REDIS_NAME>` | Name of the new Redis instance the data is loaded into. Never the live one: an import overwrites it. |
@@ -49,6 +50,7 @@ For the commands below, on the resources they name. Encrypted data can also need
 | `<SAFETY_SNAPSHOT_ID>` | Name for the backup you take before changing anything. It must not exist yet. |
 | `<SNAPSHOT_ID>` | Snapshot to restore from, taken from the snapshot list. |
 | `<VM_NAME>` | Name of the virtual machine. |
+| `<ZONE>` | Zone of the resource, such as europe-west2-a. |
 
 ## Steps
 
@@ -139,7 +141,7 @@ For the commands below, on the resources they name. Encrypted data can also need
 13. `azurerm_managed_disk.x`: *Read.* Note the SKU, size, zone and the virtual machine the disk is attached to.
 
     ```sh
-    az disk show --subscription 00000000-0000-0000-0000-000000000001 --resource-group <RESOURCE_GROUP> --name <DISK_NAME> --query "{sku:sku.name,size:diskSizeGB,zones:zones,attachedTo:managedBy}"
+    az disk show --subscription 00000000-0000-0000-0000-000000000001 --resource-group <RESOURCE_GROUP> --name <DISK_NAME> --query "{sku:sku.name,size:diskSizeGB,location:location,zones:zones,attachedTo:managedBy}"
     ```
 
     Expected: The SKU, size, zone and the virtual machine that uses the disk.
@@ -160,10 +162,10 @@ For the commands below, on the resources they name. Encrypted data can also need
 
     Expected: The snapshots of the resource group with their times.
 
-16. `azurerm_managed_disk.x`: *Change.* Create a new disk from it. Match the SKU and zone of the old one.
+16. `azurerm_managed_disk.x`: *Change.* Create a new disk from it, with the SKU, location and zone of the old one. Leave out --zone when the old disk has none.
 
     ```sh
-    az disk create --subscription 00000000-0000-0000-0000-000000000001 --resource-group <RESOURCE_GROUP> --name <NEW_DISK_NAME> --source <SNAPSHOT_ID>
+    az disk create --subscription 00000000-0000-0000-0000-000000000001 --resource-group <RESOURCE_GROUP> --name <NEW_DISK_NAME> --source <SNAPSHOT_ID> --sku <DISK_SKU> --location <RESOURCE_LOCATION> --zone <ZONE>
     ```
 
     Expected: The new disk is returned with provisioningState Succeeded.
@@ -342,7 +344,7 @@ For the commands below, on the resources they name. Encrypted data can also need
 
 Only to undo the steps above. These are not part of a normal run.
 
-1. `azurerm_cosmosdb_account.x`: Point the application back at the old account. Do this first; it is the only step that restores service.
+1. `azurerm_cosmosdb_account.x`: Point the application back at the old account. Do this first; it is the only step that restores service. What was written to the restored account since the cut-over is not in the old one: copy across what matters.
 
 2. `azurerm_cosmosdb_account.x`: *Change.* Release the address from the restored account.
 
@@ -394,7 +396,7 @@ Only to undo the steps above. These are not part of a normal run.
 
 8. `azurerm_mssql_managed_instance.x`: Point the application back at the old database. It was not changed.
 
-9. `azurerm_redis_cache.x`: Point the application back at the old cache. Do this first; it is the only step that restores service.
+9. `azurerm_redis_cache.x`: Point the application back at the old cache. Do this first; it is the only step that restores service. What was written to the restored cache since the cut-over is not in the old one: copy across what matters.
 
 10. `azurerm_redis_cache.x`: *Change.* Release the address from the restored cache.
 

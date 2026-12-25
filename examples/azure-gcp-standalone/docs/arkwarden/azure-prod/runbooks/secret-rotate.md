@@ -81,7 +81,7 @@ Only to undo the steps above. These are not part of a normal run.
 
    Expected: The value is written to the file and not printed.
 
-2. `azurerm_key_vault_secret.payment_api_key`: *Change.* Write it back as the newest version, then delete the file.
+2. `azurerm_key_vault_secret.payment_api_key`: *Change.* Write it back as the newest version, then delete the file. This gives readers the old value, but does not set it back where it is used: if a password or key was already changed at the other end, set the old one there too, or add a new value instead.
 
    ```sh
    az keyvault secret set --vault-name <KEY_VAULT_NAME> --name <SECRET_NAME> --file <PREVIOUS_SECRET_FILE> --query id --output tsv

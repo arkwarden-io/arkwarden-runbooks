@@ -47,9 +47,11 @@ func planFailover(p procedure, resources []estate.Resource) Runbook {
 			rb.Steps = append(rb.Steps, cmd(r, fmt.Sprintf("If %s is the copy that survives, plan it and expect no changes. A diff means it does not match the code and may not carry the load.", md.Code(r.Region)), tfPlanTarget))
 			switch r.Type {
 			case "aws_db_instance":
-				rb.Steps = append(rb.Steps, cmd(r, "If this is the replica and the primary region is down, promote it. Promotion is one way: it leaves replication for good.", awsRDSPromote))
+				rb.Steps = append(rb.Steps, cmd(r, "If this is the replica and the primary region is down, promote it. Promotion is one way: it leaves replication for good.", awsRDSPromote),
+					cmd(r, "Wait for the promotion: repeat until the status is available and no replication source is shown. Only then send clients there.", awsRDSPromoted))
 			case "aws_rds_cluster":
-				rb.Steps = append(rb.Steps, cmd(r, "If this is the replica cluster and the primary region is down, promote it. Promotion is one way: it leaves replication for good.", awsAuroraPromote))
+				rb.Steps = append(rb.Steps, cmd(r, "If this is the replica cluster and the primary region is down, promote it. Promotion is one way: it leaves replication for good. A member of an Aurora global database is not promoted this way: use `failover-global-cluster` instead.", awsAuroraPromote),
+					cmd(r, "Wait for the promotion: repeat until the status is available and no replication source is shown. Only then send clients there.", awsAuroraPromoted))
 			}
 		}
 	}

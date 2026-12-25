@@ -14,10 +14,12 @@ var retireRecipes = map[string]recipe{
 	"aws_db_instance": fixed(
 		st{"Back up: take a last snapshot. A manual snapshot outlives the instance.", awsRDSFinal},
 		st{"Wait until it is available.", awsRDSFinalWait},
+		st{"An RDS or Aurora destroy fails unless the state holds `skip_final_snapshot = true` or a `final_snapshot_identifier`: to destroy it, apply that change on its own first.", ""},
 	),
 	"aws_rds_cluster": fixed(
 		st{"Back up: take a last cluster snapshot. A manual snapshot outlives the cluster.", awsAuroraFinal},
 		st{"Wait until it is available.", awsAuroraFinalWait},
+		st{"An RDS or Aurora destroy fails unless the state holds `skip_final_snapshot = true` or a `final_snapshot_identifier`: to destroy it, apply that change on its own first.", ""},
 	),
 	"azurerm_mssql_database": fixed(
 		st{"Back up: copy the database to a server that stays. Automated backups of a deleted server are lost.", azSQLCopy},
@@ -34,12 +36,14 @@ var retireRecipes = map[string]recipe{
 
 	"aws_s3_bucket": fixed(
 		st{"Back up: copy the current objects. Older versions are not copied by this.", awsS3Sync},
+		st{"A bucket cannot be destroyed while it holds anything. Emptying it, or `force_destroy = true` applied on its own first, deletes every object for good, older versions included, which the copy above does not have.", ""},
 	),
 	"azurerm_storage_account": fixed(
 		st{"Back up: download the blobs, container by container. Queues, tables and file shares need their own copy.", azBlobDownloadAll},
 	),
 	"google_storage_bucket": fixed(
 		st{"Back up: copy the current objects. Older generations are not copied by this.", gcsDownloadAll},
+		st{"A bucket cannot be destroyed while it holds anything. Emptying it, or `force_destroy = true` applied on its own first, deletes every object for good, older versions included, which the copy above does not have.", ""},
 	),
 
 	"aws_dynamodb_table": fixed(
@@ -179,7 +183,7 @@ var (
 func retireEnding(r estate.Resource) []Step {
 	return stepsFor(r,
 		st{"Choose one. Keep it running, outside Terraform: delete the resource block and add a `removed` block whose `from` is this address without any index, with `destroy = false` in its `lifecycle` block. This needs Terraform 1.7 or OpenTofu 1.7 (with OpenTofu before 1.9, leave the `lifecycle` block out).", ""},
-		st{"Or destroy it: delete the resource block. In a module used more than once, this removes it from every use. If it has deletion protection or `prevent_destroy`, turn that off in a change of its own, on purpose.", ""},
+		st{"Or destroy it. Anything written after the backup is not in it, so stop the writers first and back up again if they kept writing. Delete the resource block. In a module used more than once, this removes it from every use. If it has deletion protection or `prevent_destroy`, turn that off in a change of its own, on purpose.", ""},
 		st{"Plan and save the plan. Keeping: it must say the resource will no longer be managed, and destroy nothing. Destroying: read every line that is destroyed or replaced.", tfPlanOut},
 		st{"Apply exactly that plan. A destroy cannot be undone.", tfApplyPlan},
 		st{"Check the address is no longer listed.", tfStateList},

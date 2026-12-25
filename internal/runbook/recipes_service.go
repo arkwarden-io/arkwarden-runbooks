@@ -121,7 +121,7 @@ var restartRecipes = map[string]recipe{
 		st{"Start a new deployment: the tasks are replaced a few at a time.", awsECSRestart},
 		st{"Wait until the service is stable.", awsECSWait},
 		st{"Check the running count matches the desired count.", awsECSDescribe},
-		st{"Rollback: a restart cannot be undone. If the new tasks fail, deploy the recorded task definition again.", awsECSRevert},
+		st{"Rollback: a restart cannot be undone, and the recorded task definition is what already runs. If the new tasks fail because an image tag has moved, register a revision of it that names the old image digest, and deploy that: give it as <PREVIOUS_TASK_DEFINITION>.", awsECSRevert},
 	),
 	"aws_instance": fixed(
 		st{"Check the current state and status checks.", awsEC2Status},
@@ -182,7 +182,7 @@ var kubeRestartLines = []st{
 	{"List the pods and note their state.", kubePods},
 	{"Restart the deployment: pods are replaced a few at a time.", kubeRestart},
 	{"Wait until the rollout finishes.", kubeStatus},
-	{"Rollback: return to the previous revision of the deployment.", kubeUndo},
+	{"Rollback: a restart cannot be undone, and undoing the rollout would only remove the restart mark: it brings back no older image behind the same tag, ConfigMap or Secret. If the new pods fail, read why, then correct what changed since the old pods started.", ""},
 }
 
 var (

@@ -167,7 +167,7 @@ For the commands below, on the resources they name. Encrypted data can also need
 
 Only to undo the steps above. These are not part of a normal run.
 
-1. `module.database.aws_db_instance.this`: Point the application back at the old instance. Do this first; it is the only step that restores service.
+1. `module.database.aws_db_instance.this`: Point the application back at the old instance. Do this first; it is the only step that restores service. What was written to the restored instance since the cut-over is not in the old one: copy across what matters.
 
 2. `module.database.aws_db_instance.this`: *Change.* Release the address from the restored instance.
 

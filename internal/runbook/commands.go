@@ -166,7 +166,9 @@ const (
 	awsAuroraPromote  = `aws rds promote-read-replica-db-cluster --region {region} --db-cluster-identifier <DB_CLUSTER_ID>`
 	awsDNSList        = `aws route53 list-resource-record-sets --hosted-zone-id <HOSTED_ZONE_ID> --query "ResourceRecordSets[?Name=='<RECORD_FQDN>']"`
 	awsDNSChange      = `aws route53 change-resource-record-sets --hosted-zone-id <HOSTED_ZONE_ID> --change-batch file://<CHANGE_BATCH_FILE>`
-	awsDNSChangeState = `aws route53 get-change --id <CHANGE_ID>`
+	awsDNSChangeState = `aws route53 wait resource-record-sets-changed --id <CHANGE_ID>`
+	awsRDSPromoted    = `aws rds describe-db-instances --region {region} --db-instance-identifier <DB_INSTANCE_ID> --query "DBInstances[0].[DBInstanceStatus,ReadReplicaSourceDBInstanceIdentifier]" --output text`
+	awsAuroraPromoted = `aws rds describe-db-clusters --region {region} --db-cluster-identifier <DB_CLUSTER_ID> --query "DBClusters[0].[Status,ReplicationSourceIdentifier]" --output text`
 	awsDNSAnswer      = `aws route53 test-dns-answer --hosted-zone-id <HOSTED_ZONE_ID> --record-name <RECORD_FQDN> --record-type <RECORD_TYPE>`
 
 	azTMShow    = `az network traffic-manager profile show --subscription {account} --resource-group <RESOURCE_GROUP> --name <TRAFFIC_MANAGER_PROFILE> --query "endpoints[].{name:name,type:type,status:endpointStatus,monitor:endpointMonitorStatus}" --output table`
@@ -208,7 +210,7 @@ var CommandTemplates = []string{
 	azAKSShow, azAKSScale, azAKSBounds, azPlanShow, azPlanScale,
 	gcGKEDescribe, gcGKEResize, gcGKEBounds, gcRunDescribe, gcRunUpdate,
 
-	awsRDSPromote, awsAuroraPromote, awsDNSList, awsDNSChange, awsDNSChangeState, awsDNSAnswer,
+	awsRDSPromote, awsAuroraPromote, awsRDSPromoted, awsAuroraPromoted, awsDNSList, awsDNSChange, awsDNSChangeState, awsDNSAnswer,
 	azTMShow, azTMDisable, azTMEnable,
 	gcDNSList, gcDNSUpdate,
 }
@@ -407,6 +409,7 @@ type Match struct {
 	Roots     []string // -chdir directories
 	Regions   []string
 	Accounts  []string // accounts, subscriptions or projects
+	Class     Class    // what the command does, as ClassOf says
 }
 
 // MatchCommand reports whether line is a command one of CommandTemplates can
@@ -422,7 +425,7 @@ func MatchCommand(line string) (Match, bool) {
 		if m == nil {
 			continue
 		}
-		var out Match
+		out := Match{Class: classOf(c.tpl)}
 		for i, kind := range c.holes {
 			v := unquote(m[i+1])
 			if v == "" {

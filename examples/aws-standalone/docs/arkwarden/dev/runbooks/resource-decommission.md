@@ -78,11 +78,13 @@ For the commands below, on the resources they name. Encrypted data can also need
 
    Expected: The command returns with no output once the snapshot is available.
 
-6. `module.database.aws_db_instance.this`: Choose one. Keep it running, outside Terraform: delete the resource block and add a `removed` block whose `from` is this address without any index, with `destroy = false` in its `lifecycle` block. This needs Terraform 1.7 or OpenTofu 1.7 (with OpenTofu before 1.9, leave the `lifecycle` block out).
+6. `module.database.aws_db_instance.this`: An RDS or Aurora destroy fails unless the state holds `skip_final_snapshot = true` or a `final_snapshot_identifier`: to destroy it, apply that change on its own first.
 
-7. `module.database.aws_db_instance.this`: Or destroy it: delete the resource block. In a module used more than once, this removes it from every use. If it has deletion protection or `prevent_destroy`, turn that off in a change of its own, on purpose.
+7. `module.database.aws_db_instance.this`: Choose one. Keep it running, outside Terraform: delete the resource block and add a `removed` block whose `from` is this address without any index, with `destroy = false` in its `lifecycle` block. This needs Terraform 1.7 or OpenTofu 1.7 (with OpenTofu before 1.9, leave the `lifecycle` block out).
 
-8. `module.database.aws_db_instance.this`: *Read.* Plan and save the plan. Keeping: it must say the resource will no longer be managed, and destroy nothing. Destroying: read every line that is destroyed or replaced.
+8. `module.database.aws_db_instance.this`: Or destroy it. Anything written after the backup is not in it, so stop the writers first and back up again if they kept writing. Delete the resource block. In a module used more than once, this removes it from every use. If it has deletion protection or `prevent_destroy`, turn that off in a change of its own, on purpose.
+
+9. `module.database.aws_db_instance.this`: *Read.* Plan and save the plan. Keeping: it must say the resource will no longer be managed, and destroy nothing. Destroying: read every line that is destroyed or replaced.
 
    ```sh
    terraform -chdir=envs/dev plan -out=<PLAN_FILE>
@@ -90,15 +92,15 @@ For the commands below, on the resources they name. Encrypted data can also need
 
    Expected: The plan ends without an error and names the file it was saved to.
 
-9. `module.database.aws_db_instance.this`: *Destroy.* Apply exactly that plan. A destroy cannot be undone.
+10. `module.database.aws_db_instance.this`: *Destroy.* Apply exactly that plan. A destroy cannot be undone.
 
-   ```sh
-   terraform -chdir=envs/dev apply <PLAN_FILE>
-   ```
+    ```sh
+    terraform -chdir=envs/dev apply <PLAN_FILE>
+    ```
 
-   Expected: The apply ends with "Apply complete", with the counts the plan showed.
+    Expected: The apply ends with "Apply complete", with the counts the plan showed.
 
-10. `module.database.aws_db_instance.this`: *Read.* Check the address is no longer listed.
+11. `module.database.aws_db_instance.this`: *Read.* Check the address is no longer listed.
 
     ```sh
     terraform -chdir=envs/dev state list
@@ -106,7 +108,7 @@ For the commands below, on the resources they name. Encrypted data can also need
 
     Expected: One address per line.
 
-11. `module.database.aws_db_instance.this`: *Read.* Check nothing else is left to change: exit code 0.
+12. `module.database.aws_db_instance.this`: *Read.* Check nothing else is left to change: exit code 0.
 
     ```sh
     terraform -chdir=envs/dev plan -detailed-exitcode
@@ -114,7 +116,7 @@ For the commands below, on the resources they name. Encrypted data can also need
 
     Expected: Exit code 0 means no changes, 2 means there is a diff to read, and 1 means the plan failed.
 
-12. `module.service.aws_ecs_service.this`: *Read.* Confirm Terraform tracks the resource you are about to remove.
+13. `module.service.aws_ecs_service.this`: *Read.* Confirm Terraform tracks the resource you are about to remove.
 
     ```sh
     terraform -chdir=envs/dev state show module.service.aws_ecs_service.this
@@ -122,9 +124,9 @@ For the commands below, on the resources they name. Encrypted data can also need
 
     Expected: The resource's recorded attributes are printed. "No instance found" means the address or root is wrong: stop.
 
-13. `module.service.aws_ecs_service.this`: The code shows these referring to it: `module.service.aws_appautoscaling_target.this`. Change or remove each one first, in the same change or an earlier one.
+14. `module.service.aws_ecs_service.this`: The code shows these referring to it: `module.service.aws_appautoscaling_target.this`. Change or remove each one first, in the same change or an earlier one.
 
-14. `module.service.aws_ecs_service.this`: *Read.* Search the repository for the resource's name. Also ask the teams that use it: code in other repositories, scripts and applications do not show here.
+15. `module.service.aws_ecs_service.this`: *Read.* Search the repository for the resource's name. Also ask the teams that use it: code in other repositories, scripts and applications do not show here.
 
     ```sh
     git grep -n <SEARCH_NAME>
@@ -132,7 +134,7 @@ For the commands below, on the resources they name. Encrypted data can also need
 
     Expected: Each line that names it, with the file and line number. No output means no match in this repository.
 
-15. `module.service.aws_ecs_service.this`: *Read.* Back up: save the service's settings.
+16. `module.service.aws_ecs_service.this`: *Read.* Back up: save the service's settings.
 
     ```sh
     aws ecs describe-services --region <REGION> --cluster <ECS_CLUSTER_NAME> --services <ECS_SERVICE_NAME> > <CONFIG_BACKUP_FILE>
@@ -140,11 +142,11 @@ For the commands below, on the resources they name. Encrypted data can also need
 
     Expected: The command returns with no output.
 
-16. `module.service.aws_ecs_service.this`: Choose one. Keep it running, outside Terraform: delete the resource block and add a `removed` block whose `from` is this address without any index, with `destroy = false` in its `lifecycle` block. This needs Terraform 1.7 or OpenTofu 1.7 (with OpenTofu before 1.9, leave the `lifecycle` block out).
+17. `module.service.aws_ecs_service.this`: Choose one. Keep it running, outside Terraform: delete the resource block and add a `removed` block whose `from` is this address without any index, with `destroy = false` in its `lifecycle` block. This needs Terraform 1.7 or OpenTofu 1.7 (with OpenTofu before 1.9, leave the `lifecycle` block out).
 
-17. `module.service.aws_ecs_service.this`: Or destroy it: delete the resource block. In a module used more than once, this removes it from every use. If it has deletion protection or `prevent_destroy`, turn that off in a change of its own, on purpose.
+18. `module.service.aws_ecs_service.this`: Or destroy it. Anything written after the backup is not in it, so stop the writers first and back up again if they kept writing. Delete the resource block. In a module used more than once, this removes it from every use. If it has deletion protection or `prevent_destroy`, turn that off in a change of its own, on purpose.
 
-18. `module.service.aws_ecs_service.this`: *Read.* Plan and save the plan. Keeping: it must say the resource will no longer be managed, and destroy nothing. Destroying: read every line that is destroyed or replaced.
+19. `module.service.aws_ecs_service.this`: *Read.* Plan and save the plan. Keeping: it must say the resource will no longer be managed, and destroy nothing. Destroying: read every line that is destroyed or replaced.
 
     ```sh
     terraform -chdir=envs/dev plan -out=<PLAN_FILE>
@@ -152,7 +154,7 @@ For the commands below, on the resources they name. Encrypted data can also need
 
     Expected: The plan ends without an error and names the file it was saved to.
 
-19. `module.service.aws_ecs_service.this`: *Destroy.* Apply exactly that plan. A destroy cannot be undone.
+20. `module.service.aws_ecs_service.this`: *Destroy.* Apply exactly that plan. A destroy cannot be undone.
 
     ```sh
     terraform -chdir=envs/dev apply <PLAN_FILE>
@@ -160,7 +162,7 @@ For the commands below, on the resources they name. Encrypted data can also need
 
     Expected: The apply ends with "Apply complete", with the counts the plan showed.
 
-20. `module.service.aws_ecs_service.this`: *Read.* Check the address is no longer listed.
+21. `module.service.aws_ecs_service.this`: *Read.* Check the address is no longer listed.
 
     ```sh
     terraform -chdir=envs/dev state list
@@ -168,7 +170,7 @@ For the commands below, on the resources they name. Encrypted data can also need
 
     Expected: One address per line.
 
-21. `module.service.aws_ecs_service.this`: *Read.* Check nothing else is left to change: exit code 0.
+22. `module.service.aws_ecs_service.this`: *Read.* Check nothing else is left to change: exit code 0.
 
     ```sh
     terraform -chdir=envs/dev plan -detailed-exitcode
@@ -176,7 +178,7 @@ For the commands below, on the resources they name. Encrypted data can also need
 
     Expected: Exit code 0 means no changes, 2 means there is a diff to read, and 1 means the plan failed.
 
-22. `module.storage.aws_s3_bucket.this`: *Read.* Confirm Terraform tracks the resource you are about to remove.
+23. `module.storage.aws_s3_bucket.this`: *Read.* Confirm Terraform tracks the resource you are about to remove.
 
     ```sh
     terraform -chdir=envs/dev state show module.storage.aws_s3_bucket.this
@@ -184,9 +186,9 @@ For the commands below, on the resources they name. Encrypted data can also need
 
     Expected: The resource's recorded attributes are printed. "No instance found" means the address or root is wrong: stop.
 
-23. `module.storage.aws_s3_bucket.this`: The code shows these referring to it: `module.storage.aws_s3_bucket_lifecycle_configuration.this`, `module.storage.aws_s3_bucket_ownership_controls.this`, `module.storage.aws_s3_bucket_public_access_block.this`, `module.storage.aws_s3_bucket_server_side_encryption_configuration.this`, `module.storage.aws_s3_bucket_versioning.this`. Change or remove each one first, in the same change or an earlier one.
+24. `module.storage.aws_s3_bucket.this`: The code shows these referring to it: `module.storage.aws_s3_bucket_lifecycle_configuration.this`, `module.storage.aws_s3_bucket_ownership_controls.this`, `module.storage.aws_s3_bucket_public_access_block.this`, `module.storage.aws_s3_bucket_server_side_encryption_configuration.this`, `module.storage.aws_s3_bucket_versioning.this`. Change or remove each one first, in the same change or an earlier one.
 
-24. `module.storage.aws_s3_bucket.this`: *Read.* Search the repository for the resource's name. Also ask the teams that use it: code in other repositories, scripts and applications do not show here.
+25. `module.storage.aws_s3_bucket.this`: *Read.* Search the repository for the resource's name. Also ask the teams that use it: code in other repositories, scripts and applications do not show here.
 
     ```sh
     git grep -n <SEARCH_NAME>
@@ -194,7 +196,7 @@ For the commands below, on the resources they name. Encrypted data can also need
 
     Expected: Each line that names it, with the file and line number. No output means no match in this repository.
 
-25. `module.storage.aws_s3_bucket.this`: *Read.* Back up: copy the current objects. Older versions are not copied by this.
+26. `module.storage.aws_s3_bucket.this`: *Read.* Back up: copy the current objects. Older versions are not copied by this.
 
     ```sh
     aws s3 sync s3://<BUCKET_NAME> <BACKUP_DIR> --region <REGION>
@@ -202,11 +204,13 @@ For the commands below, on the resources they name. Encrypted data can also need
 
     Expected: One line per downloaded object, and no error.
 
-26. `module.storage.aws_s3_bucket.this`: Choose one. Keep it running, outside Terraform: delete the resource block and add a `removed` block whose `from` is this address without any index, with `destroy = false` in its `lifecycle` block. This needs Terraform 1.7 or OpenTofu 1.7 (with OpenTofu before 1.9, leave the `lifecycle` block out).
+27. `module.storage.aws_s3_bucket.this`: A bucket cannot be destroyed while it holds anything. Emptying it, or `force_destroy = true` applied on its own first, deletes every object for good, older versions included, which the copy above does not have.
 
-27. `module.storage.aws_s3_bucket.this`: Or destroy it: delete the resource block. In a module used more than once, this removes it from every use. If it has deletion protection or `prevent_destroy`, turn that off in a change of its own, on purpose.
+28. `module.storage.aws_s3_bucket.this`: Choose one. Keep it running, outside Terraform: delete the resource block and add a `removed` block whose `from` is this address without any index, with `destroy = false` in its `lifecycle` block. This needs Terraform 1.7 or OpenTofu 1.7 (with OpenTofu before 1.9, leave the `lifecycle` block out).
 
-28. `module.storage.aws_s3_bucket.this`: *Read.* Plan and save the plan. Keeping: it must say the resource will no longer be managed, and destroy nothing. Destroying: read every line that is destroyed or replaced.
+29. `module.storage.aws_s3_bucket.this`: Or destroy it. Anything written after the backup is not in it, so stop the writers first and back up again if they kept writing. Delete the resource block. In a module used more than once, this removes it from every use. If it has deletion protection or `prevent_destroy`, turn that off in a change of its own, on purpose.
+
+30. `module.storage.aws_s3_bucket.this`: *Read.* Plan and save the plan. Keeping: it must say the resource will no longer be managed, and destroy nothing. Destroying: read every line that is destroyed or replaced.
 
     ```sh
     terraform -chdir=envs/dev plan -out=<PLAN_FILE>
@@ -214,7 +218,7 @@ For the commands below, on the resources they name. Encrypted data can also need
 
     Expected: The plan ends without an error and names the file it was saved to.
 
-29. `module.storage.aws_s3_bucket.this`: *Destroy.* Apply exactly that plan. A destroy cannot be undone.
+31. `module.storage.aws_s3_bucket.this`: *Destroy.* Apply exactly that plan. A destroy cannot be undone.
 
     ```sh
     terraform -chdir=envs/dev apply <PLAN_FILE>
@@ -222,7 +226,7 @@ For the commands below, on the resources they name. Encrypted data can also need
 
     Expected: The apply ends with "Apply complete", with the counts the plan showed.
 
-30. `module.storage.aws_s3_bucket.this`: *Read.* Check the address is no longer listed.
+32. `module.storage.aws_s3_bucket.this`: *Read.* Check the address is no longer listed.
 
     ```sh
     terraform -chdir=envs/dev state list
@@ -230,7 +234,7 @@ For the commands below, on the resources they name. Encrypted data can also need
 
     Expected: One address per line.
 
-31. `module.storage.aws_s3_bucket.this`: *Read.* Check nothing else is left to change: exit code 0.
+33. `module.storage.aws_s3_bucket.this`: *Read.* Check nothing else is left to change: exit code 0.
 
     ```sh
     terraform -chdir=envs/dev plan -detailed-exitcode

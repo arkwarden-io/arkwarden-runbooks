@@ -16,10 +16,10 @@ func awsSecret(r estate.Resource) []Step {
 		cmd(r, "Record the current version and its stages. Note RotationEnabled.", awsSecretDescribe),
 		cmd(r, "If rotation is enabled, rotate now. The rotation function must be healthy: check its last run first.", awsSecretRotate),
 		cmd(r, "If rotation is not set up, write the new value from a file, which keeps it out of the shell history. It replaces the current value for every consumer.", awsSecretPut),
-		cmd(r, "Check the new version holds AWSCURRENT and the old one holds AWSPREVIOUS.", awsSecretVersions),
+		cmd(r, "Check the new version holds AWSCURRENT and the old one holds AWSPREVIOUS. A rotation runs in the background: repeat until no other version holds AWSPENDING.", awsSecretVersions),
 		note(r, "Restart or refresh every consumer that caches the value, then check it authenticates with the new one."),
 		cmd(r, "Terraform: expect no changes on the secret. If the code also manages a version of it, it must ignore the secret string, or the next apply reverts the rotation.", tfPlanTarget),
-		cmd(r, "Rollback: move AWSCURRENT back to the previous version.", awsSecretRevert),
+		cmd(r, "Rollback: move AWSCURRENT back to the previous version. This gives readers the old value, but does not set it back where it is used: if a password or key was already changed at the other end, set the old one there too, or add a new value instead.", awsSecretRevert),
 	}
 }
 
@@ -31,7 +31,7 @@ func azureSecret(r estate.Resource) []Step {
 		note(r, "Consumers that read the secret without a version get the new one on their next read. Restart those that cache it, then check they authenticate."),
 		cmd(r, "Terraform: expect no changes. If the code sets the value, it will overwrite your rotation on the next apply: make the code ignore the value, or change it there instead.", tfPlanTarget),
 		cmd(r, "Rollback: fetch the previous version's value into a file.", azKVDownload),
-		cmd(r, "Rollback: write it back as the newest version, then delete the file.", azKVRevert),
+		cmd(r, "Rollback: write it back as the newest version, then delete the file. This gives readers the old value, but does not set it back where it is used: if a password or key was already changed at the other end, set the old one there too, or add a new value instead.", azKVRevert),
 	}
 }
 
@@ -43,7 +43,7 @@ func googleSecret(r estate.Resource) []Step {
 		note(r, "Consumers that read the latest alias get the new version on their next read. Those pinned to a version number need the new number. Restart those that cache it, then check they authenticate."),
 		cmd(r, "Terraform: expect no changes. If the code manages a version of this secret, it will conflict with yours: make it ignore the data.", tfPlanTarget),
 		cmd(r, "Rollback: read the previous version's value into a file.", gcSecretAccess),
-		cmd(r, "Rollback: add it back as the newest version, then delete the file.", gcSecretRevert),
+		cmd(r, "Rollback: add it back as the newest version, then delete the file. This gives readers the old value, but does not set it back where it is used: if a password or key was already changed at the other end, set the old one there too, or add a new value instead.", gcSecretRevert),
 		cmd(r, "Rollback: once consumers are healthy, disable the bad version.", gcSecretDisable),
 	}
 }
@@ -101,13 +101,13 @@ func awsCert(r estate.Resource) []Step {
 	return []Step{
 		cmd(r, "Read status, renewal eligibility, expiry and each domain's validation status.", awsACMDescribe),
 		note(r, "A public certificate renews itself while its DNS validation record exists. A validation status other than SUCCESS means the record is missing: recreate it in Terraform before anything else."),
-		cmd(r, "Renew by hand only for an exported private certificate; the API renews nothing else.", awsACMRenew),
+		cmd(r, "Renew by hand only a certificate that has been exported; the API renews nothing else.", awsACMRenew),
 		cmd(r, "Check the new expiry and renewal status.", awsACMDescribe),
 		cmd(r, "Terraform: expect no changes. A diff on validation records is the usual cause of a stuck renewal.", tfPlanTarget),
-		cmd(r, "If it cannot renew, plan a replacement. The new certificate has a new ARN; listeners and distributions must switch to it, so the code needs create_before_destroy.", tfPlanReplace),
+		cmd(r, "If it cannot renew, plan a replacement. The new certificate has a new ARN; listeners and distributions must switch to it, so the code needs create_before_destroy, and they should take the ARN from an `aws_acm_certificate_validation`, so they move only once it is issued.", tfPlanReplace),
 		cmd(r, "Apply the replacement. It replaces the certificate, so read the plan first.", tfApplyReplace),
 		cmd(r, "Check the new certificate is ISSUED, then that the listeners serve it. <CERTIFICATE_ARN> here is the new one.", awsACMDescribe),
-		note(r, "Rollback: renewal keeps the ARN and cannot be undone. After a replacement, point listeners back at the previous ARN; the old certificate is kept until it is destroyed."),
+		note(r, "Rollback: a renewal keeps the ARN and cannot be undone. A replacement deletes the old certificate in the same apply, so there is none to go back to: replace only a certificate that cannot renew."),
 	}
 }
 
@@ -136,25 +136,33 @@ func azureManagedCert(r estate.Resource) []Step {
 }
 
 func googleCert(r estate.Resource) []Step {
-	return []Step{
-		cmd(r, "Read the certificate's state, expiry and provisioning issues.", gcCertDescribe),
-		cmd(r, "If it is not ACTIVE, check the DNS authorization it uses. The CNAME it needs must exist and resolve.", gcCertAuthz),
-		cmd(r, "Terraform: expect no changes. A diff on the DNS authorization record is the usual cause.", tfPlanTarget),
-		cmd(r, "If it will not renew, plan a replacement. The code needs create_before_destroy and the certificate map entry must reference the new certificate.", tfPlanReplace),
-		cmd(r, "Apply the replacement.", tfApplyReplace),
-		cmd(r, "Check the new certificate is ACTIVE.", gcCertDescribe),
-		note(r, "Rollback: the old certificate keeps serving until the map entry moves. Point the entry back at it if the new one misbehaves."),
-	}
+	return googleReplaceCert(r,
+		st{"Read the certificate's state, expiry and provisioning issues.", gcCertDescribe},
+		st{"If it is not ACTIVE, check the DNS authorization it uses. The CNAME it needs must exist and resolve.", gcCertAuthz},
+		st{"Terraform: expect no changes. A diff on the DNS authorization record is the usual cause.", tfPlanTarget},
+		st{"If it will not renew, replace it in two changes: with -replace, the map entry moves to a certificate that may not be provisioned yet. First add a second certificate in code, with a new name and a DNS authorization (one with load balancer authorization provisions only once it is in use), and leave the map entry on this one.", ""},
+		st{"Then move the certificate map entry to the new certificate and remove the old one from the code, in a second change planned and applied the same way.", ""},
+		gcCertDescribe)
 }
 
 func googleClassicCert(r estate.Resource) []Step {
-	return []Step{
-		cmd(r, "Read the certificate's status, domain status and expiry.", gcSSLCertDescribe),
-		note(r, "A Google-managed certificate renews while its domain points at the load balancer's IP address. PROVISIONING_FAILED_PERMANENTLY or FAILED_NOT_VISIBLE means the DNS record is wrong."),
-		cmd(r, "Terraform: expect no changes.", tfPlanTarget),
-		cmd(r, "If it will not renew, plan a replacement. The code needs create_before_destroy, and the target proxy must reference the new certificate.", tfPlanReplace),
-		cmd(r, "Apply the replacement.", tfApplyReplace),
-		cmd(r, "Check the new certificate reaches ACTIVE; this can take up to an hour.", gcSSLCertDescribe),
-		note(r, "Rollback: point the target proxy back at the old certificate while it still exists."),
-	}
+	return googleReplaceCert(r,
+		st{"Read the certificate's status, domain status and expiry.", gcSSLCertDescribe},
+		st{"A Google-managed certificate renews while its domain points at the load balancer's IP address. PROVISIONING_FAILED_PERMANENTLY or FAILED_NOT_VISIBLE means the DNS record is wrong.", ""},
+		st{"Terraform: expect no changes.", tfPlanTarget},
+		st{"If it will not renew, replace it in two changes: with -replace, the target proxy moves to a certificate that is still provisioning, and HTTPS can fail for up to an hour. First add a second certificate in code, with a new name, and list both on the target proxy.", ""},
+		st{"Then remove the old certificate from the proxy and the code, in a second change planned and applied the same way.", ""},
+		gcSSLCertDescribe)
+}
+
+// googleReplaceCert frames a replacement beside the old certificate, which
+// serves until the new one is ACTIVE.
+func googleReplaceCert(r estate.Resource, read, cause, plan, add, remove st, describe string) []Step {
+	return stepsFor(r, read, cause, plan, add,
+		st{"Plan and save the plan. It must destroy nothing.", tfPlanOut},
+		st{"Apply exactly that plan.", tfApplyPlan},
+		st{"Wait until the new certificate is ACTIVE; this can take an hour. <CERTIFICATE_NAME> here is the new one.", describe},
+		remove,
+		st{"Rollback: until the second change, the old certificate is still there: revert the first change to remove the new one.", ""},
+	)
 }

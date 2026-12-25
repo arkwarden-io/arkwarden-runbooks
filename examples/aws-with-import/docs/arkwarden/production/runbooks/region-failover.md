@@ -32,7 +32,7 @@ Run the commands from the repository root. They use `terraform`; use `tofu` if y
 For the commands below, on the resources they name. Encrypted data can also need use of its key.
 
 - Terraform: Read the root module's resources through its providers; read the state
-- AWS: `rds:AddTagsToResource`, `rds:PromoteReadReplica`, `route53:ChangeResourceRecordSets`, `route53:GetChange`, `route53:ListResourceRecordSets`, `route53:TestDNSAnswer`
+- AWS: `rds:AddTagsToResource`, `rds:DescribeDBInstances`, `rds:PromoteReadReplica`, `route53:ChangeResourceRecordSets`, `route53:GetChange`, `route53:ListResourceRecordSets`, `route53:TestDNSAnswer`
 
 ## Values to fill in
 
@@ -65,7 +65,15 @@ For the commands below, on the resources they name. Encrypted data can also need
 
    Expected: The instance is returned; it leaves the replica state over the next minutes.
 
-4. `module.database.aws_db_instance.this`: *Read.* If `eu-west-2` is the copy that survives, plan it and expect no changes. A diff means it does not match the code and may not carry the load.
+4. `aws_db_instance.replica`: *Read.* Wait for the promotion: repeat until the status is available and no replication source is shown. Only then send clients there.
+
+   ```sh
+   aws rds describe-db-instances --region eu-west-1 --db-instance-identifier <DB_INSTANCE_ID> --query "DBInstances[0].[DBInstanceStatus,ReadReplicaSourceDBInstanceIdentifier]" --output text
+   ```
+
+   Expected: available and None: the instance no longer replicates.
+
+5. `module.database.aws_db_instance.this`: *Read.* If `eu-west-2` is the copy that survives, plan it and expect no changes. A diff means it does not match the code and may not carry the load.
 
    ```sh
    terraform -chdir=envs/prod plan -target=module.database.aws_db_instance.this
@@ -73,7 +81,7 @@ For the commands below, on the resources they name. Encrypted data can also need
 
    Expected: The plan ends without an error. Compare every change it lists with what the step says to expect.
 
-5. `module.database.aws_db_instance.this`: *Destroy.* If this is the replica and the primary region is down, promote it. Promotion is one way: it leaves replication for good.
+6. `module.database.aws_db_instance.this`: *Destroy.* If this is the replica and the primary region is down, promote it. Promotion is one way: it leaves replication for good.
 
    ```sh
    aws rds promote-read-replica --region eu-west-2 --db-instance-identifier <DB_INSTANCE_ID>
@@ -81,9 +89,17 @@ For the commands below, on the resources they name. Encrypted data can also need
 
    Expected: The instance is returned; it leaves the replica state over the next minutes.
 
-6. `aws_s3_bucket` runs in `eu-west-1` (`aws_s3_bucket.assets_dr`) and `eu-west-2` (`aws_s3_bucket.assets`). Decide which region serves; the other is the failed side.
+7. `module.database.aws_db_instance.this`: *Read.* Wait for the promotion: repeat until the status is available and no replication source is shown. Only then send clients there.
 
-7. `aws_s3_bucket.assets`: *Read.* If `eu-west-2` is the copy that survives, plan it and expect no changes. A diff means it does not match the code and may not carry the load.
+   ```sh
+   aws rds describe-db-instances --region eu-west-2 --db-instance-identifier <DB_INSTANCE_ID> --query "DBInstances[0].[DBInstanceStatus,ReadReplicaSourceDBInstanceIdentifier]" --output text
+   ```
+
+   Expected: available and None: the instance no longer replicates.
+
+8. `aws_s3_bucket` runs in `eu-west-1` (`aws_s3_bucket.assets_dr`) and `eu-west-2` (`aws_s3_bucket.assets`). Decide which region serves; the other is the failed side.
+
+9. `aws_s3_bucket.assets`: *Read.* If `eu-west-2` is the copy that survives, plan it and expect no changes. A diff means it does not match the code and may not carry the load.
 
    ```sh
    terraform -chdir=envs/prod plan -target=aws_s3_bucket.assets
@@ -91,25 +107,25 @@ For the commands below, on the resources they name. Encrypted data can also need
 
    Expected: The plan ends without an error. Compare every change it lists with what the step says to expect.
 
-8. `aws_s3_bucket.assets_dr`: *Read.* If `eu-west-1` is the copy that survives, plan it and expect no changes. A diff means it does not match the code and may not carry the load.
+10. `aws_s3_bucket.assets_dr`: *Read.* If `eu-west-1` is the copy that survives, plan it and expect no changes. A diff means it does not match the code and may not carry the load.
 
-   ```sh
-   terraform -chdir=envs/prod plan -target=aws_s3_bucket.assets_dr
-   ```
+    ```sh
+    terraform -chdir=envs/prod plan -target=aws_s3_bucket.assets_dr
+    ```
 
-   Expected: The plan ends without an error. Compare every change it lists with what the step says to expect.
+    Expected: The plan ends without an error. Compare every change it lists with what the step says to expect.
 
-9. *Read.* Read the record that sends clients to the failed region.
+11. *Read.* Read the record that sends clients to the failed region.
 
-   ```sh
-   aws route53 list-resource-record-sets --hosted-zone-id <HOSTED_ZONE_ID> --query "ResourceRecordSets[?Name=='<RECORD_FQDN>']"
-   ```
+    ```sh
+    aws route53 list-resource-record-sets --hosted-zone-id <HOSTED_ZONE_ID> --query "ResourceRecordSets[?Name=='<RECORD_FQDN>']"
+    ```
 
-   Expected: The record and the values it points at now.
+    Expected: The record and the values it points at now.
 
-10. Write a change batch that UPSERTs the record to the surviving region's endpoint. Keep the batch that restores the old value: it is the rollback.
+12. Write a change batch that UPSERTs the record to the surviving region's endpoint. Keep the batch that restores the old value: it is the rollback.
 
-11. *Destroy.* Apply the change batch. It overwrites the record, so write the batch that restores it first.
+13. *Destroy.* Apply the change batch. It overwrites the record, so write the batch that restores it first.
 
     ```sh
     aws route53 change-resource-record-sets --hosted-zone-id <HOSTED_ZONE_ID> --change-batch file://<CHANGE_BATCH_FILE>
@@ -117,23 +133,23 @@ For the commands below, on the resources they name. Encrypted data can also need
 
     Expected: A change id is returned with the status PENDING.
 
-12. *Read.* Wait until the change reads INSYNC.
+14. *Read.* Wait until the change reads INSYNC.
 
     ```sh
-    aws route53 get-change --id <CHANGE_ID>
+    aws route53 wait resource-record-sets-changed --id <CHANGE_ID>
     ```
 
-    Expected: The status is INSYNC.
+    Expected: The command returns with no output once the change is INSYNC.
 
-13. *Read.* Check what Route 53 answers now.
+15. *Read.* Check what Route 53 answers now.
 
     ```sh
     aws route53 test-dns-answer --hosted-zone-id <HOSTED_ZONE_ID> --record-name <RECORD_FQDN> --record-type <RECORD_TYPE>
     ```
 
-    Expected: The answer names the surviving region's endpoint.
+    Expected: The answer holds the value clients should now get.
 
-14. *Read.* Terraform: plan the root module. Exit code 2 lists the drift the failover caused, such as a promoted replica. Reconcile it in code or with an import; do not apply before you have read it.
+16. *Read.* Terraform: plan the root module. Exit code 2 lists the drift the failover caused, such as a promoted replica. Reconcile it in code or with an import; do not apply before you have read it.
 
     ```sh
     terraform -chdir=envs/prod plan -detailed-exitcode

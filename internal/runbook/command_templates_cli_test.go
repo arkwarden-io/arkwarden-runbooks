@@ -48,6 +48,8 @@ func fillTemplate(tpl string) string {
 		case strings.Contains(p, "COUNT"), strings.Contains(p, "SIZE"), strings.Contains(p, "CAPACITY"),
 			strings.Contains(p, "NODES"), strings.Contains(p, "INSTANCES"), strings.Contains(p, "WORKER"), strings.Contains(p, "TTL"):
 			return "2"
+		case p == "<DISK_SKU>":
+			return "Premium_LRS"
 		case p == "<ENDPOINT_TYPE>":
 			return "azureEndpoints"
 		case p == "<RECORD_TYPE>":

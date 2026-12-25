@@ -30,7 +30,7 @@ Run the commands from the repository root. They use `terraform`; use `tofu` if y
 For the commands below, on the resources they name. Encrypted data can also need use of its key.
 
 - Azure: `Microsoft.App/containerApps/read`, `Microsoft.App/containerApps/revisions/activate/action`, `Microsoft.App/containerApps/revisions/read`, `Microsoft.App/containerApps/revisions/restart/action`, `Microsoft.Compute/virtualMachineScaleSets/restart/action`, `Microsoft.Compute/virtualMachineScaleSets/start/action`, `Microsoft.Compute/virtualMachineScaleSets/virtualMachines/read`, `Microsoft.Compute/virtualMachines/instanceView/read`, `Microsoft.Compute/virtualMachines/read`, `Microsoft.Compute/virtualMachines/restart/action`, `Microsoft.Compute/virtualMachines/start/action`, `Microsoft.ContainerService/managedClusters/listClusterUserCredential/action`, `Microsoft.Web/sites/config/read`, `Microsoft.Web/sites/publishxml/action`, `Microsoft.Web/sites/read`, `Microsoft.Web/sites/restart/action`, `Microsoft.Web/sites/start/action`
-- Kubernetes: Get and patch deployments; get and patch deployments, and list replicasets; get, list and watch deployments; list pods
+- Kubernetes: Get and patch deployments; get, list and watch deployments; list pods
 
 ## Values to fill in
 
@@ -310,13 +310,7 @@ Only to undo the steps above. These are not part of a normal run.
 
    Expected: The command reports that the activation succeeded.
 
-2. `azurerm_kubernetes_cluster.main`: *Change.* Return to the previous revision of the deployment.
-
-   ```sh
-   kubectl rollout undo deployment/<DEPLOYMENT_NAME> --namespace <NAMESPACE>
-   ```
-
-   Expected: The deployment is reported as rolled back.
+2. `azurerm_kubernetes_cluster.main`: A restart cannot be undone, and undoing the rollout would only remove the restart mark: it brings back no older image behind the same tag, ConfigMap or Secret. If the new pods fail, read why, then correct what changed since the old pods started.
 
 3. `azurerm_linux_function_app.x`: *Change.* A restart cannot be undone. If the app stays stopped, start it.
 

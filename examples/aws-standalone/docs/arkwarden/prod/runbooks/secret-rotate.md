@@ -59,7 +59,7 @@ For the commands below, on the resources they name. Encrypted data can also need
 
    Expected: A new version id is returned with the stage AWSCURRENT.
 
-4. `module.api_key.aws_secretsmanager_secret.this`: *Read.* Check the new version holds AWSCURRENT and the old one holds AWSPREVIOUS.
+4. `module.api_key.aws_secretsmanager_secret.this`: *Read.* Check the new version holds AWSCURRENT and the old one holds AWSPREVIOUS. A rotation runs in the background: repeat until no other version holds AWSPENDING.
 
    ```sh
    aws secretsmanager list-secret-version-ids --region <REGION> --secret-id <SECRET_ID>
@@ -81,7 +81,7 @@ For the commands below, on the resources they name. Encrypted data can also need
 
 Only to undo the steps above. These are not part of a normal run.
 
-1. `module.api_key.aws_secretsmanager_secret.this`: *Change.* Move AWSCURRENT back to the previous version.
+1. `module.api_key.aws_secretsmanager_secret.this`: *Change.* Move AWSCURRENT back to the previous version. This gives readers the old value, but does not set it back where it is used: if a password or key was already changed at the other end, set the old one there too, or add a new value instead.
 
    ```sh
    aws secretsmanager update-secret-version-stage --region <REGION> --secret-id <SECRET_ID> --version-stage AWSCURRENT --move-to-version-id <PREVIOUS_VERSION_ID> --remove-from-version-id <CURRENT_VERSION_ID>

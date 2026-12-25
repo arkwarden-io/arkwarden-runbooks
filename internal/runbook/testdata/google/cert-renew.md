@@ -21,7 +21,7 @@ Run the commands from the repository root. They use `terraform`; use `tofu` if y
 
 For the commands below, on the resources they name. Encrypted data can also need use of its key.
 
-- Terraform: Create, change and delete the resource being replaced, and what its change updates; read and write the state; read the root module's resources through its providers
+- Terraform: Create, change and delete whatever the saved plan lists; read and write the state; read the root module's resources through its providers
 - Google Cloud: `certificatemanager.certs.get`, `certificatemanager.dnsauthorizations.get`, `compute.sslCertificates.get`
 
 ## Values to fill in
@@ -30,6 +30,7 @@ For the commands below, on the resources they name. Encrypted data can also need
 | --- | --- |
 | `<CERTIFICATE_NAME>` | Name of the certificate. |
 | `<DNS_AUTHORIZATION_NAME>` | Name of the DNS authorization the certificate uses. |
+| `<PLAN_FILE>` | File for the saved plan. It can hold secrets: keep it out of the repository and delete it afterwards. |
 
 ## Steps
 
@@ -57,23 +58,25 @@ For the commands below, on the resources they name. Encrypted data can also need
 
    Expected: The plan ends without an error. Compare every change it lists with what the step says to expect.
 
-4. `google_certificate_manager_certificate.site`: *Read.* If it will not renew, plan a replacement. The code needs create_before_destroy and the certificate map entry must reference the new certificate.
+4. `google_certificate_manager_certificate.site`: If it will not renew, replace it in two changes: with -replace, the map entry moves to a certificate that may not be provisioned yet. First add a second certificate in code, with a new name and a DNS authorization (one with load balancer authorization provisions only once it is in use), and leave the map entry on this one.
+
+5. `google_certificate_manager_certificate.site`: *Read.* Plan and save the plan. It must destroy nothing.
 
    ```sh
-   terraform -chdir=envs/prod plan -replace=google_certificate_manager_certificate.site
+   terraform -chdir=envs/prod plan -out=<PLAN_FILE>
    ```
 
-   Expected: The plan marks the resource as to be replaced. Read every other change before going on.
+   Expected: The plan ends without an error and names the file it was saved to.
 
-5. `google_certificate_manager_certificate.site`: *Destroy.* Apply the replacement.
+6. `google_certificate_manager_certificate.site`: *Destroy.* Apply exactly that plan.
 
    ```sh
-   terraform -chdir=envs/prod apply -replace=google_certificate_manager_certificate.site
+   terraform -chdir=envs/prod apply <PLAN_FILE>
    ```
 
-   Expected: The apply ends with "Apply complete", and the changes are the ones you read in the plan.
+   Expected: The apply ends with "Apply complete", with the counts the plan showed.
 
-6. `google_certificate_manager_certificate.site`: *Read.* Check the new certificate is ACTIVE.
+7. `google_certificate_manager_certificate.site`: *Read.* Wait until the new certificate is ACTIVE; this can take an hour. `<CERTIFICATE_NAME>` here is the new one.
 
    ```sh
    gcloud certificate-manager certificates describe <CERTIFICATE_NAME> --location global --project acme-prod-1234
@@ -81,7 +84,9 @@ For the commands below, on the resources they name. Encrypted data can also need
 
    Expected: The state is ACTIVE, with no provisioning issue.
 
-7. `google_compute_managed_ssl_certificate.legacy`: *Read.* Read the certificate's status, domain status and expiry.
+8. `google_certificate_manager_certificate.site`: Then move the certificate map entry to the new certificate and remove the old one from the code, in a second change planned and applied the same way.
+
+9. `google_compute_managed_ssl_certificate.legacy`: *Read.* Read the certificate's status, domain status and expiry.
 
    ```sh
    gcloud compute ssl-certificates describe <CERTIFICATE_NAME> --global --project acme-prod-1234 --format="yaml(managed,expireTime)"
@@ -89,33 +94,35 @@ For the commands below, on the resources they name. Encrypted data can also need
 
    Expected: The status is ACTIVE and the expiry is in the future.
 
-8. `google_compute_managed_ssl_certificate.legacy`: A Google-managed certificate renews while its domain points at the load balancer's IP address. PROVISIONING_FAILED_PERMANENTLY or FAILED_NOT_VISIBLE means the DNS record is wrong.
+10. `google_compute_managed_ssl_certificate.legacy`: A Google-managed certificate renews while its domain points at the load balancer's IP address. PROVISIONING_FAILED_PERMANENTLY or FAILED_NOT_VISIBLE means the DNS record is wrong.
 
-9. `google_compute_managed_ssl_certificate.legacy`: *Read.* Terraform: expect no changes.
-
-   ```sh
-   terraform -chdir=envs/prod plan -target=google_compute_managed_ssl_certificate.legacy
-   ```
-
-   Expected: The plan ends without an error. Compare every change it lists with what the step says to expect.
-
-10. `google_compute_managed_ssl_certificate.legacy`: *Read.* If it will not renew, plan a replacement. The code needs create_before_destroy, and the target proxy must reference the new certificate.
+11. `google_compute_managed_ssl_certificate.legacy`: *Read.* Terraform: expect no changes.
 
     ```sh
-    terraform -chdir=envs/prod plan -replace=google_compute_managed_ssl_certificate.legacy
+    terraform -chdir=envs/prod plan -target=google_compute_managed_ssl_certificate.legacy
     ```
 
-    Expected: The plan marks the resource as to be replaced. Read every other change before going on.
+    Expected: The plan ends without an error. Compare every change it lists with what the step says to expect.
 
-11. `google_compute_managed_ssl_certificate.legacy`: *Destroy.* Apply the replacement.
+12. `google_compute_managed_ssl_certificate.legacy`: If it will not renew, replace it in two changes: with -replace, the target proxy moves to a certificate that is still provisioning, and HTTPS can fail for up to an hour. First add a second certificate in code, with a new name, and list both on the target proxy.
+
+13. `google_compute_managed_ssl_certificate.legacy`: *Read.* Plan and save the plan. It must destroy nothing.
 
     ```sh
-    terraform -chdir=envs/prod apply -replace=google_compute_managed_ssl_certificate.legacy
+    terraform -chdir=envs/prod plan -out=<PLAN_FILE>
     ```
 
-    Expected: The apply ends with "Apply complete", and the changes are the ones you read in the plan.
+    Expected: The plan ends without an error and names the file it was saved to.
 
-12. `google_compute_managed_ssl_certificate.legacy`: *Read.* Check the new certificate reaches ACTIVE; this can take up to an hour.
+14. `google_compute_managed_ssl_certificate.legacy`: *Destroy.* Apply exactly that plan.
+
+    ```sh
+    terraform -chdir=envs/prod apply <PLAN_FILE>
+    ```
+
+    Expected: The apply ends with "Apply complete", with the counts the plan showed.
+
+15. `google_compute_managed_ssl_certificate.legacy`: *Read.* Wait until the new certificate is ACTIVE; this can take an hour. `<CERTIFICATE_NAME>` here is the new one.
 
     ```sh
     gcloud compute ssl-certificates describe <CERTIFICATE_NAME> --global --project acme-prod-1234 --format="yaml(managed,expireTime)"
@@ -123,10 +130,12 @@ For the commands below, on the resources they name. Encrypted data can also need
 
     Expected: The status is ACTIVE and the expiry is in the future.
 
+16. `google_compute_managed_ssl_certificate.legacy`: Then remove the old certificate from the proxy and the code, in a second change planned and applied the same way.
+
 ## Rolling back
 
 Only to undo the steps above. These are not part of a normal run.
 
-1. `google_certificate_manager_certificate.site`: The old certificate keeps serving until the map entry moves. Point the entry back at it if the new one misbehaves.
+1. `google_certificate_manager_certificate.site`: Until the second change, the old certificate is still there: revert the first change to remove the new one.
 
-2. `google_compute_managed_ssl_certificate.legacy`: Point the target proxy back at the old certificate while it still exists.
+2. `google_compute_managed_ssl_certificate.legacy`: Until the second change, the old certificate is still there: revert the first change to remove the new one.

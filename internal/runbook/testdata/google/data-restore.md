@@ -46,6 +46,7 @@ For the commands below, on the resources they name. Encrypted data can also need
 | `<DATABASE_RESOURCE_NAME>` | Full name of the live database: projects/, the project ID, /databases/ and the database ID. |
 | `<DATASET_ID>` | ID of the dataset. |
 | `<DISK_NAME>` | Name of the live disk. |
+| `<DISK_TYPE>` | Type of the old disk, such as pd-ssd or pd-balanced, from the first look at it. |
 | `<DUMP_FILE>` | Name of the dump file. It must not exist yet. |
 | `<EXPORT_PREFIX>` | Name prefix for the exported files. |
 | `<FILESTORE_INSTANCE_ID>` | ID of the live file server instance. |
@@ -300,10 +301,10 @@ For the commands below, on the resources they name. Encrypted data can also need
 
     Expected: The snapshots of the disk; choose one marked READY.
 
-33. `google_compute_disk.x`: *Change.* Create a new disk from it in the same zone. Here `<SNAPSHOT_ID>` is the snapshot's name.
+33. `google_compute_disk.x`: *Change.* Create a new disk from it of the same type and in the same zone; without --type it gets a standard disk. Here `<SNAPSHOT_ID>` is the snapshot's name.
 
     ```sh
-    gcloud compute disks create <NEW_DISK_NAME> --source-snapshot <SNAPSHOT_ID> --zone <ZONE> --project acme-prod-1234
+    gcloud compute disks create <NEW_DISK_NAME> --source-snapshot <SNAPSHOT_ID> --type <DISK_TYPE> --zone <ZONE> --project acme-prod-1234
     ```
 
     Expected: The new disk is listed as READY.
@@ -666,7 +667,7 @@ For the commands below, on the resources they name. Encrypted data can also need
 
 Only to undo the steps above. These are not part of a normal run.
 
-1. `google_alloydb_cluster.x`: Point the application back at the old cluster. Do this first; it is the only step that restores service.
+1. `google_alloydb_cluster.x`: Point the application back at the old cluster. Do this first; it is the only step that restores service. What was written to the restored cluster since the cut-over is not in the old one: copy across what matters.
 
 2. `google_alloydb_cluster.x`: *Change.* Release the address from the restored cluster.
 
@@ -720,7 +721,7 @@ Only to undo the steps above. These are not part of a normal run.
 
    Expected: Terraform reports "Import successful".
 
-10. `google_filestore_instance.x`: Point the application back at the old instance. Do this first; it is the only step that restores service.
+10. `google_filestore_instance.x`: Point the application back at the old instance. Do this first; it is the only step that restores service. What was written to the restored instance since the cut-over is not in the old one: copy across what matters.
 
 11. `google_filestore_instance.x`: *Change.* Release the address from the restored instance.
 
@@ -738,7 +739,7 @@ Only to undo the steps above. These are not part of a normal run.
 
     Expected: Terraform reports "Import successful".
 
-13. `google_firestore_database.x`: Point the application back at the old database. Do this first; it is the only step that restores service.
+13. `google_firestore_database.x`: Point the application back at the old database. Do this first; it is the only step that restores service. What was written to the restored database since the cut-over is not in the old one: copy across what matters.
 
 14. `google_firestore_database.x`: *Change.* Release the address from the restored database.
 
@@ -756,7 +757,7 @@ Only to undo the steps above. These are not part of a normal run.
 
     Expected: Terraform reports "Import successful".
 
-16. `google_redis_instance.x`: Point the application back at the old instance. Do this first; it is the only step that restores service.
+16. `google_redis_instance.x`: Point the application back at the old instance. Do this first; it is the only step that restores service. What was written to the restored instance since the cut-over is not in the old one: copy across what matters.
 
 17. `google_redis_instance.x`: *Change.* Release the address from the restored instance.
 

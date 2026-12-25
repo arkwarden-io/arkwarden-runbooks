@@ -371,6 +371,7 @@ func TestGuardAWSPermissionsAreTheOperationsCalled(t *testing.T) {
 		"ecs wait services-stable":                     "ecs:DescribeServices",
 		"redshift wait cluster-restored":               "redshift:DescribeClusters",
 		"redshift wait snapshot-available":             "redshift:DescribeClusterSnapshots",
+		"route53 wait resource-record-sets-changed":    "route53:GetChange",
 		"rds wait db-instance-available":               "rds:DescribeDBInstances",
 		"rds wait db-cluster-available":                "rds:DescribeDBClusters",
 		"rds wait db-snapshot-available":               "rds:DescribeDBSnapshots",
