@@ -102,7 +102,7 @@ const maxResolveDepth, maxNameLen = 16, 255
 // eval resolves an expression to a string when the code leaves one value: only
 // literals, locals and a called module's variables, and no functions.
 func (s *scope) eval(e hcl.Expression, depth int) (string, bool) {
-	if e == nil || depth > maxResolveDepth || hasLoop(e) {
+	if e == nil || depth > maxResolveDepth || !simple(e) {
 		return "", false
 	}
 	vals := map[string]map[string]cty.Value{"var": {}, "local": {}}
@@ -142,27 +142,32 @@ func (s *scope) eval(e hcl.Expression, depth int) (string, bool) {
 	return v.AsString(), true
 }
 
-// hasLoop reports whether an expression has a for expression in it. Nested ones
-// over literal lists multiply, and no name needs one.
-func hasLoop(e hcl.Expression) bool {
+// simple reports whether an expression is built only from what a name needs:
+// text, references, conditions and operators. For and splat expressions over
+// literal lists multiply when they are nested, so they are never evaluated.
+func simple(e hcl.Expression) bool {
 	node, ok := e.(hclsyntax.Node)
 	if !ok {
 		// JSON syntax: without a context, a string is its template's source.
 		v, diags := e.Value(nil)
 		if diags.HasErrors() || v.IsNull() || !v.IsKnown() || v.Type() != cty.String {
-			return true
+			return false
 		}
 		if node, diags = hclsyntax.ParseTemplate([]byte(v.AsString()), "", hcl.InitialPos); diags.HasErrors() {
-			return true
+			return false
 		}
 	}
-	found := false
+	ok = true
 	_ = hclsyntax.VisitAll(node, func(n hclsyntax.Node) hcl.Diagnostics {
-		_, loop := n.(*hclsyntax.ForExpr)
-		found = found || loop
+		switch n.(type) {
+		case *hclsyntax.TemplateExpr, *hclsyntax.TemplateWrapExpr, *hclsyntax.LiteralValueExpr, *hclsyntax.ScopeTraversalExpr,
+			*hclsyntax.ParenthesesExpr, *hclsyntax.ConditionalExpr, *hclsyntax.BinaryOpExpr, *hclsyntax.UnaryOpExpr:
+		default:
+			ok = false
+		}
 		return nil
 	})
-	return found
+	return ok
 }
 
 func (s *scope) variable(name string, depth int) (string, bool) {

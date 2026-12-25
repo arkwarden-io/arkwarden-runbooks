@@ -188,11 +188,17 @@ func TestNamesAreBounded(t *testing.T) {
 	for i := range 8 {
 		loop = fmt.Sprintf("%%{ for v%d in %s }%s%%{ endfor }", i, list, loop)
 	}
+	splat := `"x"`
+	for range 8 {
+		splat = fmt.Sprintf("%s[*].%s", list, "a") + "[0] == 1 ? " + splat + " : " + splat
+	}
 	fmt.Fprintf(&b, `
+resource "aws_sqs_queue" "splat" { name = %s }
+resource "aws_sqs_queue" "either" { name = local.l0 == "a" ? "b" : "c-${local.l0}" }
 resource "aws_sqs_queue" "long" { name = local.l15 }
 resource "aws_sqs_queue" "empty" { name = "jobs${local.e15}" }
 resource "aws_sqs_queue" "loop" { name = "%s" }
-`, loop)
+`, splat, loop)
 	dir := writeFiles(t, map[string]string{
 		"main.tf":      b.String(),
 		"more.tf.json": `{"resource":{"aws_sqs_queue":{"json":{"name":"` + loop + `"},"plain":{"name":"${local.l0}-q"}}}}`,
@@ -211,6 +217,7 @@ resource "aws_sqs_queue" "loop" { name = "%s" }
 	case rs := <-done:
 		for addr, want := range map[string]string{
 			"aws_sqs_queue.long": "", "aws_sqs_queue.loop": "", "aws_sqs_queue.json": "",
+			"aws_sqs_queue.splat": "", "aws_sqs_queue.either": "c-abcdefghij",
 			"aws_sqs_queue.empty": "jobs", "aws_sqs_queue.plain": "abcdefghij-q",
 		} {
 			if got := rs[addr].Names.Code; got != want {

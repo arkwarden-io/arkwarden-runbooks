@@ -187,7 +187,7 @@ func TestDeliveryNamesTheVariableFile(t *testing.T) {
 
 func TestFreeTextHoldsNoCredential(t *testing.T) {
 	for _, s := range []string{
-		"ASIAIOSFODNN7EXAMPLE", "glpat-abcdefghijklmnop1234", "AccountKey=abc123==",
+		"ASIAIOSFODNN7EXAMPLE", "DB_PASSWORD=hunter22", "db_token: abcdef", "glpat-abcdefghijklmnop1234", "AccountKey=abc123==",
 		"https://hooks.slack.com/services/T0/B0/x", "eyJhbGciOi.eyJzdWIiOi.sig", "see https://x.test/a?sig=abcdef",
 	} {
 		if got := free(s); !strings.HasPrefix(got, "(not shown") {
