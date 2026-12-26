@@ -983,7 +983,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
 ================================================================================
-go.yaml.in/yaml/v3 v3.0.5
+go.yaml.in/yaml/v3 v3.0.6
 Licence: MIT AND Apache-2.0
 
 --- LICENSE ---
