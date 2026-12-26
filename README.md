@@ -98,6 +98,7 @@ The Action refuses to run, before it does anything else, on an event that can ca
 
 ## Documentation
 
+- [ArkWarden Runbooks on arkwarden.io](https://arkwarden.io/docs/runbooks?utm_source=github-readme&utm_campaign=runbooks): the guide, and the [product page](https://arkwarden.io/products/runbooks?utm_source=github-readme&utm_campaign=runbooks).
 - [docs/usage.md](docs/usage.md): installing, every command and flag, the Action's inputs and outputs, and verifying a release.
 - [docs/architecture.md](docs/architecture.md): how it works, package by package.
 - [examples/](examples/): sample repositories and their generated documents.
