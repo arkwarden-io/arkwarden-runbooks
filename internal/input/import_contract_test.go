@@ -44,8 +44,9 @@ func TestReadsWhatImportWrites(t *testing.T) {
 	}
 }
 
-// A field a later Import adds is ignored; a wrong value in a field that is
-// read is still an error.
+// A field a later Import adds is ignored. A wrong value in a field that is
+// read is still an error, and so is the name of such a field in another case,
+// which encoding/json would read as the field itself.
 func TestNewImportFieldIsIgnored(t *testing.T) {
 	for _, tt := range []struct{ name, list string }{{"inventory", "resources"}, {"graph", "nodes"}} {
 		load := func(edit func(doc, first map[string]any)) error {
@@ -73,6 +74,15 @@ func TestNewImportFieldIsIgnored(t *testing.T) {
 		}
 		if err := load(func(doc, first map[string]any) { doc["later"], first["later"] = 1, "x" }); err != nil {
 			t.Errorf("%s with new fields: %v", tt.name, err)
+		}
+		for name, edit := range map[string]func(doc, first map[string]any){
+			"Cloud":         func(doc, _ map[string]any) { doc["Cloud"] = "<b>x</b>" },
+			"Kind or Owner": func(_, first map[string]any) { first["Kind"], first["Owner"], first["Type"] = "x", "x", "x" },
+			"\u017fchema":   func(doc, _ map[string]any) { doc["\u017fchema"] = "x" }, // a long s folds to s
+		} {
+			if err := load(edit); err == nil {
+				t.Errorf("%s: a field named %s was accepted", tt.name, name)
+			}
 		}
 		if err := load(func(_, first map[string]any) { first["account"] = 7 }); err == nil || !strings.Contains(err.Error(), "account") {
 			t.Errorf("%s with a number as account: err = %v", tt.name, err)

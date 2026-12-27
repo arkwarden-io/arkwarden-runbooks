@@ -9,6 +9,8 @@ import (
 	"encoding/json"
 	"fmt"
 	"os"
+	"regexp"
+	"strings"
 
 	"github.com/santhosh-tekuri/jsonschema/v6"
 )
@@ -95,17 +97,32 @@ func validate(raw []byte, name string) error {
 	return sch.Validate(inst)
 }
 
-// allowNewFields drops every "additionalProperties": false from a schema.
-// Import's schemas are closed for the side that writes, and a later Import may
-// add a field to v1. The estate reads only the fields it knows, so one it does
-// not know is ignored, not an error: otherwise each new field would stop the
-// released Runbooks from reading the released Import's files. What it does
-// read is still checked, by the rest of the schema and by validate.go.
+// allowNewFields opens the closed objects of a schema to fields it does not
+// name. Import's schemas are closed for the side that writes, and a later
+// Import may add a field to v1. The estate reads only the fields it knows, so
+// one it does not know is ignored, not an error: otherwise each new field would
+// stop the released Runbooks from reading the released Import's files. What it
+// does read is still checked, by the rest of the schema and by validate.go.
+//
+// A name that differs from a known one in case alone is still refused:
+// encoding/json would decode "Cloud" into the field for "cloud", past the
+// checks the schema makes on "cloud".
 func allowNewFields(v any) {
 	switch v := v.(type) {
 	case map[string]any:
-		if closed, ok := v["additionalProperties"].(bool); ok && !closed {
+		closed, ok := v["additionalProperties"].(bool)
+		if props, has := v["properties"].(map[string]any); ok && !closed && has {
 			delete(v, "additionalProperties")
+			var names []any
+			var quoted []string
+			for name := range props {
+				names = append(names, name)
+				quoted = append(quoted, regexp.QuoteMeta(name))
+			}
+			v["propertyNames"] = map[string]any{"anyOf": []any{
+				map[string]any{"enum": names},
+				map[string]any{"not": map[string]any{"pattern": "^(?i:" + strings.Join(quoted, "|") + ")$"}},
+			}}
 		}
 		for _, x := range v {
 			allowNewFields(x)
