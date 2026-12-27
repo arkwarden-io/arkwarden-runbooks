@@ -87,7 +87,10 @@ default) writes runbooks from their templates alone, with no model call.
   `Options{Repo, Inventory, Graph string}`. Reads `*.tf` with
   `github.com/hashicorp/hcl/v2` (syntax only, no evaluation), and validates the
   JSON files against the schemas vendored under `internal/input/schemas/`
-  (copied from `arkwarden-io/arkwarden-import/schemas/`). Environments come from
+  (copied from `arkwarden-io/arkwarden-import/schemas/`). A field the copy does
+  not know is ignored, so a newer Import's files still load; the "Import
+  contract" workflow reads the documents of Import's `main` every week.
+  Environments come from
   `graph/v1` node `environment`, else from root directories
   (`envs/<name>`, `environments/<name>`, `vars/<name>`), else `default`.
 - `input.ReadHandbook(Options, roots) (*input.Handbook, error)` reads what the
