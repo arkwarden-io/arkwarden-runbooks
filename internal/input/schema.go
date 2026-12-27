@@ -77,6 +77,7 @@ func validate(raw []byte, name string) error {
 	if err != nil {
 		return err
 	}
+	allowNewFields(schemaDoc)
 	m, _ := schemaDoc.(map[string]any)
 	url, _ := m["$id"].(string)
 	c := jsonschema.NewCompiler()
@@ -92,4 +93,26 @@ func validate(raw []byte, name string) error {
 		return err
 	}
 	return sch.Validate(inst)
+}
+
+// allowNewFields drops every "additionalProperties": false from a schema.
+// Import's schemas are closed for the side that writes, and a later Import may
+// add a field to v1. The estate reads only the fields it knows, so one it does
+// not know is ignored, not an error: otherwise each new field would stop the
+// released Runbooks from reading the released Import's files. What it does
+// read is still checked, by the rest of the schema and by validate.go.
+func allowNewFields(v any) {
+	switch v := v.(type) {
+	case map[string]any:
+		if closed, ok := v["additionalProperties"].(bool); ok && !closed {
+			delete(v, "additionalProperties")
+		}
+		for _, x := range v {
+			allowNewFields(x)
+		}
+	case []any:
+		for _, x := range v {
+			allowNewFields(x)
+		}
+	}
 }

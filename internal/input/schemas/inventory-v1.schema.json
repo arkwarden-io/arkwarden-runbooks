@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://arkwarden-io.github.io/arkwarden-import/schemas/inventory-v1.schema.json",
+  "$id": "https://raw.githubusercontent.com/arkwarden-io/arkwarden-import/main/schemas/inventory-v1.schema.json",
   "title": "arkwarden-import inventory, version 1",
   "description": "What arkwarden-import export writes of an estate: each resource's type, ID, account and who manages it, with the tags the customer chose to share. No attributes and no values.",
   "type": "object",
@@ -44,8 +44,29 @@
         "region": {"type": "string", "minLength": 1},
         "tags": {"type": "object", "additionalProperties": {"type": "string"}},
         "owner": {"enum": ["terraform_state", "terraform_tag", "terraform_root", "cloudformation", "other_tool", "cloud", "team", "unclear"]},
-        "team": {"type": "string", "minLength": 1},
-        "team_hint": {"type": "string", "minLength": 1}
+        "owned_by": {"description": "Who owns the resource, as its tags say (owner is what manages it); absent when they say none, or when the tag was dropped.", "type": "string", "minLength": 1},
+        "team": {"description": "The team of the configuration file's ownership section that owns it.", "type": "string"},
+        "team_hint": {"description": "The team that what refers to a resource of unclear owner points at. It decides nothing.", "type": "string"},
+        "findings": {"$ref": "#/$defs/resource_findings"}
+      }
+    },
+    "resource_findings": {
+      "description": "What the verification gate's scanners and policies found about the resource, counted: in all, by severity (lower case, as the scanner writes it, unknown when it writes none, other when it writes something that isn't a short word) and by rule ID (unknown or other likewise). No message, location or value. Absent when nothing was found about the resource, and for a report that has no findings.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["total", "by_severity", "by_rule"],
+      "properties": {
+        "total": {"type": "integer", "minimum": 1},
+        "by_severity": {
+          "type": "object",
+          "patternProperties": {"^[a-z0-9_-]{1,32}$": {"type": "integer", "minimum": 1}},
+          "additionalProperties": false
+        },
+        "by_rule": {
+          "type": "object",
+          "patternProperties": {"^[A-Za-z0-9._:/-]{1,128}$": {"type": "integer", "minimum": 1}},
+          "additionalProperties": false
+        }
       }
     },
     "redaction": {

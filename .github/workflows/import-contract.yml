@@ -1,0 +1,53 @@
+# Copyright 2026 Gabriel Ignat
+# SPDX-License-Identifier: AGPL-3.0-only
+
+name: Import contract
+
+# Reads the inventory/v1 and graph/v1 documents of arkwarden-import's main
+# with this repository's reader. They are the documents Import's own exporter
+# is tested against, so a change there that Runbooks would refuse fails here
+# before it is released, not at a user.
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+    paths:
+      - internal/input/**
+      - .github/workflows/import-contract.yml
+  schedule:
+    - cron: "41 5 * * 2"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  documents:
+    name: reads what Import's main writes
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Check out the code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Check out arkwarden-import
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: arkwarden-io/arkwarden-import
+          path: .arkwarden-import
+          sparse-checkout: conformance/documents
+          persist-credentials: false
+      - name: Install Go
+        uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: go.mod
+      - name: Read its documents
+        env:
+          ARKWARDEN_IMPORT_DIR: ${{ github.workspace }}/.arkwarden-import
+        run: go test -count=1 -run '^TestReadsWhatImportWrites$' ./internal/input/
