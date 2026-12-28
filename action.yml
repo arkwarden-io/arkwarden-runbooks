@@ -6,7 +6,7 @@ description: Generate runbooks, an architecture overview, a resource catalogue a
 author: ArkWarden
 branding:
   icon: book-open
-  color: orange
+  color: black
 
 # The action installs a pinned release of arkwarden-runbooks, checks the
 # release's signature and checksum, runs `generate` and then `verify` on the
