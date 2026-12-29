@@ -1,5 +1,27 @@
 # Changelog
 
+## [0.1.5](https://github.com/arkwarden-io/arkwarden-runbooks/compare/v0.1.4...v0.1.5) (2026-12-29)
+
+
+### Bug Fixes
+
+* **input:** accept the fields newer ArkWarden Import files carry ([#49](https://github.com/arkwarden-io/arkwarden-runbooks/issues/49)) ([7911c7c](https://github.com/arkwarden-io/arkwarden-runbooks/commit/7911c7c450988277701b8218cb27304ca3226b312481a7b7899c782b83fadbfc))
+* **release:** sign nothing until the tests pass on the tagged commit ([#50](https://github.com/arkwarden-io/arkwarden-runbooks/issues/50)) ([1e25fd4](https://github.com/arkwarden-io/arkwarden-runbooks/commit/1e25fd46fcc56648cfa03e6bb8bc2f39aeebd2b7539d852485c0ab11c4a24da8))
+* **runbook:** promote the database before moving traffic, and correct restore and reboot advice ([#42](https://github.com/arkwarden-io/arkwarden-runbooks/issues/42)) ([2589900](https://github.com/arkwarden-io/arkwarden-runbooks/commit/2589900725437c01ffc7f1991d6fb2e19c17c605639ceb24f5399b6948b70159))
+* **runbooks:** correct waits, restores and rollbacks that would mislead an operator ([#41](https://github.com/arkwarden-io/arkwarden-runbooks/issues/41)) ([31f719b](https://github.com/arkwarden-io/arkwarden-runbooks/commit/31f719bce1bc75434b9b29e5730495e8c69d9147ed4931e5872084a3f421e8ea))
+* **runbook:** show snapshots in restores, and say when a restart, rollback or DNS check would mislead ([#43](https://github.com/arkwarden-io/arkwarden-runbooks/issues/43)) ([d6f6f00](https://github.com/arkwarden-io/arkwarden-runbooks/commit/d6f6f00b487f2d03805fcdfcc37efc22b7b765d1910505f905f937d98a4bbbe5))
+
+
+### Build
+
+* **deps:** update go.yaml.in/yaml to 3.0.6 ([#47](https://github.com/arkwarden-io/arkwarden-runbooks/issues/47)) ([d616417](https://github.com/arkwarden-io/arkwarden-runbooks/commit/d616417079301370f3d4254bb276e64ccc046b281aa462afbdb7545a7272c532))
+
+
+### Documentation
+
+* link the README to the Runbooks guide and product page ([#48](https://github.com/arkwarden-io/arkwarden-runbooks/issues/48)) ([d996a36](https://github.com/arkwarden-io/arkwarden-runbooks/commit/d996a36153724a2477c4f0d524ad4097b127961908b8a4c5110e2e564cc2b150))
+* show the black and white logo in the README and make the Marketplace badge black ([#51](https://github.com/arkwarden-io/arkwarden-runbooks/issues/51)) ([1dcd6f7](https://github.com/arkwarden-io/arkwarden-runbooks/commit/1dcd6f760b1e7342c8ad190b93b4a0a04892932e1db8c4d5e0519b4bd1b0f014))
+
 ## [0.1.4](https://github.com/arkwarden-io/arkwarden-runbooks/compare/v0.1.3...v0.1.4) (2026-12-25)
 
 
