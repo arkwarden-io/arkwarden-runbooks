@@ -94,7 +94,7 @@ func ownerTags(tags map[string]string) string {
 			case facts.LooksLikeCredential(k):
 				out = append(out, withheld)
 				continue
-			case facts.LooksLikeCredential(v), facts.LooksLikeCredential(k+"="+v):
+			case facts.LooksLikeCredential(v), facts.LooksLikeCredential(k + "=" + v):
 				out = append(out, md.CellCode(k+"=")+withheld)
 				continue
 			}
