@@ -11,6 +11,7 @@ import (
 	"strings"
 
 	"github.com/arkwarden-io/arkwarden-runbooks/internal/estate"
+	"github.com/arkwarden-io/arkwarden-runbooks/internal/facts"
 	"github.com/arkwarden-io/arkwarden-runbooks/internal/md"
 )
 
@@ -87,6 +88,10 @@ func ownerTags(tags map[string]string) string {
 	for k, v := range tags {
 		l := strings.ToLower(k)
 		if strings.Contains(l, "owner") || l == "team" || strings.Contains(l, "contact") {
+			if facts.LooksLikeCredential(v) {
+				out = append(out, md.CellCode(k+"=")+withheld)
+				continue
+			}
 			out = append(out, md.CellCode(k+"="+v))
 		}
 	}

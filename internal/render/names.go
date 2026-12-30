@@ -11,6 +11,7 @@ import (
 	"strings"
 
 	"github.com/arkwarden-io/arkwarden-runbooks/internal/estate"
+	"github.com/arkwarden-io/arkwarden-runbooks/internal/facts"
 	"github.com/arkwarden-io/arkwarden-runbooks/internal/md"
 )
 
@@ -181,6 +182,9 @@ func writeRenamed(b *strings.Builder, rs []estate.Resource) {
 func teamCell(team, contact string) string {
 	if team == "" {
 		return "-"
+	}
+	if facts.LooksLikeCredential(team) {
+		return withheld
 	}
 	if contact == "" {
 		return md.CellCode(team)

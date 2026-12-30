@@ -141,7 +141,7 @@ Each is written per environment, from the repository alone, and only when the en
 
 References are followed through locals, data sources, module variables and module outputs. A name written as plain text is not a reference.
 
-Never shown: a backend's bucket, key or other settings, a resource's attribute values other than its name, the contents of a `.tfvars` file or a secret's value. A variable's default is not listed, but the default of a called local module's variable is read to work out a name and can be printed as that name. A description that looks like it holds a credential is left out. A pipeline file over 512 KiB, one that expands too far through YAML aliases or one that is not valid YAML is listed as not read. Files a pipeline includes are not read.
+Never shown: a backend's bucket, key or other settings, a resource's attribute values other than its name, the contents of a `.tfvars` file or a secret's value. A variable's default is not listed, but the default of a called local module's variable is read to work out a name and can be printed as that name. A description, owner, team or contact tag value or team name that looks like it holds a credential is left out. A pipeline file over 512 KiB, one that expands too far through YAML aliases or one that is not valid YAML is listed as not read. Files a pipeline includes are not read.
 
 ## Names, renames and other teams
 
