@@ -81,3 +81,16 @@ func TestPromptFieldsAreCapped(t *testing.T) {
 		t.Errorf("note cut to %d runes", n)
 	}
 }
+
+// S-79: square brackets outside a code span are how Markdown writes reference
+// links and their definitions, which together cross two notes.
+func TestNotesRefuseSquareBracketsOutsideCodeSpans(t *testing.T) {
+	rb := Runbook{ID: "x", Resources: []string{`aws_instance.web["a"]`}, Steps: make([]Step, 3)}
+	got, err := parseNotes(`{"0": "Sign in to the [console] first.", "1": "[console]: //evil.example/login", "2": "Check `+"`"+`aws_instance.web[\"a\"]`+"`"+` first."}`, rb)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(got) != 1 || got[2] == "" {
+		t.Errorf("only the note with brackets inside a code span should be kept, got %v", got)
+	}
+}
