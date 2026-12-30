@@ -20,9 +20,11 @@ proxy check, not this code.
 
 ## Rules
 
-- **No secrets; names are the one attribute value.** Terraform is read for
+- **No secrets; names are the one resource attribute.** Terraform is read for
   addresses, types, files, lines, module calls, references, `moved` blocks and
-  each resource's naming argument. Everything else the model (`internal/estate`)
+  each resource's naming argument. Module sources (without credentials) and
+  versions are printed too. A name may be worked out from locals, module
+  arguments or the variable defaults of a called local module. Everything else the model (`internal/estate`)
   carries is what `graph/v1` and `inventory/v1` already carry, plus the team's
   own facts. A name that looks
   like a secret, an address or a command is left out.

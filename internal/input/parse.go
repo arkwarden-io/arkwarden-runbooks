@@ -281,7 +281,7 @@ func (c *dirConfig) parse(rel string, src []byte) error {
 			c.Modules = append(c.Modules, moduleDecl{
 				Name: b.Labels[0], File: rel,
 				Line:    b.TypeRange.Start.Line,
-				Source:  literal(src),
+				Source:  cleanSource(literal(src)),
 				Version: literal(ver),
 				Refs:    bodyRefs(b.Body),
 				Indexed: b.Body.Attributes["count"] != nil || b.Body.Attributes["for_each"] != nil,
@@ -374,7 +374,7 @@ func (c *dirConfig) parseJSON(rel string, src []byte) error {
 			}
 			c.Modules = append(c.Modules, moduleDecl{
 				Name: b.Labels[0], File: rel, Line: line, Refs: refs, Indexed: indexed,
-				Source: literalExpr(srcAttr), Version: literalExpr(verAttr), Args: jsonArgs(attrs),
+				Source: cleanSource(literalExpr(srcAttr)), Version: literalExpr(verAttr), Args: jsonArgs(attrs),
 			})
 		case "locals":
 			for name, a := range attrs {
@@ -439,7 +439,7 @@ func checkLabels(rel, blockType string, labels []string, line int) error {
 // no source or version has.
 func checkModuleCall(rel, name string, line int, source, version string) error {
 	if source != "" && !sourceRE.MatchString(source) {
-		return fmt.Errorf("%s:%d: module %q source %q is not a path, registry address or URL", rel, line, name, source)
+		return fmt.Errorf("%s:%d: module %q source %q is not a path, registry address or URL", rel, line, name, cleanSource(source))
 	}
 	if version != "" && !versionRE.MatchString(version) {
 		return fmt.Errorf("%s:%d: module %q version %q is not a version constraint", rel, line, name, version)

@@ -35,17 +35,22 @@ var (
 	randomRE = regexp.MustCompile(`[A-Za-z0-9+]{32,}={0,2}|[A-Za-z0-9+/]{40,}={0,2}`)
 )
 
-// LooksLikeCredential reports whether a value should not be copied into a
-// committed document.
-func LooksLikeCredential(s string) bool {
+// IssuedCredential reports whether a value holds a credential in a form it is
+// issued in, or text that hands one over. It does not judge by length, so it
+// passes long names.
+func IssuedCredential(s string) bool {
 	lower := strings.ToLower(s)
 	if slices.ContainsFunc(webhookURLs, func(u string) bool { return strings.Contains(lower, u) }) {
 		return true
 	}
-	for _, re := range credentialREs {
-		if re.MatchString(s) {
-			return true
-		}
+	return slices.ContainsFunc(credentialREs, func(re *regexp.Regexp) bool { return re.MatchString(s) })
+}
+
+// LooksLikeCredential reports whether a value should not be copied into a
+// committed document: an issued credential, or a long random run.
+func LooksLikeCredential(s string) bool {
+	if IssuedCredential(s) {
+		return true
 	}
 	// A URL's path often holds long ids, which are not credentials.
 	for _, run := range randomRE.FindAllString(urlRE.ReplaceAllString(s, " "), -1) {
