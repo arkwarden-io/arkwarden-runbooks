@@ -217,6 +217,9 @@ func withValues(page string) string {
 
 const maxFreeRunes = 200
 
+// withheld is written in place of a value that looks like a credential.
+const withheld = "(not shown: it looks like it holds a credential)"
+
 // free writes text a person wrote (a description, a name from a pipeline file)
 // so that it stays one piece of plain text: no code span, link or bare URL,
 // and nothing verify would read as one. Something that looks like a credential
@@ -224,7 +227,7 @@ const maxFreeRunes = 200
 func free(s string) string {
 	s = md.OneLine(s)
 	if facts.LooksLikeCredential(s) {
-		return "(not shown: it looks like it holds a credential)"
+		return withheld
 	}
 	if r := []rune(s); len(r) > maxFreeRunes {
 		s = string(r[:maxFreeRunes]) + "..."

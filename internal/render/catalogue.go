@@ -11,6 +11,7 @@ import (
 	"strings"
 
 	"github.com/arkwarden-io/arkwarden-runbooks/internal/estate"
+	"github.com/arkwarden-io/arkwarden-runbooks/internal/facts"
 	"github.com/arkwarden-io/arkwarden-runbooks/internal/md"
 )
 
@@ -87,6 +88,16 @@ func ownerTags(tags map[string]string) string {
 	for k, v := range tags {
 		l := strings.ToLower(k)
 		if strings.Contains(l, "owner") || l == "team" || strings.Contains(l, "contact") {
+			// The key is judged too: it can hold a credential itself, or say
+			// that a short value is one, as in owner_password.
+			switch {
+			case facts.LooksLikeCredential(k):
+				out = append(out, withheld)
+				continue
+			case facts.LooksLikeCredential(v), facts.LooksLikeCredential(k + "=" + v):
+				out = append(out, md.CellCode(k+"=")+withheld)
+				continue
+			}
 			out = append(out, md.CellCode(k+"="+v))
 		}
 	}

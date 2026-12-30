@@ -334,6 +334,11 @@ runs:
         out=${OUT#./}
         out=${out%/}
         cd "$GITHUB_WORKSPACE/$out"
+        # out holds files from the repository. Some can make git read a
+        # directory as a bare repository and obey its config, so no git command
+        # here may use one. Added after any settings the job already has.
+        n=${GIT_CONFIG_COUNT:-0}
+        export "GIT_CONFIG_KEY_$n=safe.bareRepository" "GIT_CONFIG_VALUE_$n=explicit" "GIT_CONFIG_COUNT=$((n + 1))"
         if [[ "$(git rev-parse --is-inside-work-tree 2> /dev/null)" != true ]]; then
           echo "::error::out: $OUT is not inside a git checkout; check the repository out with actions/checkout so changes can be listed"
           exit 1

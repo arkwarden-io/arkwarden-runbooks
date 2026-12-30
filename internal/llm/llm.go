@@ -355,7 +355,9 @@ func field(s string) string {
 
 var (
 	// markup is what a note must not hold outside a code span: a Markdown link
-	// or image, a reference link, an HTML tag or comment, or a URL.
+	// or image, a reference link, an HTML tag or comment, or a URL. vet also
+	// refuses any square bracket there, so that no note can define or use a
+	// reference link.
 	markup = regexp.MustCompile(`(?i)\]\s*[(\[]|<[a-z/!?]|://|\b(?:https?|ftp|file|javascript|data|mailto):|\bwww\.`)
 
 	// instruction is what plain prose between code spans must not hold: a
@@ -395,8 +397,8 @@ func looksLikeCommand(span string) bool {
 
 // parseNotes reads the model's JSON reply into notes per step index. It is
 // strict about what it keeps: an index outside the runbook, an empty note, a
-// code block, markup (a link, an image, an HTML tag or a URL) outside a code
-// span, a command line or flag outside a code span, a backticked span that is
+// code block, markup (a link, an image, an HTML tag, a URL or a square
+// bracket) outside a code span, a command line or flag outside a code span, a backticked span that is
 // not an address, resource or text from the runbook, or a span that reads as a
 // command and is not one whole command of the runbook (a command the runbook
 // did not give, or one cut short) drops that note.
@@ -441,7 +443,7 @@ func vet(note string, known, cmds []string) (string, bool) {
 	}
 	for i, p := range parts {
 		if i%2 == 0 {
-			if plain := restore.Replace(p); markup.MatchString(plain) || instruction.MatchString(plain) {
+			if plain := restore.Replace(p); strings.ContainsAny(plain, "[]") || markup.MatchString(plain) || instruction.MatchString(plain) {
 				return "", false
 			}
 			continue
